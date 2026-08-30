@@ -2177,7 +2177,7 @@ func.createTexture { section = "Textures" }
 	                                           ---   sampling.
 	.skip  "uint8_t"                           --- Skip top level mips when parsing texture.
 	 { default = 0 }
-	.info  "TextureInfo*" { out }              --- When non-`NULL` is specified it returns parsed texture information.
+	.info  "TextureInfo*" { out, single }              --- When non-`NULL` is specified it returns parsed texture information.
 	 { default = NULL }
 
 --- Create 2D texture.

@@ -4514,6 +4514,18 @@ public static partial class bgfx
 	/// <param name="_info">When non-`NULL` is specified it returns parsed texture information.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_texture", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe TextureHandle create_texture(Memory* _mem, ulong _flags, byte _skip, out TextureInfo _info);
+	
+	/// <summary>
+	/// Create texture from memory buffer.
+	/// </summary>
+	///
+	/// <param name="_mem">DDS, KTX or PVR texture binary data.</param>
+	/// <param name="_flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+	/// <param name="_skip">Skip top level mips when parsing texture.</param>
+	/// <param name="_info">When non-`NULL` is specified it returns parsed texture information.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_create_texture", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe TextureHandle create_texture(Memory* _mem, ulong _flags, byte _skip, TextureInfo* _info);
 	
 	/// <summary>
