@@ -1,6 +1,11 @@
 local codegen = require "codegen"
 local idl = codegen.idl "bgfx.idl"
 
+local all_types = {}
+for _, typ in ipairs(idl.types) do
+	all_types[typ.name] = typ
+end
+
 local csharp_template = [[
 /*
  * Copyright 2011-2026 Branimir Karadzic. All rights reserved.
@@ -185,6 +190,31 @@ local function convert_func_arg_single(arg)
 	return convert_func_arg(arg)
 end
 
+-- `_this` is the receiver of a C++ member function, so it's never null and can be passed
+-- by reference like any other argument. Not when the struct is opaque though: Encoder has
+-- no members in the IDL and is a handle handed out by bgfx_encoder_begin, which returns
+-- NULL when the encoder pool is spent.
+local function has_byref_this(func)
+	if func.this == nil then
+		return false
+	end
+
+	local typ = all_types[func.this_type.type]
+	return typ.struct ~= nil and #typ.struct > 0
+end
+
+local function this_arg(func, byref)
+	local ctype = func.this_type.type
+
+	if not byref or not has_byref_this(func) then
+		return ctype .. "* _this"
+	elseif func.const then
+		return "in " .. ctype .. " _this"
+	end
+
+	return "ref " .. ctype .. " _this"
+end
+
 local function has_arg(func, what)
 	for _, arg in ipairs(func.args) do
 		if arg[what] then
@@ -232,10 +262,10 @@ local function yield_doc(func)
 	end
 end
 
-local function yield_pinvoke(func, convert)
+local function yield_pinvoke(func, convert, byref)
 	local args = {}
 	if func.this ~= nil then
-		args[1] = func.this_type.type .. "* _this"
+		args[1] = this_arg(func, byref)
 	end
 	for _, arg in ipairs(func.args) do
 		table.insert(args, convert(arg))
@@ -516,20 +546,20 @@ function converter.funcs(func)
 	end
 
 	yield_doc(func)
-	yield_pinvoke(func, convert_func_arg)
+	yield_pinvoke(func, convert_func_arg, true)
 
 	-- Overloads. The signature above is the one to reach for, but the pointer form has to
 	-- remain callable: it's what existing code passes, and for a `single` argument it's the
 	-- only way to pass NULL. Each one repeats the documentation, an overload with a
 	-- different summary to the rest reads as a mistake on hover.
-	if has_arg(func, "ref") then
+	if has_arg(func, "ref") or has_byref_this(func) then
 		yield("")
 		yield_doc(func)
-		yield_pinvoke(func, convert_func_arg_ptr)
+		yield_pinvoke(func, convert_func_arg_ptr, false)
 	elseif has_arg(func, "single") then
 		yield("")
 		yield_doc(func)
-		yield_pinvoke(func, convert_func_arg_single)
+		yield_pinvoke(func, convert_func_arg_single, true)
 	end
 end
 

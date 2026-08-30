@@ -3190,6 +3190,20 @@ public static partial class bgfx
 	/// <param name="_height">Height of the region. 0 uses the rest of the mip from `_y`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_texture_region_init", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void texture_region_init(ref TextureRegion _this, TextureHandle _handle, ushort _x, ushort _y, ushort _width, ushort _height);
+	
+	/// <summary>
+	/// Fill in the region of a plain 2D texture. `mip`, `z` and `depth` are left
+	/// at zero, which addresses mip 0 of the only slice a 2D texture has.
+	/// </summary>
+	///
+	/// <param name="_handle">Texture handle.</param>
+	/// <param name="_x">X position of the region.</param>
+	/// <param name="_y">Y position of the region.</param>
+	/// <param name="_width">Width of the region. 0 uses the rest of the mip from `_x`.</param>
+	/// <param name="_height">Height of the region. 0 uses the rest of the mip from `_y`.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_texture_region_init", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void texture_region_init(TextureRegion* _this, TextureHandle _handle, ushort _x, ushort _y, ushort _width, ushort _height);
 	
 	/// <summary>
@@ -3202,7 +3216,7 @@ public static partial class bgfx
 	/// <param name="_texture">Texture region the buffer is copied to or from.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_buffer_region_init_texture", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void buffer_region_init_texture(BufferRegion* _this, in TextureRegion _texture);
+	public static extern unsafe void buffer_region_init_texture(ref BufferRegion _this, in TextureRegion _texture);
 	
 	/// <summary>
 	/// Fill `rowPitch`, `slicePitch` and `size` with the layout the backend copies
@@ -3215,6 +3229,19 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_buffer_region_init_texture", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void buffer_region_init_texture(BufferRegion* _this, TextureRegion* _texture);
+	
+	/// <summary>
+	/// Fill in the region a blit between two buffers copies. `rowPitch` and
+	/// `slicePitch` are left at zero, since neither end of such a blit is a
+	/// texture.
+	/// </summary>
+	///
+	/// <param name="_handle">Buffer handle.</param>
+	/// <param name="_offset">Byte offset into the buffer.</param>
+	/// <param name="_size">Number of bytes. 0 uses the rest of the buffer.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_buffer_region_init_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void buffer_region_init_buffer(ref BufferRegion _this, BufferHandle _handle, uint _offset, uint _size);
 	
 	/// <summary>
 	/// Fill in the region a blit between two buffers copies. `rowPitch` and
@@ -3241,6 +3268,20 @@ public static partial class bgfx
 	/// <param name="_flags">Attachment flags. See: `BGFX_ATTACHMENT_*`</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_attachment_init", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void attachment_init(ref Attachment _this, TextureHandle _handle, Access _access, ushort _layer, ushort _numLayers, ushort _mip, byte _flags);
+	
+	/// <summary>
+	/// Init attachment.
+	/// </summary>
+	///
+	/// <param name="_handle">Render target texture handle.</param>
+	/// <param name="_access">Access. See `Access::Enum`.</param>
+	/// <param name="_layer">Cubemap side or depth layer/slice to use.</param>
+	/// <param name="_numLayers">Number of texture layer/slice(s) in array to use.</param>
+	/// <param name="_mip">Mip level.</param>
+	/// <param name="_flags">Attachment flags. See: `BGFX_ATTACHMENT_*`</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_attachment_init", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void attachment_init(Attachment* _this, TextureHandle _handle, Access _access, ushort _layer, ushort _numLayers, ushort _mip, byte _flags);
 	
 	/// <summary>
@@ -3250,7 +3291,32 @@ public static partial class bgfx
 	/// <param name="_rendererType">Renderer backend type. See: `bgfx::RendererType`</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_vertex_layout_begin", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe VertexLayout* vertex_layout_begin(ref VertexLayout _this, RendererType _rendererType);
+	
+	/// <summary>
+	/// Start VertexLayout.
+	/// </summary>
+	///
+	/// <param name="_rendererType">Renderer backend type. See: `bgfx::RendererType`</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_vertex_layout_begin", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe VertexLayout* vertex_layout_begin(VertexLayout* _this, RendererType _rendererType);
+	
+	/// <summary>
+	/// Add attribute to VertexLayout.
+	/// 
+	/// @remarks Must be called between begin/end.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_attrib">Attribute semantics. See: `bgfx::Attrib`</param>
+	/// <param name="_num">Number of elements 1, 2, 3 or 4.</param>
+	/// <param name="_type">Element type.</param>
+	/// <param name="_normalized">When using fixed point AttribType (f.e. Uint8) value will be normalized for vertex shader usage. When normalized is set to true, AttribType::Uint8 value in range 0-255 will be in range 0.0-1.0 in vertex shader.</param>
+	/// <param name="_asInt">Packaging rule for vertexPack, vertexUnpack, and vertexConvert for AttribType::Uint8 and AttribType::Int16. Unpacking code must be implemented inside vertex shader.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_vertex_layout_add", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe VertexLayout* vertex_layout_add(ref VertexLayout _this, Attrib _attrib, byte _num, AttribType _type, bool _normalized, bool _asInt);
 	
 	/// <summary>
 	/// Add attribute to VertexLayout.
@@ -3279,7 +3345,7 @@ public static partial class bgfx
 	/// <param name="_asInt">Attribute is packed as int.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_vertex_layout_decode", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void vertex_layout_decode(VertexLayout* _this, Attrib _attrib, out byte _num, out AttribType _type, [MarshalAs(UnmanagedType.I1)] out bool _normalized, [MarshalAs(UnmanagedType.I1)] out bool _asInt);
+	public static extern unsafe void vertex_layout_decode(in VertexLayout _this, Attrib _attrib, out byte _num, out AttribType _type, [MarshalAs(UnmanagedType.I1)] out bool _normalized, [MarshalAs(UnmanagedType.I1)] out bool _asInt);
 	
 	/// <summary>
 	/// Decode attribute.
@@ -3301,7 +3367,23 @@ public static partial class bgfx
 	/// <param name="_num">Number of bytes to skip.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_vertex_layout_skip", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe VertexLayout* vertex_layout_skip(ref VertexLayout _this, byte _num);
+	
+	/// <summary>
+	/// Skip `_num` bytes in vertex stream.
+	/// </summary>
+	///
+	/// <param name="_num">Number of bytes to skip.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_vertex_layout_skip", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe VertexLayout* vertex_layout_skip(VertexLayout* _this, byte _num);
+	
+	/// <summary>
+	/// End VertexLayout.
+	/// </summary>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_vertex_layout_end", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void vertex_layout_end(ref VertexLayout _this);
 	
 	/// <summary>
 	/// End VertexLayout.
