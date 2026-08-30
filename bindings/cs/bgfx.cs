@@ -4451,7 +4451,7 @@ public static partial class bgfx
 	/// Validate video codec parameters. Use to check whether the requested
 	/// combination of codec / bit depth / chroma / dimensions / DPB layout can
 	/// be hardware decoded on the current device. Coarse capability discovery
-	/// is `Caps::supported & BGFX_CAPS_VIDEO_DECODE` and `Caps::codecs[]`.
+	/// is `Caps::supported &amp; BGFX_CAPS_VIDEO_DECODE` and `Caps::codecs[]`.
 	/// </summary>
 	///
 	/// <param name="_codec">Video codec. See: `VideoCodec::Enum`.</param>
@@ -4702,7 +4702,7 @@ public static partial class bgfx
 	///
 	/// <param name="_handle">Texture handle.</param>
 	/// <param name="_layer">Layer in texture array.</param>
-	/// <param name="_side">Cubemap side `BGFX_CUBE_MAP_<POSITIVE or NEGATIVE>_<X, Y or Z>`,   where 0 is +X, 1 is -X, 2 is +Y, 3 is -Y, 4 is +Z, and 5 is -Z.                  +----------+                  |-z       2|                  | ^  +y    |                  | |        |    Unfolded cube:                  | +---->+x |       +----------+----------+----------+----------+       |+y       1|+y       4|+y       0|+y       5|       | ^  -x    | ^  +z    | ^  +x    | ^  -z    |       | |        | |        | |        | |        |       | +---->+z | +---->+x | +---->-z | +---->-x |       +----------+----------+----------+----------+                  |+z       3|                  | ^  -y    |                  | |        |                  | +---->+x |                  +----------+</param>
+	/// <param name="_side">Cubemap side `BGFX_CUBE_MAP_&lt;POSITIVE or NEGATIVE&gt;_&lt;X, Y or Z&gt;`,   where 0 is +X, 1 is -X, 2 is +Y, 3 is -Y, 4 is +Z, and 5 is -Z.                  +----------+                  |-z       2|                  | ^  +y    |                  | |        |    Unfolded cube:                  | +----&gt;+x |       +----------+----------+----------+----------+       |+y       1|+y       4|+y       0|+y       5|       | ^  -x    | ^  +z    | ^  +x    | ^  -z    |       | |        | |        | |        | |        |       | +----&gt;+z | +----&gt;+x | +----&gt;-z | +----&gt;-x |       +----------+----------+----------+----------+                  |+z       3|                  | ^  -y    |                  | |        |                  | +----&gt;+x |                  +----------+</param>
 	/// <param name="_mip">Mip level.</param>
 	/// <param name="_x">X offset in texture.</param>
 	/// <param name="_y">Y offset in texture.</param>
@@ -5226,7 +5226,7 @@ public static partial class bgfx
 	/// 
 	///   In graphics debugger view name will appear as:
 	/// 
-	///       "nnnnc <view name>"
+	///       "nnnnc &lt;view name&gt;"
 	///        ^   ^ ^
 	///        |   +--- compute (C)
 	///        +------- view id

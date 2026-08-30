@@ -73,6 +73,13 @@ local function hasTypePrefix(ctype, prefix)
 	return hasPrefix( (ctype:gsub("^const%s+", "") ), prefix)
 end
 
+-- IDL comments are prose. `&`, `<` and `>` are legal there and appear in real comments
+-- ("nnnc <view name>", `Caps::supported & BGFX_CAPS_VIDEO_DECODE`), but they end up inside
+-- an XML doc comment, where they have to be escaped.
+local function xml_escape(text)
+	return (text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+end
+
 local function convert_type_0(arg)
 
 	if hasTypePrefix(arg.ctype, "uint64_t") then
@@ -332,7 +339,7 @@ local function yield_doc(func, omit)
 
 	yield("/// <summary>")
 	for _, line in ipairs(func.comments) do
-		yield("/// " .. line)
+		yield("/// " .. xml_escape(line))
 	end
 	yield("/// </summary>")
 	yield("///")
@@ -346,7 +353,7 @@ local function yield_doc(func, omit)
 			yield("/// <param name=\""
 				.. arg.name
 				.. "\">"
-				.. comment
+				.. xml_escape(comment)
 				.. "</param>"
 				)
 
@@ -556,7 +563,7 @@ local function FlagBlock(typ)
 
 			yield("\t/// <summary>")
 			for _, comment in ipairs(flag.comment) do
-				yield("\t/// " .. comment)
+				yield("\t/// " .. xml_escape(comment))
 			end
 			yield("\t/// </summary>")
 		end
@@ -649,7 +656,7 @@ function converter.types(typ)
 
 				yield("\t/// <summary>")
 				for _, comment in ipairs(enum.comment) do
-					yield("\t/// " .. comment)
+					yield("\t/// " .. xml_escape(comment))
 				end
 				yield("\t/// </summary>")
 			end
