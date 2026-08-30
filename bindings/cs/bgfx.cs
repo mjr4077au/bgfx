@@ -3579,6 +3579,8 @@ public static partial class bgfx
 	///
 	/// <param name="_enum">Array where supported renderers will be written.</param>
 	///
+	/// <remarks>The span's length supplies the count, and always passes a buffer. Use the overload without <c>_enum</c> to pass NULL.</remarks>
+	///
 	public static unsafe byte get_supported_renderers(Span<RendererType> _enum)
 	{
 		fixed (RendererType* @enum = _enum)
@@ -3590,6 +3592,8 @@ public static partial class bgfx
 	/// </summary>
 	///
 	/// <param name="_max">Maximum number of elements in _enum array.</param>
+	///
+	/// <remarks>Passes NULL for <c>_enum</c>.</remarks>
 	///
 	public static unsafe byte get_supported_renderers(byte _max)
 	{
@@ -4349,6 +4353,8 @@ public static partial class bgfx
 	/// <param name="_handle">Shader handle.</param>
 	/// <param name="_uniforms">UniformHandle array where data will be stored.</param>
 	///
+	/// <remarks>The span's length supplies the count, and always passes a buffer. Use the overload without <c>_uniforms</c> to pass NULL.</remarks>
+	///
 	public static unsafe ushort get_shader_uniforms(ShaderHandle _handle, Span<UniformHandle> _uniforms)
 	{
 		fixed (UniformHandle* uniforms = _uniforms)
@@ -4365,6 +4371,8 @@ public static partial class bgfx
 	///
 	/// <param name="_handle">Shader handle.</param>
 	/// <param name="_max">Maximum capacity of array.</param>
+	///
+	/// <remarks>Passes NULL for <c>_uniforms</c>.</remarks>
 	///
 	public static unsafe ushort get_shader_uniforms(ShaderHandle _handle, ushort _max)
 	{
@@ -5395,6 +5403,8 @@ public static partial class bgfx
 	/// <param name="_id">First view id.</param>
 	/// <param name="_order">View remap id table. Passing `NULL` will reset view ids to default state.</param>
 	///
+	/// <remarks>The span's length supplies the count, and always passes a buffer. Use the overload without <c>_order</c> to pass NULL.</remarks>
+	///
 	public static unsafe void set_view_order(ushort _id, ReadOnlySpan<ushort> _order)
 	{
 		fixed (ushort* order = _order)
@@ -5409,6 +5419,8 @@ public static partial class bgfx
 	///
 	/// <param name="_id">First view id.</param>
 	/// <param name="_num">Number of views to remap.</param>
+	///
+	/// <remarks>Passes NULL for <c>_order</c>.</remarks>
 	///
 	public static unsafe void set_view_order(ushort _id, ushort _num)
 	{

@@ -359,6 +359,32 @@ local function yield_doc(func, omit)
 	end
 end
 
+
+-- One IDL comment serves every generated form of a function, so a `Passing NULL` note
+-- written for the pointer follows an optional buffer onto its span overload, where a span
+-- can't be null. Say which form actually does what.
+local function yield_optional_remarks(func, form)
+	local names = {}
+	for _, arg in ipairs(func.args) do
+		if arg.count and arg.default == "NULL" then
+			names[#names+1] = "<c>" .. arg.name .. "</c>"
+		end
+	end
+
+	if #names == 0 then
+		return
+	end
+
+	local list = table.concat(names, ", ")
+	if form == "span" then
+		yield("/// <remarks>The span's length supplies the count, and always passes a buffer."
+			.. " Use the overload without " .. list .. " to pass NULL.</remarks>")
+	else
+		yield("/// <remarks>Passes NULL for " .. list .. ".</remarks>")
+	end
+
+	yield("///")
+end
 local function yield_pinvoke(func, convert, byref)
 	local args = {}
 	if func.this ~= nil then
@@ -750,12 +776,14 @@ function converter.funcs(func)
 	if has_span_arg(func) then
 		yield("")
 		yield_doc(func, counted_by(func))
+		yield_optional_remarks(func, "span")
 		yield_span_overload(func)
 	end
 
 	if has_optional_buffer(func) then
 		yield("")
 		yield_doc(func, optional_buffers(func))
+		yield_optional_remarks(func, "null")
 		yield_null_buffer_overload(func)
 	end
 end
