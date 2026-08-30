@@ -247,6 +247,23 @@ local function counted_by(func)
 	return counts
 end
 
+
+-- A counted buffer the IDL defaults to NULL can be left out entirely, and the count still
+-- means something without it.
+local function optional_buffers(func)
+	local optional = {}
+	for _, arg in ipairs(func.args) do
+		if arg.count and arg.default == "NULL" then
+			optional[arg.name] = arg
+		end
+	end
+
+	return optional
+end
+
+local function has_optional_buffer(func)
+	return next(optional_buffers(func)) ~= nil
+end
 local function has_span_arg(func)
 	for _, arg in ipairs(func.args) do
 		if is_span_arg(arg) then
@@ -257,11 +274,11 @@ local function has_span_arg(func)
 	return false
 end
 -- How an argument is forwarded from a wrapper to the declaration it calls.
-local function forward_arg(arg, counts)
+local function forward_arg(arg, counts, pinned)
 	local counted = counts and counts[arg.name]
 	if counted then
 		return string.format("(%s)%s.Length", convert_type(arg), counted.name)
-	elseif is_span_arg(arg) then
+	elseif pinned and pinned[arg.name] then
 		return pinned_name(arg)
 	elseif arg.array or not (arg.ref or arg.single) then
 		return arg.name
@@ -379,15 +396,17 @@ local function yield_span_overload(func)
 		end
 	end
 
+	local pinned = {}
 	for _, arg in ipairs(func.args) do
 		if is_span_arg(arg) then
+			pinned[arg.name] = true
 			table.insert(args, span_type(arg))
 			table.insert(pins, string.format("fixed (%s* %s = %s)",
 				span_element(arg), pinned_name(arg), arg.name))
 		elseif not counts[arg.name] then
 			table.insert(args, convert_func_arg(arg))
 		end
-		table.insert(call, forward_arg(arg, counts))
+		table.insert(call, forward_arg(arg, counts, pinned))
 	end
 
 	local ret = convert_ret_type(func.ret)
@@ -410,6 +429,42 @@ local function yield_span_overload(func)
 	end
 
 	yield(string.format("\t\t%s%s(%s);",
+		ret == "void" and "" or "return ", func.cname, table.concat(call, ", ")))
+	yield("}")
+end
+
+-- Overload that leaves an optional counted buffer out and passes NULL for it. The count
+-- still carries meaning: bgfx_get_supported_renderers and bgfx_get_shader_uniforms report
+-- how many there are without writing any, and bgfx_set_view_order resets that many views
+-- to their default order, which no span can express.
+local function yield_null_buffer_overload(func)
+	local optional = optional_buffers(func)
+	local args, call = {}, {}
+
+	if func.this ~= nil then
+		table.insert(args, this_arg(func, true))
+		if has_byref_this(func) then
+			table.insert(call, (func.const and "in " or "ref ") .. "_this")
+		else
+			table.insert(call, "_this")
+		end
+	end
+
+	for _, arg in ipairs(func.args) do
+		if optional[arg.name] then
+			table.insert(call, "null")
+		else
+			table.insert(args, convert_func_arg(arg))
+			table.insert(call, forward_arg(arg))
+		end
+	end
+
+	local ret = convert_ret_type(func.ret)
+
+	yield("public static unsafe " .. ret .. " " .. func.cname
+		.. "(" .. table.concat(args, ", ") .. ")")
+	yield("{")
+	yield(string.format("\t%s%s(%s);",
 		ret == "void" and "" or "return ", func.cname, table.concat(call, ", ")))
 	yield("}")
 end
@@ -696,6 +751,12 @@ function converter.funcs(func)
 		yield("")
 		yield_doc(func, counted_by(func))
 		yield_span_overload(func)
+	end
+
+	if has_optional_buffer(func) then
+		yield("")
+		yield_doc(func, optional_buffers(func))
+		yield_null_buffer_overload(func)
 	end
 end
 

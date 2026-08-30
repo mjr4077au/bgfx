@@ -3586,6 +3586,17 @@ public static partial class bgfx
 	}
 	
 	/// <summary>
+	/// Returns supported backend API renderers.
+	/// </summary>
+	///
+	/// <param name="_max">Maximum number of elements in _enum array.</param>
+	///
+	public static unsafe byte get_supported_renderers(byte _max)
+	{
+		return get_supported_renderers(_max, null);
+	}
+	
+	/// <summary>
 	/// Returns name of renderer.
 	/// </summary>
 	///
@@ -4342,6 +4353,22 @@ public static partial class bgfx
 	{
 		fixed (UniformHandle* uniforms = _uniforms)
 			return get_shader_uniforms(_handle, uniforms, (ushort)_uniforms.Length);
+	}
+	
+	/// <summary>
+	/// Returns the number of uniforms and uniform handles used inside a shader.
+	/// 
+	/// @remarks
+	///   Only non-predefined uniforms are returned.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_handle">Shader handle.</param>
+	/// <param name="_max">Maximum capacity of array.</param>
+	///
+	public static unsafe ushort get_shader_uniforms(ShaderHandle _handle, ushort _max)
+	{
+		return get_shader_uniforms(_handle, null, _max);
 	}
 	
 	/// <summary>
@@ -5372,6 +5399,20 @@ public static partial class bgfx
 	{
 		fixed (ushort* order = _order)
 			set_view_order(_id, (ushort)_order.Length, order);
+	}
+	
+	/// <summary>
+	/// Post submit view reordering. A view in `_order` that currently renders
+	/// outside the remapped range swaps places with the view it displaces, so the
+	/// order stays a permutation of all view ids.
+	/// </summary>
+	///
+	/// <param name="_id">First view id.</param>
+	/// <param name="_num">Number of views to remap.</param>
+	///
+	public static unsafe void set_view_order(ushort _id, ushort _num)
+	{
+		set_view_order(_id, _num, null);
 	}
 	
 	/// <summary>
