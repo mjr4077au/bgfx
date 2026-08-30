@@ -135,6 +135,18 @@ local function convert_ret_type(arg)
 	return ctype
 end
 
+-- An array argument is passed as a pointer to its first element. Without this the element
+-- type would be emitted on its own and passed by value, which doesn't match the C function.
+local function convert_func_arg(arg)
+	local ctype = convert_type(arg)
+
+	if arg.array then
+		return ctype .. "* " .. arg.name
+	end
+
+	return ctype .. " " .. arg.name
+end
+
 local converter = {}
 local yield = coroutine.yield
 local indent = ""
@@ -444,7 +456,7 @@ function converter.funcs(func)
 		args[1] = func.this_type.type .. "* _this"
 	end
 	for _, arg in ipairs(func.args) do
-		table.insert(args, convert_type(arg) .. " " .. arg.name)
+		table.insert(args, convert_func_arg(arg))
 	end
 	yield("public static extern unsafe " .. convert_ret_type(func.ret) .. " " .. func.cname
 		.. "(" .. table.concat(args, ", ") .. ");")
