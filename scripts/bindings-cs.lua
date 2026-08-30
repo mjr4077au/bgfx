@@ -188,6 +188,42 @@ local function convert_func_arg(arg)
 	return byref_arg(arg, byref_modifier(arg))
 end
 
+
+-- A fixed size array argument carries its element count in the IDL, so it can also be
+-- offered as a span: the wrapper checks the length and hands over the pinned pointer.
+local function span_count(arg)
+	return arg.array and arg.array:match "^%[(%d+)%]$"
+end
+
+local function span_type(arg)
+	local ctype = convert_type(arg)
+	if arg.fulltype:match "^const%s" then
+		return "ReadOnlySpan<" .. ctype .. "> " .. arg.name
+	end
+
+	return "Span<" .. ctype .. "> " .. arg.name
+end
+
+local function has_span_arg(func)
+	for _, arg in ipairs(func.args) do
+		if span_count(arg) then
+			return true
+		end
+	end
+
+	return false
+end
+
+-- How an argument is forwarded from a wrapper to the declaration it calls.
+local function forward_arg(arg)
+	if span_count(arg) then
+		return arg.name:sub(2)
+	elseif arg.array or not (arg.ref or arg.single) then
+		return arg.name
+	end
+
+	return byref_modifier(arg) .. " " .. arg.name
+end
 -- `_this` is the receiver of a C++ member function, so it's never null and can be passed
 -- by reference like any other argument. Not when the struct is opaque though: Encoder has
 -- no members in the IDL and is a handle handed out by bgfx_encoder_begin, which returns
@@ -279,6 +315,55 @@ local function yield_pinvoke(func, convert, byref)
 		.. "(" .. table.concat(args, ", ") .. ");")
 end
 
+
+-- Span<T> is a ByRefLike type and the marshaller refuses it, so a span overload can't be
+-- a DllImport. It's a wrapper that pins and calls the pointer declaration.
+local function yield_span_overload(func)
+	local args, call, pins = {}, {}, {}
+
+	if func.this ~= nil then
+		table.insert(args, this_arg(func, true))
+		if has_byref_this(func) then
+			table.insert(call, (func.const and "in " or "ref ") .. "_this")
+		else
+			table.insert(call, "_this")
+		end
+	end
+
+	for _, arg in ipairs(func.args) do
+		if span_count(arg) then
+			table.insert(args, span_type(arg))
+			table.insert(pins, string.format("fixed (%s* %s = %s)",
+				convert_type(arg), arg.name:sub(2), arg.name))
+		else
+			table.insert(args, convert_func_arg(arg))
+		end
+		table.insert(call, forward_arg(arg))
+	end
+
+	local ret = convert_ret_type(func.ret)
+
+	yield("public static unsafe " .. ret .. " " .. func.cname
+		.. "(" .. table.concat(args, ", ") .. ")")
+	yield("{")
+
+	for _, arg in ipairs(func.args) do
+		local count = span_count(arg)
+		if count then
+			yield(string.format(
+				"\tif (%s.Length < %s) throw new ArgumentException(\"Needs at least %s elements.\", nameof(%s));",
+				arg.name, count, count, arg.name))
+		end
+	end
+
+	for _, pin in ipairs(pins) do
+		yield("\t" .. pin)
+	end
+
+	yield(string.format("\t\t%s%s(%s);",
+		ret == "void" and "" or "return ", func.cname, table.concat(call, ", ")))
+	yield("}")
+end
 local gen = {}
 
 function gen.gen()
@@ -554,6 +639,16 @@ function converter.funcs(func)
 		yield("")
 		yield_doc(func)
 		yield_pinvoke(func, convert_func_arg_ptr, false)
+	end
+
+	-- Span<T> only exists from netstandard2.1 / netcoreapp2.1, or with System.Memory on an
+	-- older target, where BGFX_SPAN opts in.
+	if has_span_arg(func) then
+		yield("")
+		yield("#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN")
+		yield_doc(func)
+		yield_span_overload(func)
+		yield("#endif")
 	end
 end
 

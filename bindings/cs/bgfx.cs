@@ -3420,6 +3420,26 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_vertex_pack", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void vertex_pack(float* _input, bool _inputNormalized, Attrib _attr, VertexLayout* _layout, void* _data, uint _index);
 	
+	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
+	/// <summary>
+	/// Pack vertex attribute into vertex stream format.
+	/// </summary>
+	///
+	/// <param name="_input">Value to be packed into vertex stream.</param>
+	/// <param name="_inputNormalized">`true` if input value is already normalized.</param>
+	/// <param name="_attr">Attribute to pack.</param>
+	/// <param name="_layout">Vertex stream layout.</param>
+	/// <param name="_data">Destination vertex stream where data will be packed.</param>
+	/// <param name="_index">Vertex index that will be modified.</param>
+	///
+	public static unsafe void vertex_pack(ReadOnlySpan<float> _input, bool _inputNormalized, Attrib _attr, in VertexLayout _layout, void* _data, uint _index)
+	{
+		if (_input.Length < 4) throw new ArgumentException("Needs at least 4 elements.", nameof(_input));
+		fixed (float* input = _input)
+			vertex_pack(input, _inputNormalized, _attr, in _layout, _data, _index);
+	}
+	#endif
+	
 	/// <summary>
 	/// Unpack vertex attribute from vertex stream format.
 	/// </summary>
@@ -3445,6 +3465,25 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_vertex_unpack", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void vertex_unpack(float* _output, Attrib _attr, VertexLayout* _layout, void* _data, uint _index);
+	
+	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
+	/// <summary>
+	/// Unpack vertex attribute from vertex stream format.
+	/// </summary>
+	///
+	/// <param name="_output">Result of unpacking.</param>
+	/// <param name="_attr">Attribute to unpack.</param>
+	/// <param name="_layout">Vertex stream layout.</param>
+	/// <param name="_data">Source vertex stream from where data will be unpacked.</param>
+	/// <param name="_index">Vertex index that will be unpacked.</param>
+	///
+	public static unsafe void vertex_unpack(Span<float> _output, Attrib _attr, in VertexLayout _layout, void* _data, uint _index)
+	{
+		if (_output.Length < 4) throw new ArgumentException("Needs at least 4 elements.", nameof(_output));
+		fixed (float* output = _output)
+			vertex_unpack(output, _attr, in _layout, _data, _index);
+	}
+	#endif
 	
 	/// <summary>
 	/// Converts vertex stream data from one vertex stream format to another.
@@ -3503,6 +3542,32 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_topology_sort_tri_list", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void topology_sort_tri_list(TopologySort _sort, void* _dst, uint _dstSize, float* _dir, float* _pos, void* _vertices, uint _stride, void* _indices, uint _numIndices, bool _index32);
+	
+	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
+	/// <summary>
+	/// Sort indices.
+	/// </summary>
+	///
+	/// <param name="_sort">Sort order, see `TopologySort::Enum`.</param>
+	/// <param name="_dst">Destination index buffer.</param>
+	/// <param name="_dstSize">Destination index buffer in bytes. It must be large enough to contain output indices. If destination size is insufficient index buffer will be truncated.</param>
+	/// <param name="_dir">Direction (vector must be normalized).</param>
+	/// <param name="_pos">Position.</param>
+	/// <param name="_vertices">Pointer to first vertex represented as float x, y, z. Must contain at least number of vertices referencende by index buffer.</param>
+	/// <param name="_stride">Vertex stride.</param>
+	/// <param name="_indices">Source indices.</param>
+	/// <param name="_numIndices">Number of input indices.</param>
+	/// <param name="_index32">Set to `true` if input indices are 32-bit.</param>
+	///
+	public static unsafe void topology_sort_tri_list(TopologySort _sort, void* _dst, uint _dstSize, ReadOnlySpan<float> _dir, ReadOnlySpan<float> _pos, void* _vertices, uint _stride, void* _indices, uint _numIndices, bool _index32)
+	{
+		if (_dir.Length < 3) throw new ArgumentException("Needs at least 3 elements.", nameof(_dir));
+		if (_pos.Length < 3) throw new ArgumentException("Needs at least 3 elements.", nameof(_pos));
+		fixed (float* dir = _dir)
+		fixed (float* pos = _pos)
+			topology_sort_tri_list(_sort, _dst, _dstSize, dir, pos, _vertices, _stride, _indices, _numIndices, _index32);
+	}
+	#endif
 	
 	/// <summary>
 	/// Returns supported backend API renderers.
@@ -4922,6 +4987,22 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_palette_color", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void set_palette_color(byte _index, float* _rgba);
+	
+	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
+	/// <summary>
+	/// Set palette color value.
+	/// </summary>
+	///
+	/// <param name="_index">Index into palette.</param>
+	/// <param name="_rgba">RGBA floating point values.</param>
+	///
+	public static unsafe void set_palette_color(byte _index, ReadOnlySpan<float> _rgba)
+	{
+		if (_rgba.Length < 4) throw new ArgumentException("Needs at least 4 elements.", nameof(_rgba));
+		fixed (float* rgba = _rgba)
+			set_palette_color(_index, rgba);
+	}
+	#endif
 	
 	/// <summary>
 	/// Set palette color value.
