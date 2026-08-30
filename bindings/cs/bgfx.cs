@@ -3420,7 +3420,6 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_vertex_pack", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void vertex_pack(float* _input, bool _inputNormalized, Attrib _attr, VertexLayout* _layout, void* _data, uint _index);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Pack vertex attribute into vertex stream format.
 	/// </summary>
@@ -3438,7 +3437,6 @@ public static partial class bgfx
 		fixed (float* input = _input)
 			vertex_pack(input, _inputNormalized, _attr, in _layout, _data, _index);
 	}
-	#endif
 	
 	/// <summary>
 	/// Unpack vertex attribute from vertex stream format.
@@ -3466,7 +3464,6 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_vertex_unpack", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void vertex_unpack(float* _output, Attrib _attr, VertexLayout* _layout, void* _data, uint _index);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Unpack vertex attribute from vertex stream format.
 	/// </summary>
@@ -3483,7 +3480,6 @@ public static partial class bgfx
 		fixed (float* output = _output)
 			vertex_unpack(output, _attr, in _layout, _data, _index);
 	}
-	#endif
 	
 	/// <summary>
 	/// Converts vertex stream data from one vertex stream format to another.
@@ -3543,7 +3539,6 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_topology_sort_tri_list", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void topology_sort_tri_list(TopologySort _sort, void* _dst, uint _dstSize, float* _dir, float* _pos, void* _vertices, uint _stride, void* _indices, uint _numIndices, bool _index32);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Sort indices.
 	/// </summary>
@@ -3567,7 +3562,6 @@ public static partial class bgfx
 		fixed (float* pos = _pos)
 			topology_sort_tri_list(_sort, _dst, _dstSize, dir, pos, _vertices, _stride, _indices, _numIndices, _index32);
 	}
-	#endif
 	
 	/// <summary>
 	/// Returns supported backend API renderers.
@@ -3579,7 +3573,6 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_get_supported_renderers", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe byte get_supported_renderers(byte _max, RendererType* _enum);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Returns supported backend API renderers.
 	/// </summary>
@@ -3591,7 +3584,6 @@ public static partial class bgfx
 		fixed (RendererType* @enum = _enum)
 			return get_supported_renderers((byte)_enum.Length, @enum);
 	}
-	#endif
 	
 	/// <summary>
 	/// Returns name of renderer.
@@ -3744,7 +3736,6 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_copy", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe Memory* copy(void* _data, uint _size);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Allocate buffer and copy data into it. Data will be freed inside bgfx.
 	/// </summary>
@@ -3756,7 +3747,6 @@ public static partial class bgfx
 		fixed (byte* data = _data)
 			return copy(data, (uint)_data.Length);
 	}
-	#endif
 	
 	/// <summary>
 	/// Make reference to data to pass to bgfx. Unlike `bgfx::alloc`, this call
@@ -3776,7 +3766,6 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_make_ref", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe Memory* make_ref(void* _data, uint _size);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Make reference to data to pass to bgfx. Unlike `bgfx::alloc`, this call
 	/// doesn't allocate memory for data. It just copies the _data pointer. You
@@ -3796,7 +3785,6 @@ public static partial class bgfx
 		fixed (byte* data = _data)
 			return make_ref(data, (uint)_data.Length);
 	}
-	#endif
 	
 	/// <summary>
 	/// Make reference to data to pass to bgfx. Unlike `bgfx::alloc`, this call
@@ -3818,7 +3806,6 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_make_ref_release", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe Memory* make_ref_release(void* _data, uint _size, IntPtr _releaseFn, void* _userData);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Make reference to data to pass to bgfx. Unlike `bgfx::alloc`, this call
 	/// doesn't allocate memory for data. It just copies the _data pointer. You
@@ -3840,7 +3827,6 @@ public static partial class bgfx
 		fixed (byte* data = _data)
 			return make_ref_release(data, (uint)_data.Length, _releaseFn, _userData);
 	}
-	#endif
 	
 	/// <summary>
 	/// Set debug flags.
@@ -4341,7 +4327,6 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_get_shader_uniforms", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe ushort get_shader_uniforms(ShaderHandle _handle, UniformHandle* _uniforms, ushort _max);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Returns the number of uniforms and uniform handles used inside a shader.
 	/// 
@@ -4358,7 +4343,6 @@ public static partial class bgfx
 		fixed (UniformHandle* uniforms = _uniforms)
 			return get_shader_uniforms(_handle, uniforms, (ushort)_uniforms.Length);
 	}
-	#endif
 	
 	/// <summary>
 	/// Set shader debug name.
@@ -4458,7 +4442,6 @@ public static partial class bgfx
 	[return: MarshalAs(UnmanagedType.I1)]
 	public static extern unsafe bool is_frame_buffer_valid(byte _num, Attachment* _attachment);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Validate frame buffer parameters.
 	/// </summary>
@@ -4470,7 +4453,6 @@ public static partial class bgfx
 		fixed (Attachment* attachment = _attachment)
 			return is_frame_buffer_valid((byte)_attachment.Length, attachment);
 	}
-	#endif
 	
 	/// <summary>
 	/// Calculate amount of memory required for texture.
@@ -4825,7 +4807,6 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_create_frame_buffer_from_handles", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe FrameBufferHandle create_frame_buffer_from_handles(byte _num, TextureHandle* _handles, bool _destroyTexture);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Create MRT frame buffer from texture handles (simple).
 	/// </summary>
@@ -4838,7 +4819,6 @@ public static partial class bgfx
 		fixed (TextureHandle* handles = _handles)
 			return create_frame_buffer_from_handles((byte)_handles.Length, handles, _destroyTexture);
 	}
-	#endif
 	
 	/// <summary>
 	/// Create MRT frame buffer from texture handles with specific layer and
@@ -4852,7 +4832,6 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_create_frame_buffer_from_attachment", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe FrameBufferHandle create_frame_buffer_from_attachment(byte _num, Attachment* _attachment, bool _destroyTexture);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Create MRT frame buffer from texture handles with specific layer and
 	/// mip level.
@@ -4866,7 +4845,6 @@ public static partial class bgfx
 		fixed (Attachment* attachment = _attachment)
 			return create_frame_buffer_from_attachment((byte)_attachment.Length, attachment, _destroyTexture);
 	}
-	#endif
 	
 	/// <summary>
 	/// Allocate transient MRT frame buffer from texture handles (simple). It's valid until
@@ -4881,7 +4859,6 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_frame_buffer_from_handles", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe FrameBufferHandle alloc_transient_frame_buffer_from_handles(byte _num, TextureHandle* _handles);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Allocate transient MRT frame buffer from texture handles (simple). It's valid until
 	/// `bgfx::frame` is called, and freed by bgfx (never destroyed). Attachments can be
@@ -4896,7 +4873,6 @@ public static partial class bgfx
 		fixed (TextureHandle* handles = _handles)
 			return alloc_transient_frame_buffer_from_handles((byte)_handles.Length, handles);
 	}
-	#endif
 	
 	/// <summary>
 	/// Allocate transient MRT frame buffer from texture handles with specific layer and mip
@@ -4911,7 +4887,6 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_frame_buffer_from_attachment", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe FrameBufferHandle alloc_transient_frame_buffer_from_attachment(byte _num, Attachment* _attachment);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Allocate transient MRT frame buffer from texture handles with specific layer and mip
 	/// level. It's valid until `bgfx::frame` is called, and freed by bgfx (never destroyed).
@@ -4926,7 +4901,6 @@ public static partial class bgfx
 		fixed (Attachment* attachment = _attachment)
 			return alloc_transient_frame_buffer_from_attachment((byte)_attachment.Length, attachment);
 	}
-	#endif
 	
 	/// <summary>
 	/// Create a frame buffer for a window, from a full swap chain description.
@@ -5172,7 +5146,6 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_set_palette_color", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void set_palette_color(byte _index, float* _rgba);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Set palette color value.
 	/// </summary>
@@ -5186,7 +5159,6 @@ public static partial class bgfx
 		fixed (float* rgba = _rgba)
 			set_palette_color(_index, rgba);
 	}
-	#endif
 	
 	/// <summary>
 	/// Set palette color value.
@@ -5387,7 +5359,6 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_set_view_order", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void set_view_order(ushort _id, ushort _num, ushort* _order);
 	
-	#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN
 	/// <summary>
 	/// Post submit view reordering. A view in `_order` that currently renders
 	/// outside the remapped range swaps places with the view it displaces, so the
@@ -5402,7 +5373,6 @@ public static partial class bgfx
 		fixed (ushort* order = _order)
 			set_view_order(_id, (ushort)_order.Length, order);
 	}
-	#endif
 	
 	/// <summary>
 	/// Set view shading rate.

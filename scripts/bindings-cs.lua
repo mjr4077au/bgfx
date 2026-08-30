@@ -690,14 +690,12 @@ function converter.funcs(func)
 		yield_pinvoke(func, convert_func_arg_ptr, false)
 	end
 
-	-- Span<T> only exists from netstandard2.1 / netcoreapp2.1, or with System.Memory on an
-	-- older target, where BGFX_SPAN opts in.
+	-- Span<T> comes from the framework on netstandard2.1 / netcoreapp2.1 and later, and from
+	-- the System.Memory package on anything older.
 	if has_span_arg(func) then
 		yield("")
-		yield("#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN")
 		yield_doc(func, counted_by(func))
 		yield_span_overload(func)
-		yield("#endif")
 	end
 end
 
