@@ -3202,6 +3202,18 @@ public static partial class bgfx
 	/// <param name="_texture">Texture region the buffer is copied to or from.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_buffer_region_init_texture", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void buffer_region_init_texture(BufferRegion* _this, in TextureRegion _texture);
+	
+	/// <summary>
+	/// Fill `rowPitch`, `slicePitch` and `size` with the layout the backend copies
+	/// fastest for `_texture`, and round `offset` up to `Caps::Limits::blitOffsetAlign`.
+	/// `handle` is left untouched, so `size` can be used to create the buffer the
+	/// region will point at.
+	/// </summary>
+	///
+	/// <param name="_texture">Texture region the buffer is copied to or from.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_buffer_region_init_texture", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void buffer_region_init_texture(BufferRegion* _this, TextureRegion* _texture);
 	
 	/// <summary>
@@ -3267,6 +3279,19 @@ public static partial class bgfx
 	/// <param name="_asInt">Attribute is packed as int.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_vertex_layout_decode", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void vertex_layout_decode(VertexLayout* _this, Attrib _attrib, out byte _num, out AttribType _type, [MarshalAs(UnmanagedType.I1)] out bool _normalized, [MarshalAs(UnmanagedType.I1)] out bool _asInt);
+	
+	/// <summary>
+	/// Decode attribute.
+	/// </summary>
+	///
+	/// <param name="_attrib">Attribute semantics. See: `bgfx::Attrib`</param>
+	/// <param name="_num">Number of elements.</param>
+	/// <param name="_type">Element type.</param>
+	/// <param name="_normalized">Attribute is normalized.</param>
+	/// <param name="_asInt">Attribute is packed as int.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_vertex_layout_decode", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void vertex_layout_decode(VertexLayout* _this, Attrib _attrib, byte * _num, AttribType* _type, bool* _normalized, bool* _asInt);
 	
 	/// <summary>
@@ -3297,6 +3322,20 @@ public static partial class bgfx
 	/// <param name="_index">Vertex index that will be modified.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_vertex_pack", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void vertex_pack(float* _input, bool _inputNormalized, Attrib _attr, in VertexLayout _layout, void* _data, uint _index);
+	
+	/// <summary>
+	/// Pack vertex attribute into vertex stream format.
+	/// </summary>
+	///
+	/// <param name="_input">Value to be packed into vertex stream.</param>
+	/// <param name="_inputNormalized">`true` if input value is already normalized.</param>
+	/// <param name="_attr">Attribute to pack.</param>
+	/// <param name="_layout">Vertex stream layout.</param>
+	/// <param name="_data">Destination vertex stream where data will be packed.</param>
+	/// <param name="_index">Vertex index that will be modified.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_vertex_pack", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void vertex_pack(float* _input, bool _inputNormalized, Attrib _attr, VertexLayout* _layout, void* _data, uint _index);
 	
 	/// <summary>
@@ -3310,7 +3349,33 @@ public static partial class bgfx
 	/// <param name="_index">Vertex index that will be unpacked.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_vertex_unpack", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void vertex_unpack(float* _output, Attrib _attr, in VertexLayout _layout, void* _data, uint _index);
+	
+	/// <summary>
+	/// Unpack vertex attribute from vertex stream format.
+	/// </summary>
+	///
+	/// <param name="_output">Result of unpacking.</param>
+	/// <param name="_attr">Attribute to unpack.</param>
+	/// <param name="_layout">Vertex stream layout.</param>
+	/// <param name="_data">Source vertex stream from where data will be unpacked.</param>
+	/// <param name="_index">Vertex index that will be unpacked.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_vertex_unpack", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void vertex_unpack(float* _output, Attrib _attr, VertexLayout* _layout, void* _data, uint _index);
+	
+	/// <summary>
+	/// Converts vertex stream data from one vertex stream format to another.
+	/// </summary>
+	///
+	/// <param name="_dstLayout">Destination vertex stream layout.</param>
+	/// <param name="_dstData">Destination vertex stream.</param>
+	/// <param name="_srcLayout">Source vertex stream layout.</param>
+	/// <param name="_srcData">Source vertex stream data.</param>
+	/// <param name="_num">Number of vertices to convert from source to destination.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_vertex_convert", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void vertex_convert(in VertexLayout _dstLayout, void* _dstData, in VertexLayout _srcLayout, void* _srcData, uint _num);
 	
 	/// <summary>
 	/// Converts vertex stream data from one vertex stream format to another.
@@ -3384,6 +3449,16 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_init_ctor", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void init_ctor(Init* _init);
+	
+	/// <summary>
+	/// Initialize the bgfx library.
+	/// </summary>
+	///
+	/// <param name="_init">Initialization parameters. See: `bgfx::Init` for more info.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_init", CallingConvention = CallingConvention.Cdecl)]
+	[return: MarshalAs(UnmanagedType.I1)]
+	public static extern unsafe bool init(in Init _init);
 	
 	/// <summary>
 	/// Initialize the bgfx library.
@@ -3628,6 +3703,29 @@ public static partial class bgfx
 	/// <param name="_data">Destination buffer.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_read_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe uint read_buffer(in BufferRegion _src, void* _data);
+	
+	/// <summary>
+	/// Read back contents of buffer.
+	/// 
+	/// @remarks
+	///   Read back is asynchronous, and the result is available at the returned frame.
+	///   A zero `size` reads the rest of the buffer. `rowPitch` and `slicePitch` are
+	///   unused.
+	/// 
+	///   Read back is intended for reading GPU written (compute, or draw indirect) buffers
+	///   back to the CPU. It's not intended to be used in the main render loop, since it
+	///   stalls the GPU.
+	/// 
+	/// @attention Buffer must be created with one of `BGFX_BUFFER_COMPUTE_*`, or
+	///   `BGFX_BUFFER_DRAW_INDIRECT` flags.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_src">Source buffer region.</param>
+	/// <param name="_data">Destination buffer.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_read_buffer", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe uint read_buffer(BufferRegion* _src, void* _data);
 	
 	/// <summary>
@@ -3657,6 +3755,15 @@ public static partial class bgfx
 	/// <param name="_layout">Vertex layout.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_vertex_layout", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe VertexLayoutHandle create_vertex_layout(in VertexLayout _layout);
+	
+	/// <summary>
+	/// Create vertex layout. Vertex layouts are used to describe the format of vertex data.
+	/// </summary>
+	///
+	/// <param name="_layout">Vertex layout.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_create_vertex_layout", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe VertexLayoutHandle create_vertex_layout(VertexLayout* _layout);
 	
 	/// <summary>
@@ -3667,6 +3774,17 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_destroy_vertex_layout", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void destroy_vertex_layout(VertexLayoutHandle _layoutHandle);
+	
+	/// <summary>
+	/// Create static vertex buffer.
+	/// </summary>
+	///
+	/// <param name="_mem">Vertex buffer data.</param>
+	/// <param name="_layout">Vertex layout.</param>
+	/// <param name="_flags">Buffer creation flags.  - `BGFX_BUFFER_NONE` - No flags.  - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.  - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer      is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.  - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.  - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of      data is passed. If this flag is not specified, and more data is passed on update, the buffer      will be trimmed to fit the existing buffer size. This flag has effect only on dynamic buffers.  - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on index buffers.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_create_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe VertexBufferHandle create_vertex_buffer(Memory* _mem, in VertexLayout _layout, ushort _flags);
 	
 	/// <summary>
 	/// Create static vertex buffer.
@@ -3748,7 +3866,29 @@ public static partial class bgfx
 	/// <param name="_flags">Buffer creation flags.   - `BGFX_BUFFER_NONE` - No flags.   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.   - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.   - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of       data is passed. If this flag is not specified, and more data is passed on update, the buffer       will be trimmed to fit the existing buffer size. This flag has effect only on dynamic       buffers.   - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on       index buffers.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_dynamic_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe DynamicVertexBufferHandle create_dynamic_vertex_buffer(uint _num, in VertexLayout _layout, ushort _flags);
+	
+	/// <summary>
+	/// Create empty dynamic vertex buffer.
+	/// </summary>
+	///
+	/// <param name="_num">Number of vertices.</param>
+	/// <param name="_layout">Vertex layout.</param>
+	/// <param name="_flags">Buffer creation flags.   - `BGFX_BUFFER_NONE` - No flags.   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.   - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.   - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of       data is passed. If this flag is not specified, and more data is passed on update, the buffer       will be trimmed to fit the existing buffer size. This flag has effect only on dynamic       buffers.   - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on       index buffers.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_create_dynamic_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe DynamicVertexBufferHandle create_dynamic_vertex_buffer(uint _num, VertexLayout* _layout, ushort _flags);
+	
+	/// <summary>
+	/// Create dynamic vertex buffer and initialize it.
+	/// </summary>
+	///
+	/// <param name="_mem">Vertex buffer data.</param>
+	/// <param name="_layout">Vertex layout.</param>
+	/// <param name="_flags">Buffer creation flags.   - `BGFX_BUFFER_NONE` - No flags.   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.   - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.   - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of       data is passed. If this flag is not specified, and more data is passed on update, the buffer       will be trimmed to fit the existing buffer size. This flag has effect only on dynamic       buffers.   - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on       index buffers.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_create_dynamic_vertex_buffer_mem", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe DynamicVertexBufferHandle create_dynamic_vertex_buffer_mem(Memory* _mem, in VertexLayout _layout, ushort _flags);
 	
 	/// <summary>
 	/// Create dynamic vertex buffer and initialize it.
@@ -3799,6 +3939,16 @@ public static partial class bgfx
 	/// <param name="_layout">Vertex layout.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_get_avail_transient_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe uint get_avail_transient_vertex_buffer(uint _num, in VertexLayout _layout);
+	
+	/// <summary>
+	/// Returns number of requested or maximum available vertices.
+	/// </summary>
+	///
+	/// <param name="_num">Number of required vertices.</param>
+	/// <param name="_layout">Vertex layout.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_get_avail_transient_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe uint get_avail_transient_vertex_buffer(uint _num, VertexLayout* _layout);
 	
 	/// <summary>
@@ -3832,7 +3982,36 @@ public static partial class bgfx
 	/// <param name="_layout">Vertex layout.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void alloc_transient_vertex_buffer(TransientVertexBuffer* _tvb, uint _num, in VertexLayout _layout);
+	
+	/// <summary>
+	/// Allocate transient vertex buffer.
+	/// </summary>
+	///
+	/// <param name="_tvb">TransientVertexBuffer structure will be filled, and will be valid for the duration of frame, and can be reused for multiple draw calls.</param>
+	/// <param name="_num">Number of vertices to allocate.</param>
+	/// <param name="_layout">Vertex layout.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void alloc_transient_vertex_buffer(TransientVertexBuffer* _tvb, uint _num, VertexLayout* _layout);
+	
+	/// <summary>
+	/// Check for required space and allocate transient vertex and index
+	/// buffers. If both space requirements are satisfied function returns
+	/// true.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_tvb">TransientVertexBuffer structure will be filled, and will be valid for the duration of frame, and can be reused for multiple draw calls.</param>
+	/// <param name="_layout">Vertex layout.</param>
+	/// <param name="_numVertices">Number of vertices to allocate.</param>
+	/// <param name="_tib">TransientIndexBuffer structure will be filled, and will be valid for the duration of frame, and can be reused for multiple draw calls.</param>
+	/// <param name="_numIndices">Number of indices to allocate.</param>
+	/// <param name="_index32">Set to `true` if input indices will be 32-bit.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_buffers", CallingConvention = CallingConvention.Cdecl)]
+	[return: MarshalAs(UnmanagedType.I1)]
+	public static extern unsafe bool alloc_transient_buffers(TransientVertexBuffer* _tvb, in VertexLayout _layout, uint _numVertices, TransientIndexBuffer* _tib, uint _numIndices, bool _index32);
 	
 	/// <summary>
 	/// Check for required space and allocate transient vertex and index
@@ -4006,6 +4185,22 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_is_frame_buffer_valid", CallingConvention = CallingConvention.Cdecl)]
 	[return: MarshalAs(UnmanagedType.I1)]
 	public static extern unsafe bool is_frame_buffer_valid(byte _num, Attachment* _attachment);
+	
+	/// <summary>
+	/// Calculate amount of memory required for texture.
+	/// </summary>
+	///
+	/// <param name="_info">Resulting texture info structure. See: `TextureInfo`.</param>
+	/// <param name="_width">Width.</param>
+	/// <param name="_height">Height.</param>
+	/// <param name="_depth">Depth dimension of volume texture.</param>
+	/// <param name="_cubeMap">Indicates that texture contains cubemap.</param>
+	/// <param name="_hasMips">Indicates that texture contains full mip-map chain.</param>
+	/// <param name="_numLayers">Number of layers in texture array.</param>
+	/// <param name="_format">Texture format. See: `TextureFormat::Enum`.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_calc_texture_size", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void calc_texture_size(out TextureInfo _info, ushort _width, ushort _height, ushort _depth, bool _cubeMap, bool _hasMips, ushort _numLayers, TextureFormat _format);
 	
 	/// <summary>
 	/// Calculate amount of memory required for texture.
@@ -4239,6 +4434,29 @@ public static partial class bgfx
 	/// <param name="_data">Destination buffer.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_read_texture", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe uint read_texture(in TextureRegion _src, void* _data);
+	
+	/// <summary>
+	/// Read back texture content.
+	/// 
+	/// @remarks
+	///   Read back is asynchronous, and the result is available at the returned frame.
+	///   `TextureRegion::z` selects cube face, 3D slice, or array layer. The region must
+	///   cover the whole mip.
+	/// 
+	///   Read back is not intended to be used in the main render loop, since it stalls
+	///   the GPU.
+	/// 
+	/// @attention Texture must be created with `BGFX_TEXTURE_READ_BACK` flag.
+	///            It's a texture for CPU readback, and can't be a GPU resource
+	///            at the same time. See `examples/30-picking`.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_src">Source texture region.</param>
+	/// <param name="_data">Destination buffer.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_read_texture", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe uint read_texture(TextureRegion* _src, void* _data);
 	
 	/// <summary>
@@ -4360,7 +4578,39 @@ public static partial class bgfx
 	/// <param name="_desc">Swap chain description. See: `bgfx::SwapChain`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_frame_buffer_from_swap_chain", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe FrameBufferHandle create_frame_buffer_from_swap_chain(in SwapChain _desc);
+	
+	/// <summary>
+	/// Create a frame buffer for a window, from a full swap chain description.
+	/// 
+	/// @remarks
+	///   Frame buffer cannot be used for sampling.
+	/// 
+	/// @attention Availability depends on: `BGFX_CAPS_SWAP_CHAIN`.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_desc">Swap chain description. See: `bgfx::SwapChain`.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_create_frame_buffer_from_swap_chain", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe FrameBufferHandle create_frame_buffer_from_swap_chain(SwapChain* _desc);
+	
+	/// <summary>
+	/// Change a swap chain's size, format or per-surface flags, in place.
+	/// 
+	/// The frame buffer handle stays valid, so nothing that refers to it has to be
+	/// rebuilt. Pass `BGFX_INVALID_HANDLE` to address the window bgfx was
+	/// initialized with.
+	/// 
+	/// @attention Availability depends on: `BGFX_CAPS_SWAP_CHAIN`.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_handle">Window frame buffer handle. The window bgfx was initialized with is not addressed here; it is `bgfx::reset`'s swap chain.</param>
+	/// <param name="_desc">Swap chain description. See: `bgfx::SwapChain`.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_update_swap_chain", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void update_swap_chain(FrameBufferHandle _handle, in SwapChain _desc);
 	
 	/// <summary>
 	/// Change a swap chain's size, format or per-surface flags, in place.
@@ -4482,6 +4732,16 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_uniform_with_freq", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe UniformHandle create_uniform_with_freq([MarshalAs(UnmanagedType.LPStr)] string _name, UniformFreq _freq, UniformType _type, ushort _num);
+	
+	/// <summary>
+	/// Retrieve uniform info.
+	/// </summary>
+	///
+	/// <param name="_handle">Handle to uniform object.</param>
+	/// <param name="_info">Uniform info.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_get_uniform_info", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void get_uniform_info(UniformHandle _handle, out UniformInfo _info);
 	
 	/// <summary>
 	/// Retrieve uniform info.
@@ -5448,7 +5708,60 @@ public static partial class bgfx
 	/// <param name="_src">Source texture region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_blit", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void encoder_blit(Encoder* _this, ushort _id, in TextureRegion _dst, in TextureRegion _src);
+	
+	/// <summary>
+	/// Blit texture region between two textures.
+	/// 
+	/// @remarks
+	///   The copy covers the region the two sides have in common: each side gives
+	///   the origin it starts at, and the size is the smaller of the two extents.
+	///   A zero `width`, `height` or `depth` extends to the rest of that mip.
+	/// 
+	///   Blit is performed on GPU, and it is ordered within the view. In views, all
+	///   draw commands are executed after blit and compute commands.
+	/// 
+	/// @attention Destination texture must be created with `BGFX_TEXTURE_BLIT_DST` flag.
+	/// 
+	/// @attention A depth texture, or one created with `BGFX_TEXTURE_MSAA_SAMPLE`, can only
+	///   be blitted whole: both sides start at the origin of mips of the same size, and
+	///   the copy covers the whole mip.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_id">View id.</param>
+	/// <param name="_dst">Destination texture region.</param>
+	/// <param name="_src">Source texture region.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_encoder_blit", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void encoder_blit(Encoder* _this, ushort _id, TextureRegion* _dst, TextureRegion* _src);
+	
+	/// <summary>
+	/// Blit buffer region between two buffers.
+	/// 
+	/// @remarks
+	///   The source region gives the number of bytes copied, and the destination
+	///   region gives only the offset they land at. A zero `size` copies the rest of
+	///   the source buffer. `rowPitch` and `slicePitch` are unused.
+	/// 
+	///   Buffer blit is performed on GPU, and it is ordered within the view, same as
+	///   texture blit. In views, all draw commands are executed after blit and compute
+	///   commands.
+	/// 
+	/// @attention Source buffer must be created with one of `BGFX_BUFFER_COMPUTE_*`, or
+	///   `BGFX_BUFFER_DRAW_INDIRECT` flags.
+	/// @attention Destination buffer must be created with `BGFX_BUFFER_COMPUTE_WRITE`, or
+	///   `BGFX_BUFFER_DRAW_INDIRECT` flag.
+	/// @attention Source and destination buffer must be different.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_id">View id.</param>
+	/// <param name="_dst">Destination buffer region.</param>
+	/// <param name="_src">Source buffer region.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_encoder_blit_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void encoder_blit_buffer(Encoder* _this, ushort _id, in BufferRegion _dst, in BufferRegion _src);
 	
 	/// <summary>
 	/// Blit buffer region between two buffers.
@@ -5499,7 +5812,56 @@ public static partial class bgfx
 	/// <param name="_src">Source texture region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_blit_to_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void encoder_blit_to_buffer(Encoder* _this, ushort _id, in BufferRegion _dst, in TextureRegion _src);
+	
+	/// <summary>
+	/// Blit texture region into buffer.
+	/// 
+	/// @remarks
+	///   The texture region gives the size of the copy. `BufferRegion::rowPitch` and
+	///   `slicePitch` choose how the texels are laid out in the buffer, and 0 packs
+	///   them tightly. `BufferRegion::init` fills in the layout the backend copies
+	///   fastest, and bgfx repacks internally for any other layout.
+	/// 
+	///   Blit is performed on GPU, and it is ordered within the view, same as texture
+	///   blit. In views, all draw commands are executed after blit and compute commands.
+	/// 
+	/// @attention Destination buffer must be created with `BGFX_BUFFER_COMPUTE_WRITE`, or
+	///   `BGFX_BUFFER_DRAW_INDIRECT` flag.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_id">View id.</param>
+	/// <param name="_dst">Destination buffer region.</param>
+	/// <param name="_src">Source texture region.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_encoder_blit_to_buffer", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void encoder_blit_to_buffer(Encoder* _this, ushort _id, BufferRegion* _dst, TextureRegion* _src);
+	
+	/// <summary>
+	/// Blit buffer contents into texture region.
+	/// 
+	/// @remarks
+	///   The texture region gives the size of the copy. `BufferRegion::rowPitch` and
+	///   `slicePitch` describe how the texels are laid out in the buffer, and 0 reads
+	///   them tightly packed. `BufferRegion::init` fills in the layout the backend
+	///   copies fastest, and bgfx repacks internally for any other layout.
+	/// 
+	///   Blit is performed on GPU, and it is ordered within the view, same as texture
+	///   blit. In views, all draw commands are executed after blit and compute commands.
+	/// 
+	/// @attention Source buffer must be created with one of `BGFX_BUFFER_COMPUTE_*`, or
+	///   `BGFX_BUFFER_DRAW_INDIRECT` flags.
+	/// @attention Destination texture must be created with `BGFX_TEXTURE_BLIT_DST` flag.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_id">View id.</param>
+	/// <param name="_dst">Destination texture region.</param>
+	/// <param name="_src">Source buffer region.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_encoder_blit_from_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void encoder_blit_from_buffer(Encoder* _this, ushort _id, in TextureRegion _dst, in BufferRegion _src);
 	
 	/// <summary>
 	/// Blit buffer contents into texture region.
@@ -6202,7 +6564,60 @@ public static partial class bgfx
 	/// <param name="_src">Source texture region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_blit", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void blit(ushort _id, in TextureRegion _dst, in TextureRegion _src);
+	
+	/// <summary>
+	/// Blit texture region between two textures.
+	/// 
+	/// @remarks
+	///   The copy covers the region the two sides have in common: each side gives
+	///   the origin it starts at, and the size is the smaller of the two extents.
+	///   A zero `width`, `height` or `depth` extends to the rest of that mip.
+	/// 
+	///   Blit is performed on GPU, and it is ordered within the view. In views, all
+	///   draw commands are executed after blit and compute commands.
+	/// 
+	/// @attention Destination texture must be created with `BGFX_TEXTURE_BLIT_DST` flag.
+	/// 
+	/// @attention A depth texture, or one created with `BGFX_TEXTURE_MSAA_SAMPLE`, can only
+	///   be blitted whole: both sides start at the origin of mips of the same size, and
+	///   the copy covers the whole mip.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_id">View id.</param>
+	/// <param name="_dst">Destination texture region.</param>
+	/// <param name="_src">Source texture region.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_blit", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void blit(ushort _id, TextureRegion* _dst, TextureRegion* _src);
+	
+	/// <summary>
+	/// Blit buffer region between two buffers.
+	/// 
+	/// @remarks
+	///   The source region gives the number of bytes copied, and the destination
+	///   region gives only the offset they land at. A zero `size` copies the rest of
+	///   the source buffer. `rowPitch` and `slicePitch` are unused.
+	/// 
+	///   Buffer blit is performed on GPU, and it is ordered within the view, same as
+	///   texture blit. In views, all draw commands are executed after blit and compute
+	///   commands.
+	/// 
+	/// @attention Source buffer must be created with one of `BGFX_BUFFER_COMPUTE_*`, or
+	///   `BGFX_BUFFER_DRAW_INDIRECT` flags.
+	/// @attention Destination buffer must be created with `BGFX_BUFFER_COMPUTE_WRITE`, or
+	///   `BGFX_BUFFER_DRAW_INDIRECT` flag.
+	/// @attention Source and destination buffer must be different.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_id">View id.</param>
+	/// <param name="_dst">Destination buffer region.</param>
+	/// <param name="_src">Source buffer region.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_blit_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void blit_buffer(ushort _id, in BufferRegion _dst, in BufferRegion _src);
 	
 	/// <summary>
 	/// Blit buffer region between two buffers.
@@ -6253,7 +6668,56 @@ public static partial class bgfx
 	/// <param name="_src">Source texture region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_blit_to_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void blit_to_buffer(ushort _id, in BufferRegion _dst, in TextureRegion _src);
+	
+	/// <summary>
+	/// Blit texture region into buffer.
+	/// 
+	/// @remarks
+	///   The texture region gives the size of the copy. `BufferRegion::rowPitch` and
+	///   `slicePitch` choose how the texels are laid out in the buffer, and 0 packs
+	///   them tightly. `BufferRegion::init` fills in the layout the backend copies
+	///   fastest, and bgfx repacks internally for any other layout.
+	/// 
+	///   Blit is performed on GPU, and it is ordered within the view, same as texture
+	///   blit. In views, all draw commands are executed after blit and compute commands.
+	/// 
+	/// @attention Destination buffer must be created with `BGFX_BUFFER_COMPUTE_WRITE`, or
+	///   `BGFX_BUFFER_DRAW_INDIRECT` flag.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_id">View id.</param>
+	/// <param name="_dst">Destination buffer region.</param>
+	/// <param name="_src">Source texture region.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_blit_to_buffer", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void blit_to_buffer(ushort _id, BufferRegion* _dst, TextureRegion* _src);
+	
+	/// <summary>
+	/// Blit buffer contents into texture region.
+	/// 
+	/// @remarks
+	///   The texture region gives the size of the copy. `BufferRegion::rowPitch` and
+	///   `slicePitch` describe how the texels are laid out in the buffer, and 0 reads
+	///   them tightly packed. `BufferRegion::init` fills in the layout the backend
+	///   copies fastest, and bgfx repacks internally for any other layout.
+	/// 
+	///   Blit is performed on GPU, and it is ordered within the view, same as texture
+	///   blit. In views, all draw commands are executed after blit and compute commands.
+	/// 
+	/// @attention Source buffer must be created with one of `BGFX_BUFFER_COMPUTE_*`, or
+	///   `BGFX_BUFFER_DRAW_INDIRECT` flags.
+	/// @attention Destination texture must be created with `BGFX_TEXTURE_BLIT_DST` flag.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_id">View id.</param>
+	/// <param name="_dst">Destination texture region.</param>
+	/// <param name="_src">Source buffer region.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_blit_from_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void blit_from_buffer(ushort _id, in TextureRegion _dst, in BufferRegion _src);
 	
 	/// <summary>
 	/// Blit buffer contents into texture region.

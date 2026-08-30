@@ -135,11 +135,24 @@ local function convert_ret_type(arg)
 	return ctype
 end
 
--- An array argument is passed as a pointer to its first element. Without this the element
--- type would be emitted on its own and passed by value, which doesn't match the C function.
-local function convert_func_arg(arg)
+-- Argument passed by reference: `<attribute?><modifier> <type> <name>`.
+local function byref_arg(arg, modifier)
+	local ctype = convert_type(arg):gsub("%s*%*$", "")
+
+	local attrib = ""
+	if ctype == "bool" then
+		-- C `bool` is one byte, default marshalling for a managed `bool` is a 4 byte Win32 `BOOL`.
+		attrib = "[MarshalAs(UnmanagedType.I1)] "
+	end
+
+	return attrib .. modifier .. " " .. ctype .. " " .. arg.name
+end
+
+-- Argument in pointer form, which is what every argument used to be generated as.
+local function convert_func_arg_ptr(arg)
 	local ctype = convert_type(arg)
 
+	-- an array argument is a pointer to its first element, not a value
 	if arg.array then
 		return ctype .. "* " .. arg.name
 	end
@@ -147,9 +160,86 @@ local function convert_func_arg(arg)
 	return ctype .. " " .. arg.name
 end
 
+-- C++ reference arguments are never null, so they can be passed with the C# `in`, `ref`,
+-- or `out` modifier instead of a raw pointer. Pointer arguments are left alone; the IDL
+-- doesn't say whether those are optional, or how many elements they point at.
+local function convert_func_arg(arg)
+	if not arg.ref or arg.array then
+		return convert_func_arg_ptr(arg)
+	elseif arg.out then
+		return byref_arg(arg, "out")
+	elseif arg.fulltype:match "^const%s" then
+		return byref_arg(arg, "in")
+	end
+
+	return byref_arg(arg, "ref")
+end
+
+local function has_arg(func, what)
+	for _, arg in ipairs(func.args) do
+		if arg[what] then
+			return true
+		end
+	end
+	return false
+end
+
 local converter = {}
 local yield = coroutine.yield
 local indent = ""
+
+local function yield_doc(func)
+	if func.comments == nil then
+		return
+	end
+
+	yield("/// <summary>")
+	for _, line in ipairs(func.comments) do
+		yield("/// " .. line)
+	end
+	yield("/// </summary>")
+	yield("///")
+
+	local hasParams = false
+
+	for _, arg in ipairs(func.args) do
+		if arg.comment ~= nil then
+			local comment = table.concat(arg.comment, " ")
+
+			yield("/// <param name=\""
+				.. arg.name
+				.. "\">"
+				.. comment
+				.. "</param>"
+				)
+
+			hasParams = true
+		end
+	end
+
+	if hasParams then
+		yield("///")
+	end
+end
+
+local function yield_pinvoke(func, convert)
+	local args = {}
+	if func.this ~= nil then
+		args[1] = func.this_type.type .. "* _this"
+	end
+	for _, arg in ipairs(func.args) do
+		table.insert(args, convert(arg))
+	end
+
+	yield("[DllImport(DllName, EntryPoint=\"bgfx_" .. func.cname .. "\", CallingConvention = CallingConvention.Cdecl)]")
+
+	if func.ret.cpptype == "bool" then
+		yield("[return: MarshalAs(UnmanagedType.I1)]")
+	end
+
+	yield("public static extern unsafe " .. convert_ret_type(func.ret) .. " " .. func.cname
+		.. "(" .. table.concat(args, ", ") .. ");")
+end
 
 local gen = {}
 
@@ -415,51 +505,16 @@ function converter.funcs(func)
 		return
 	end
 
-	if func.comments ~= nil then
-		yield("/// <summary>")
-		for _, line in ipairs(func.comments) do
-			yield("/// " .. line)
-		end
-		yield("/// </summary>")
-		yield("///")
+	yield_doc(func)
+	yield_pinvoke(func, convert_func_arg)
 
-		local hasParams = false
-
-		for _, arg in ipairs(func.args) do
-			if arg.comment ~= nil then
-				local comment = table.concat(arg.comment, " ")
-
-				yield("/// <param name=\""
-					.. arg.name
-					.. "\">"
-					.. comment
-					.. "</param>"
-					)
-
-				hasParams = true
-			end
-		end
-
-		if hasParams then
-			yield("///")
-		end
+	-- The pointer form has to remain callable, it's what existing code passes. It repeats
+	-- the documentation, an overload with a different summary reads as a mistake on hover.
+	if has_arg(func, "ref") then
+		yield("")
+		yield_doc(func)
+		yield_pinvoke(func, convert_func_arg_ptr)
 	end
-
-	yield("[DllImport(DllName, EntryPoint=\"bgfx_" .. func.cname .. "\", CallingConvention = CallingConvention.Cdecl)]")
-
-	if func.ret.cpptype == "bool" then
-		yield("[return: MarshalAs(UnmanagedType.I1)]")
-	end
-
-	local args = {}
-	if func.this ~= nil then
-		args[1] = func.this_type.type .. "* _this"
-	end
-	for _, arg in ipairs(func.args) do
-		table.insert(args, convert_func_arg(arg))
-	end
-	yield("public static extern unsafe " .. convert_ret_type(func.ret) .. " " .. func.cname
-		.. "(" .. table.concat(args, ", ") .. ");")
 end
 
 -- printtable("idl types", idl.types)
