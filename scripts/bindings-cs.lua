@@ -165,29 +165,27 @@ local function convert_func_arg_ptr(arg)
 	return ctype .. " " .. arg.name
 end
 
--- C++ reference arguments are never null, so they can be passed with the C# `in`, `ref`,
--- or `out` modifier instead of a raw pointer. Pointer arguments are left alone; the IDL
--- doesn't say whether those are optional, or how many elements they point at.
-local function convert_func_arg(arg)
-	if not arg.ref or arg.array then
-		return convert_func_arg_ptr(arg)
-	elseif arg.out then
-		return byref_arg(arg, "out")
+-- Which C# modifier a by-reference argument takes.
+local function byref_modifier(arg)
+	if arg.out then
+		return "out"
 	elseif arg.fulltype:match "^const%s" then
-		return byref_arg(arg, "in")
+		return "in"
 	end
 
-	return byref_arg(arg, "ref")
+	return "ref"
 end
 
--- Same, but an out pointer the IDL marks `single` also becomes `out`. Only valid in the
--- overload; the pointer form has to stay because that's how NULL is passed.
-local function convert_func_arg_single(arg)
-	if arg.single and arg.out and not arg.ref and not arg.array then
-		return byref_arg(arg, "out")
+-- C++ reference arguments are never null, so they can be passed with the C# `in`, `ref`
+-- or `out` modifier instead of a raw pointer, and so can a pointer the IDL marks `single`.
+-- Anything else stays a pointer: the IDL doesn't say whether it's optional, or how many
+-- elements it points at.
+local function convert_func_arg(arg)
+	if arg.array or not (arg.ref or arg.single) then
+		return convert_func_arg_ptr(arg)
 	end
 
-	return convert_func_arg(arg)
+	return byref_arg(arg, byref_modifier(arg))
 end
 
 -- `_this` is the receiver of a C++ member function, so it's never null and can be passed
@@ -552,14 +550,10 @@ function converter.funcs(func)
 	-- remain callable: it's what existing code passes, and for a `single` argument it's the
 	-- only way to pass NULL. Each one repeats the documentation, an overload with a
 	-- different summary to the rest reads as a mistake on hover.
-	if has_arg(func, "ref") or has_byref_this(func) then
+	if has_arg(func, "ref") or has_arg(func, "single") or has_byref_this(func) then
 		yield("")
 		yield_doc(func)
 		yield_pinvoke(func, convert_func_arg_ptr, false)
-	elseif has_arg(func, "single") then
-		yield("")
-		yield_doc(func)
-		yield_pinvoke(func, convert_func_arg_single, true)
 	end
 end
 

@@ -3530,6 +3530,15 @@ public static partial class bgfx
 	/// <param name="_init">Pointer to structure to be initialized. See: `bgfx::Init` for more info.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_init_ctor", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void init_ctor(ref Init _init);
+	
+	/// <summary>
+	/// Fill bgfx::Init struct with default values, before using it to initialize the library.
+	/// </summary>
+	///
+	/// <param name="_init">Pointer to structure to be initialized. See: `bgfx::Init` for more info.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_init_ctor", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void init_ctor(Init* _init);
 	
 	/// <summary>
@@ -4053,6 +4062,18 @@ public static partial class bgfx
 	/// <param name="_index32">Set to `true` if input indices will be 32-bit.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_index_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void alloc_transient_index_buffer(out TransientIndexBuffer _tib, uint _num, bool _index32);
+	
+	/// <summary>
+	/// Allocate transient index buffer.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_tib">TransientIndexBuffer structure will be filled, and will be valid for the duration of frame, and can be reused for multiple draw calls.</param>
+	/// <param name="_num">Number of indices to allocate.</param>
+	/// <param name="_index32">Set to `true` if input indices will be 32-bit.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_index_buffer", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void alloc_transient_index_buffer(TransientIndexBuffer* _tib, uint _num, bool _index32);
 	
 	/// <summary>
@@ -4064,7 +4085,7 @@ public static partial class bgfx
 	/// <param name="_layout">Vertex layout.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void alloc_transient_vertex_buffer(TransientVertexBuffer* _tvb, uint _num, in VertexLayout _layout);
+	public static extern unsafe void alloc_transient_vertex_buffer(out TransientVertexBuffer _tvb, uint _num, in VertexLayout _layout);
 	
 	/// <summary>
 	/// Allocate transient vertex buffer.
@@ -4093,7 +4114,7 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_buffers", CallingConvention = CallingConvention.Cdecl)]
 	[return: MarshalAs(UnmanagedType.I1)]
-	public static extern unsafe bool alloc_transient_buffers(TransientVertexBuffer* _tvb, in VertexLayout _layout, uint _numVertices, TransientIndexBuffer* _tib, uint _numIndices, bool _index32);
+	public static extern unsafe bool alloc_transient_buffers(out TransientVertexBuffer _tvb, in VertexLayout _layout, uint _numVertices, out TransientIndexBuffer _tib, uint _numIndices, bool _index32);
 	
 	/// <summary>
 	/// Check for required space and allocate transient vertex and index
@@ -4112,6 +4133,17 @@ public static partial class bgfx
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_buffers", CallingConvention = CallingConvention.Cdecl)]
 	[return: MarshalAs(UnmanagedType.I1)]
 	public static extern unsafe bool alloc_transient_buffers(TransientVertexBuffer* _tvb, VertexLayout* _layout, uint _numVertices, TransientIndexBuffer* _tib, uint _numIndices, bool _index32);
+	
+	/// <summary>
+	/// Allocate instance data buffer.
+	/// </summary>
+	///
+	/// <param name="_idb">InstanceDataBuffer structure will be filled, and will be valid for duration of frame, and can be reused for multiple draw calls.</param>
+	/// <param name="_num">Number of instances.</param>
+	/// <param name="_stride">Instance stride. Must be multiple of 16.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_alloc_instance_data_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void alloc_instance_data_buffer(out InstanceDataBuffer _idb, uint _num, ushort _stride);
 	
 	/// <summary>
 	/// Allocate instance data buffer.
@@ -4860,7 +4892,7 @@ public static partial class bgfx
 	/// <param name="_result">Number of pixels that passed test. This argument can be `NULL` if result of occlusion query is not needed.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_get_result", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe OcclusionQueryResult get_result(OcclusionQueryHandle _handle, int* _result);
+	public static extern unsafe OcclusionQueryResult get_result(OcclusionQueryHandle _handle, out int _result);
 	
 	/// <summary>
 	/// Retrieve occlusion query result from previous frame.
@@ -4870,7 +4902,7 @@ public static partial class bgfx
 	/// <param name="_result">Number of pixels that passed test. This argument can be `NULL` if result of occlusion query is not needed.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_get_result", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe OcclusionQueryResult get_result(OcclusionQueryHandle _handle, out int _result);
+	public static extern unsafe OcclusionQueryResult get_result(OcclusionQueryHandle _handle, int* _result);
 	
 	/// <summary>
 	/// Destroy occlusion query.
@@ -5314,6 +5346,19 @@ public static partial class bgfx
 	/// <param name="_num">Number of matrices.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_alloc_transform", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe uint encoder_alloc_transform(Encoder* _this, out Transform _transform, ushort _num);
+	
+	/// <summary>
+	/// Reserve matrices in internal matrix cache.
+	/// 
+	/// @attention Pointer returned can be modified until `bgfx::frame` is called.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_transform">Pointer to `Transform` structure.</param>
+	/// <param name="_num">Number of matrices.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_encoder_alloc_transform", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe uint encoder_alloc_transform(Encoder* _this, Transform* _transform, ushort _num);
 	
 	/// <summary>
@@ -5401,6 +5446,17 @@ public static partial class bgfx
 	/// <param name="_numIndices">Number of indices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_transient_index_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void encoder_set_transient_index_buffer(Encoder* _this, in TransientIndexBuffer _tib, uint _firstIndex, uint _numIndices);
+	
+	/// <summary>
+	/// Set index buffer for draw primitive.
+	/// </summary>
+	///
+	/// <param name="_tib">Transient index buffer.</param>
+	/// <param name="_firstIndex">First index to render.</param>
+	/// <param name="_numIndices">Number of indices to render.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_encoder_set_transient_index_buffer", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void encoder_set_transient_index_buffer(Encoder* _this, TransientIndexBuffer* _tib, uint _firstIndex, uint _numIndices);
 	
 	/// <summary>
@@ -5463,7 +5519,32 @@ public static partial class bgfx
 	/// <param name="_numVertices">Number of vertices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_transient_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void encoder_set_transient_vertex_buffer(Encoder* _this, byte _stream, in TransientVertexBuffer _tvb, uint _startVertex, uint _numVertices);
+	
+	/// <summary>
+	/// Set vertex buffer for draw primitive.
+	/// </summary>
+	///
+	/// <param name="_stream">Vertex stream.</param>
+	/// <param name="_tvb">Transient vertex buffer.</param>
+	/// <param name="_startVertex">First vertex to render.</param>
+	/// <param name="_numVertices">Number of vertices to render.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_encoder_set_transient_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void encoder_set_transient_vertex_buffer(Encoder* _this, byte _stream, TransientVertexBuffer* _tvb, uint _startVertex, uint _numVertices);
+	
+	/// <summary>
+	/// Set vertex buffer for draw primitive.
+	/// </summary>
+	///
+	/// <param name="_stream">Vertex stream.</param>
+	/// <param name="_tvb">Transient vertex buffer.</param>
+	/// <param name="_startVertex">First vertex to render.</param>
+	/// <param name="_numVertices">Number of vertices to render.</param>
+	/// <param name="_layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_encoder_set_transient_vertex_buffer_with_layout", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void encoder_set_transient_vertex_buffer_with_layout(Encoder* _this, byte _stream, in TransientVertexBuffer _tvb, uint _startVertex, uint _numVertices, VertexLayoutHandle _layoutHandle);
 	
 	/// <summary>
 	/// Set vertex buffer for draw primitive.
@@ -5489,6 +5570,17 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_vertex_count", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void encoder_set_vertex_count(Encoder* _this, uint _numVertices);
+	
+	/// <summary>
+	/// Set instance data buffer for draw primitive.
+	/// </summary>
+	///
+	/// <param name="_idb">Transient instance data buffer.</param>
+	/// <param name="_start">First instance data.</param>
+	/// <param name="_num">Number of data instances.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_encoder_set_instance_data_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void encoder_set_instance_data_buffer(Encoder* _this, in InstanceDataBuffer _idb, uint _start, uint _num);
 	
 	/// <summary>
 	/// Set instance data buffer for draw primitive.
@@ -6201,6 +6293,19 @@ public static partial class bgfx
 	/// <param name="_num">Number of matrices.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transform", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe uint alloc_transform(out Transform _transform, ushort _num);
+	
+	/// <summary>
+	/// Reserve matrices in internal matrix cache.
+	/// 
+	/// @attention Pointer returned can be modified until `bgfx::frame` is called.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_transform">Pointer to `Transform` structure.</param>
+	/// <param name="_num">Number of matrices.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_alloc_transform", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe uint alloc_transform(Transform* _transform, ushort _num);
 	
 	/// <summary>
@@ -6249,6 +6354,17 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_dynamic_index_buffer", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void set_dynamic_index_buffer(DynamicIndexBufferHandle _handle, uint _firstIndex, uint _numIndices);
+	
+	/// <summary>
+	/// Set index buffer for draw primitive.
+	/// </summary>
+	///
+	/// <param name="_tib">Transient index buffer.</param>
+	/// <param name="_firstIndex">First index to render.</param>
+	/// <param name="_numIndices">Number of indices to render.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_set_transient_index_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void set_transient_index_buffer(in TransientIndexBuffer _tib, uint _firstIndex, uint _numIndices);
 	
 	/// <summary>
 	/// Set index buffer for draw primitive.
@@ -6321,7 +6437,32 @@ public static partial class bgfx
 	/// <param name="_numVertices">Number of vertices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_transient_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void set_transient_vertex_buffer(byte _stream, in TransientVertexBuffer _tvb, uint _startVertex, uint _numVertices);
+	
+	/// <summary>
+	/// Set vertex buffer for draw primitive.
+	/// </summary>
+	///
+	/// <param name="_stream">Vertex stream.</param>
+	/// <param name="_tvb">Transient vertex buffer.</param>
+	/// <param name="_startVertex">First vertex to render.</param>
+	/// <param name="_numVertices">Number of vertices to render.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_set_transient_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void set_transient_vertex_buffer(byte _stream, TransientVertexBuffer* _tvb, uint _startVertex, uint _numVertices);
+	
+	/// <summary>
+	/// Set vertex buffer for draw primitive.
+	/// </summary>
+	///
+	/// <param name="_stream">Vertex stream.</param>
+	/// <param name="_tvb">Transient vertex buffer.</param>
+	/// <param name="_startVertex">First vertex to render.</param>
+	/// <param name="_numVertices">Number of vertices to render.</param>
+	/// <param name="_layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_set_transient_vertex_buffer_with_layout", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void set_transient_vertex_buffer_with_layout(byte _stream, in TransientVertexBuffer _tvb, uint _startVertex, uint _numVertices, VertexLayoutHandle _layoutHandle);
 	
 	/// <summary>
 	/// Set vertex buffer for draw primitive.
@@ -6347,6 +6488,17 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_vertex_count", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void set_vertex_count(uint _numVertices);
+	
+	/// <summary>
+	/// Set instance data buffer for draw primitive.
+	/// </summary>
+	///
+	/// <param name="_idb">Transient instance data buffer.</param>
+	/// <param name="_start">First instance data.</param>
+	/// <param name="_num">Number of data instances.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_set_instance_data_buffer", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe void set_instance_data_buffer(in InstanceDataBuffer _idb, uint _start, uint _num);
 	
 	/// <summary>
 	/// Set instance data buffer for draw primitive.

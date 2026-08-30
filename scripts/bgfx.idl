@@ -1599,7 +1599,7 @@ func.getRendererName
 --- Fill bgfx::Init struct with default values, before using it to initialize the library.
 func.initCtor { cfunc }
 	"void"
-	.init "Init*" --- Pointer to structure to be initialized. See: `bgfx::Init` for more info.
+	.init "Init*" { single } --- Pointer to structure to be initialized. See: `bgfx::Init` for more info.
 
 --- Initialize the bgfx library.
 func.init { cfunc, section = "Initialization and Shutdown" }
@@ -2011,7 +2011,7 @@ func.getAvailInstanceDataBuffer { section = "Instance Buffer" }
 ---
 func.allocTransientIndexBuffer { section = "Index Buffers" }
 	"void"
-	.tib     "TransientIndexBuffer*" { out } --- TransientIndexBuffer structure will be filled, and will be valid
+	.tib     "TransientIndexBuffer*" { out, single } --- TransientIndexBuffer structure will be filled, and will be valid
 	                                         --- for the duration of frame, and can be reused for multiple draw
 	                                         --- calls.
 	.num     "uint32_t"                      --- Number of indices to allocate.
@@ -2021,7 +2021,7 @@ func.allocTransientIndexBuffer { section = "Index Buffers" }
 --- Allocate transient vertex buffer.
 func.allocTransientVertexBuffer { section = "Vertex Buffers" }
 	"void"
-	.tvb    "TransientVertexBuffer*" { out } --- TransientVertexBuffer structure will be filled, and will be valid
+	.tvb    "TransientVertexBuffer*" { out, single } --- TransientVertexBuffer structure will be filled, and will be valid
 	                                         --- for the duration of frame, and can be reused for multiple draw
 	                                         --- calls.
 	.num    "uint32_t"                       --- Number of vertices to allocate.
@@ -2033,12 +2033,12 @@ func.allocTransientVertexBuffer { section = "Vertex Buffers" }
 ---
 func.allocTransientBuffers
 	"bool"
-	.tvb         "TransientVertexBuffer*" { out } --- TransientVertexBuffer structure will be filled, and will be valid
+	.tvb         "TransientVertexBuffer*" { out, single } --- TransientVertexBuffer structure will be filled, and will be valid
 	                                              --- for the duration of frame, and can be reused for multiple draw
 	                                              --- calls.
 	.layout      "const VertexLayout &"           --- Vertex layout.
 	.numVertices "uint32_t"                       --- Number of vertices to allocate.
-	.tib         "TransientIndexBuffer*" { out }  --- TransientIndexBuffer structure will be filled, and will be valid
+	.tib         "TransientIndexBuffer*" { out, single }  --- TransientIndexBuffer structure will be filled, and will be valid
 	                                              --- for the duration of frame, and can be reused for multiple draw
 	                                              --- calls.
 	.numIndices  "uint32_t"                       --- Number of indices to allocate.
@@ -2048,7 +2048,7 @@ func.allocTransientBuffers
 --- Allocate instance data buffer.
 func.allocInstanceDataBuffer { section = "Instance Buffer" }
 	"void"
-	.idb    "InstanceDataBuffer*" { out } --- InstanceDataBuffer structure will be filled, and will be valid
+	.idb    "InstanceDataBuffer*" { out, single } --- InstanceDataBuffer structure will be filled, and will be valid
 	                                      --- for duration of frame, and can be reused for multiple draw
 	                                      --- calls.
 	.num    "uint32_t"                    --- Number of instances.
@@ -3007,7 +3007,7 @@ func.Encoder.setTransform { cname = "set_transform_cached", section = "Transform
 ---
 func.Encoder.allocTransform { section = "Transform" }
 	"uint32_t"                      --- Index in matrix cache.
-	.transform "Transform*" { out } --- Pointer to `Transform` structure.
+	.transform "Transform*" { out, single } --- Pointer to `Transform` structure.
 	.num       "uint16_t"           --- Number of matrices.
 
 --- Set shader uniform parameter for draw primitive.
@@ -3083,12 +3083,12 @@ func.Encoder.setIndexBuffer { cname = "set_dynamic_index_buffer", section = "Dra
 --- Set index buffer for draw primitive.
 func.Encoder.setIndexBuffer { cpponly, section = "Draw/Buffers" }
 	"void"
-	.tib        "const TransientIndexBuffer*" --- Transient index buffer.
+	.tib        "const TransientIndexBuffer*" { single } --- Transient index buffer.
 
 --- Set index buffer for draw primitive.
 func.Encoder.setIndexBuffer { cname = "set_transient_index_buffer", section = "Draw/Buffers" }
 	"void"
-	.tib        "const TransientIndexBuffer*" --- Transient index buffer.
+	.tib        "const TransientIndexBuffer*" { single } --- Transient index buffer.
 	.firstIndex "uint32_t"                    --- First index to render.
 	.numIndices "uint32_t"                    --- Number of indices to render.
 
@@ -3148,13 +3148,13 @@ func.Encoder.setVertexBuffer { cname = "set_dynamic_vertex_buffer_with_layout", 
 func.Encoder.setVertexBuffer { cpponly }
 	"void"
 	.stream      "uint8_t"                      --- Vertex stream.
-	.tvb         "const TransientVertexBuffer*" --- Transient vertex buffer.
+	.tvb         "const TransientVertexBuffer*" { single } --- Transient vertex buffer.
 
 --- Set vertex buffer for draw primitive.
 func.Encoder.setVertexBuffer { conly, cname = "set_transient_vertex_buffer" }
 	"void"
 	.stream       "uint8_t"                      --- Vertex stream.
-	.tvb          "const TransientVertexBuffer*" --- Transient vertex buffer.
+	.tvb          "const TransientVertexBuffer*" { single } --- Transient vertex buffer.
 	.startVertex  "uint32_t"                     --- First vertex to render.
 	.numVertices  "uint32_t"                     --- Number of vertices to render.
 
@@ -3162,7 +3162,7 @@ func.Encoder.setVertexBuffer { conly, cname = "set_transient_vertex_buffer" }
 func.Encoder.setVertexBuffer { cname = "set_transient_vertex_buffer_with_layout", section = "Draw/Buffers" }
 	"void"
 	.stream       "uint8_t"                      --- Vertex stream.
-	.tvb          "const TransientVertexBuffer*" --- Transient vertex buffer.
+	.tvb          "const TransientVertexBuffer*" { single } --- Transient vertex buffer.
 	.startVertex  "uint32_t"                     --- First vertex to render.
 	.numVertices  "uint32_t"                     --- Number of vertices to render.
 	.layoutHandle "VertexLayoutHandle"           --- Vertex layout for aliasing vertex buffer. If invalid
@@ -3181,12 +3181,12 @@ func.Encoder.setVertexCount { section = "Draw/Buffers" }
 --- Set instance data buffer for draw primitive.
 func.Encoder.setInstanceDataBuffer { cpponly, section = "Draw/Buffers" }
 	"void"
-	.idb   "const InstanceDataBuffer*" --- Transient instance data buffer.
+	.idb   "const InstanceDataBuffer*" { single } --- Transient instance data buffer.
 
 --- Set instance data buffer for draw primitive.
 func.Encoder.setInstanceDataBuffer { section = "Draw/Buffers" }
 	"void"
-	.idb   "const InstanceDataBuffer*" --- Transient instance data buffer.
+	.idb   "const InstanceDataBuffer*" { single } --- Transient instance data buffer.
 	.start "uint32_t"                  --- First instance data.
 	.num   "uint32_t"                  --- Number of data instances.
 
@@ -3708,7 +3708,7 @@ func.setTransform { cname = "set_transform_cached", section = "Transform" }
 ---
 func.allocTransform { section = "Transform" }
 	"uint32_t"                      --- Index in matrix cache.
-	.transform "Transform*" { out } --- Pointer to `Transform` structure.
+	.transform "Transform*" { out, single } --- Pointer to `Transform` structure.
 	.num       "uint16_t"           --- Number of matrices.
 
 --- Set shader uniform parameter for draw primitive.
@@ -3759,12 +3759,12 @@ func.setIndexBuffer { cname = "set_dynamic_index_buffer", section = "Draw/Buffer
 --- Set index buffer for draw primitive.
 func.setIndexBuffer { cpponly, section = "Draw/Buffers" }
 	"void"
-	.tib        "const TransientIndexBuffer*" --- Transient index buffer.
+	.tib        "const TransientIndexBuffer*" { single } --- Transient index buffer.
 
 --- Set index buffer for draw primitive.
 func.setIndexBuffer { cname = "set_transient_index_buffer", section = "Draw/Buffers" }
 	"void"
-	.tib        "const TransientIndexBuffer*" --- Transient index buffer.
+	.tib        "const TransientIndexBuffer*" { single } --- Transient index buffer.
 	.firstIndex "uint32_t"                    --- First index to render.
 	.numIndices "uint32_t"                    --- Number of indices to render.
 
@@ -3825,13 +3825,13 @@ func.setVertexBuffer { cname = "set_dynamic_vertex_buffer_with_layout", section 
 func.setVertexBuffer { cpponly }
 	"void"
 	.stream      "uint8_t"                      --- Vertex stream.
-	.tvb         "const TransientVertexBuffer*" --- Transient vertex buffer.
+	.tvb         "const TransientVertexBuffer*" { single } --- Transient vertex buffer.
 
 --- Set vertex buffer for draw primitive.
 func.setVertexBuffer { conly, cname = "set_transient_vertex_buffer" }
 	"void"
 	.stream      "uint8_t"                      --- Vertex stream.
-	.tvb         "const TransientVertexBuffer*" --- Transient vertex buffer.
+	.tvb         "const TransientVertexBuffer*" { single } --- Transient vertex buffer.
 	.startVertex "uint32_t"                     --- First vertex to render.
 	.numVertices "uint32_t"                     --- Number of vertices to render.
 
@@ -3839,7 +3839,7 @@ func.setVertexBuffer { conly, cname = "set_transient_vertex_buffer" }
 func.setVertexBuffer { cname = "set_transient_vertex_buffer_with_layout", section = "Draw/Buffers" }
 	"void"
 	.stream      "uint8_t"                      --- Vertex stream.
-	.tvb         "const TransientVertexBuffer*" --- Transient vertex buffer.
+	.tvb         "const TransientVertexBuffer*" { single } --- Transient vertex buffer.
 	.startVertex "uint32_t"                     --- First vertex to render.
 	.numVertices "uint32_t"                     --- Number of vertices to render.
 	.layoutHandle "VertexLayoutHandle"          --- Vertex layout for aliasing vertex buffer. If invalid
@@ -3858,12 +3858,12 @@ func.setVertexCount { section = "Draw/Buffers" }
 --- Set instance data buffer for draw primitive.
 func.setInstanceDataBuffer { cpponly, section = "Draw/Buffers" }
 	"void"
-	.idb   "const InstanceDataBuffer*" --- Transient instance data buffer.
+	.idb   "const InstanceDataBuffer*" { single } --- Transient instance data buffer.
 
 --- Set instance data buffer for draw primitive.
 func.setInstanceDataBuffer { section = "Draw/Buffers" }
 	"void"
-	.idb   "const InstanceDataBuffer*" --- Transient instance data buffer.
+	.idb   "const InstanceDataBuffer*" { single } --- Transient instance data buffer.
 	.start "uint32_t"                  --- First instance data.
 	.num   "uint32_t"                  --- Number of data instances.
 
