@@ -1588,7 +1588,7 @@ func.getSupportedRenderers { section = "Renderer" }
 	"uint8_t"                             --- Number of supported renderers.
 	.max  "uint8_t"                       --- Maximum number of elements in _enum array.
 	 { default = 0 }
-	.enum "RendererType::Enum*" { inout } --- Array where supported renderers will be written.
+	.enum "RendererType::Enum*" { inout, count = "max" } --- Array where supported renderers will be written.
 	 { default = NULL }
 
 --- Returns name of renderer.
@@ -1714,7 +1714,7 @@ func.alloc { section = "Resources" }
 --- Allocate buffer and copy data into it. Data will be freed inside bgfx.
 func.copy { section = "Resources" }
 	"const Memory*"     --- Allocated memory.
-	.data "const void*" --- Pointer to data to be copied.
+	.data "const void*" { count = "size" } --- Pointer to data to be copied.
 	.size "uint32_t"    --- Size of data to be copied.
 
 --- Make reference to data to pass to bgfx. Unlike `bgfx::alloc`, this call
@@ -1728,7 +1728,7 @@ func.copy { section = "Resources" }
 ---
 func.makeRef { conly }
 	"const Memory*"     --- Referenced memory.
-	.data "const void*" --- Pointer to data.
+	.data "const void*" { count = "size" } --- Pointer to data.
 	.size "uint32_t"    --- Size of data.
 
 --- Make reference to data to pass to bgfx. Unlike `bgfx::alloc`, this call
@@ -1742,7 +1742,7 @@ func.makeRef { conly }
 ---
 func.makeRef { cname = "make_ref_release", section = "Resources" }
 	"const Memory*"          --- Referenced memory.
-	.data      "const void*" --- Pointer to data.
+	.data      "const void*" { count = "size" } --- Pointer to data.
 	.size      "uint32_t"    --- Size of data.
 	.releaseFn "ReleaseFn"   --- Callback function to release memory after use.
 	 { default = NULL }
@@ -2081,7 +2081,7 @@ func.createShader { section = "Shaders and Programs" }
 func.getShaderUniforms { section = "Shaders and Programs" }
 	"uint16_t"                         --- Number of uniforms used by shader.
 	.handle   "ShaderHandle"           --- Shader handle.
-	.uniforms "UniformHandle*" { out } --- UniformHandle array where data will be stored.
+	.uniforms "UniformHandle*" { out, count = "max" } --- UniformHandle array where data will be stored.
 	 { default = NULL }
 	.max      "uint16_t"               --- Maximum capacity of array.
 	 { default = 0 }
@@ -2151,7 +2151,7 @@ func.isVideoCodecValid { section = "Textures" }
 func.isFrameBufferValid { section = "Frame Buffers" }
 	"bool"                              --- True if a frame buffer with the same parameters can be created.
 	.num            "uint8_t"           --- Number of attachments.
-	.attachment     "const Attachment*" --- Attachment texture info. See: `bgfx::Attachment`.
+	.attachment     "const Attachment*" { count = "num" } --- Attachment texture info. See: `bgfx::Attachment`.
 
 --- Calculate amount of memory required for texture.
 func.calcTextureSize { section = "Textures" }
@@ -2465,7 +2465,7 @@ func.createFrameBuffer { cname = "create_frame_buffer_scaled", section = "Frame 
 func.createFrameBuffer { cname = "create_frame_buffer_from_handles", section = "Frame Buffers" }
 	"FrameBufferHandle"                    --- Frame buffer handle.
 	.num            "uint8_t"              --- Number of texture handles.
-	.handles        "const TextureHandle*" --- Texture attachments.
+	.handles        "const TextureHandle*" { count = "num" } --- Texture attachments.
 	.destroyTexture "bool"                 --- If true, textures will be destroyed when
 	 { default = false }                   --- frame buffer is destroyed.
 
@@ -2474,7 +2474,7 @@ func.createFrameBuffer { cname = "create_frame_buffer_from_handles", section = "
 func.createFrameBuffer { cname = "create_frame_buffer_from_attachment", section = "Frame Buffers" }
 	"FrameBufferHandle"                 --- Frame buffer handle.
 	.num            "uint8_t"           --- Number of attachments.
-	.attachment     "const Attachment*" --- Attachment texture info. See: `bgfx::Attachment`.
+	.attachment     "const Attachment*" { count = "num" } --- Attachment texture info. See: `bgfx::Attachment`.
 	.destroyTexture "bool"              --- If true, textures will be destroyed when
 	 { default = false }                --- frame buffer is destroyed.
 
@@ -2485,7 +2485,7 @@ func.createFrameBuffer { cname = "create_frame_buffer_from_attachment", section 
 func.allocTransientFrameBuffer { cname = "alloc_transient_frame_buffer_from_handles", section = "Frame Buffers" }
 	"FrameBufferHandle"             --- Frame buffer handle, or invalid handle when no frame buffer handle is available.
 	.num     "uint8_t"              --- Number of texture handles.
-	.handles "const TextureHandle*" --- Texture attachments.
+	.handles "const TextureHandle*" { count = "num" } --- Texture attachments.
 
 --- Allocate transient MRT frame buffer from texture handles with specific layer and mip
 --- level. It's valid until `bgfx::frame` is called, and freed by bgfx (never destroyed).
@@ -2494,7 +2494,7 @@ func.allocTransientFrameBuffer { cname = "alloc_transient_frame_buffer_from_hand
 func.allocTransientFrameBuffer { cname = "alloc_transient_frame_buffer_from_attachment", section = "Frame Buffers" }
 	"FrameBufferHandle"             --- Frame buffer handle, or invalid handle when no frame buffer handle is available.
 	.num        "uint8_t"           --- Number of attachments.
-	.attachment "const Attachment*" --- Attachment texture info. See: `bgfx::Attachment`.
+	.attachment "const Attachment*" { count = "num" } --- Attachment texture info. See: `bgfx::Attachment`.
 
 --- Create a frame buffer for a window, from a full swap chain description.
 ---
@@ -2820,7 +2820,7 @@ func.setViewOrder { section = "Views" }
 	 { default = 0 }
 	.num   "uint16_t"      --- Number of views to remap.
 	 { default = UINT16_MAX }
-	.order "const ViewId*" --- View remap id table. Passing `NULL` will reset view ids
+	.order "const ViewId*" { count = "num" } --- View remap id table. Passing `NULL` will reset view ids
 	                       --- to default state.
 	 { default = NULL }
 

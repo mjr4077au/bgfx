@@ -189,41 +189,87 @@ local function convert_func_arg(arg)
 end
 
 
--- A fixed size array argument carries its element count in the IDL, so it can also be
--- offered as a span: the wrapper checks the length and hands over the pinned pointer.
+
+-- Dropping the leading underscore off an argument name can land on a C# keyword, so the
+-- pinned local a span wrapper declares may need escaping.
+local csKeywords = {"abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const", "continue", "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "extern", "false", "finally", "fixed", "float", "for", "foreach", "goto", "if", "implicit", "in", "int", "interface", "internal", "is", "lock", "long", "namespace", "new", "null", "object", "operator", "out", "override", "params", "private", "protected", "public", "readonly", "ref", "return", "sbyte", "sealed", "short", "sizeof", "stackalloc", "static", "string", "struct", "switch", "this", "throw", "true", "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile", "while"}
+
+for _, keyword in ipairs(csKeywords) do
+	csKeywords[keyword] = true
+end
+
+local function pinned_name(arg)
+	local name = arg.name:sub(2)
+	if csKeywords[name] then
+		return "@" .. name
+	end
+
+	return name
+end
+-- A span overload needs to know how many elements the pointer covers. The IDL says so two
+-- ways: a fixed size array, or `count` naming the sibling argument that holds the count.
 local function span_count(arg)
 	return arg.array and arg.array:match "^%[(%d+)%]$"
 end
 
-local function span_type(arg)
-	local ctype = convert_type(arg)
-	if arg.fulltype:match "^const%s" then
-		return "ReadOnlySpan<" .. ctype .. "> " .. arg.name
+local function span_element(arg)
+	local ctype = convert_type(arg):gsub("%s*%*$", "")
+	-- a `void*` buffer is counted in bytes
+	if ctype == "void" then
+		return "byte"
 	end
 
-	return "Span<" .. ctype .. "> " .. arg.name
+	return ctype
+end
+
+local function span_type(arg)
+	local elem = span_element(arg)
+	if arg.fulltype:match "^const%s" then
+		return "ReadOnlySpan<" .. elem .. "> " .. arg.name
+	end
+
+	return "Span<" .. elem .. "> " .. arg.name
+end
+
+local function is_span_arg(arg)
+	return span_count(arg) ~= nil or arg.count ~= nil
+end
+
+-- The argument a `count` span supplies, so the wrapper can drop it from its signature.
+local function counted_by(func)
+	local counts = {}
+	for _, arg in ipairs(func.args) do
+		if arg.count then
+			counts["_" .. arg.count] = arg
+		end
+	end
+
+	return counts
 end
 
 local function has_span_arg(func)
 	for _, arg in ipairs(func.args) do
-		if span_count(arg) then
+		if is_span_arg(arg) then
 			return true
 		end
 	end
 
 	return false
 end
-
 -- How an argument is forwarded from a wrapper to the declaration it calls.
-local function forward_arg(arg)
-	if span_count(arg) then
-		return arg.name:sub(2)
+local function forward_arg(arg, counts)
+	local counted = counts and counts[arg.name]
+	if counted then
+		return string.format("(%s)%s.Length", convert_type(arg), counted.name)
+	elseif is_span_arg(arg) then
+		return pinned_name(arg)
 	elseif arg.array or not (arg.ref or arg.single) then
 		return arg.name
 	end
 
 	return byref_modifier(arg) .. " " .. arg.name
 end
+
 -- `_this` is the receiver of a C++ member function, so it's never null and can be passed
 -- by reference like any other argument. Not when the struct is opaque though: Encoder has
 -- no members in the IDL and is a handle handed out by bgfx_encoder_begin, which returns
@@ -262,7 +308,7 @@ local converter = {}
 local yield = coroutine.yield
 local indent = ""
 
-local function yield_doc(func)
+local function yield_doc(func, omit)
 	if func.comments == nil then
 		return
 	end
@@ -277,7 +323,7 @@ local function yield_doc(func)
 	local hasParams = false
 
 	for _, arg in ipairs(func.args) do
-		if arg.comment ~= nil then
+		if arg.comment ~= nil and not (omit and omit[arg.name]) then
 			local comment = table.concat(arg.comment, " ")
 
 			yield("/// <param name=\""
@@ -317,8 +363,11 @@ end
 
 
 -- Span<T> is a ByRefLike type and the marshaller refuses it, so a span overload can't be
--- a DllImport. It's a wrapper that pins and calls the pointer declaration.
+-- a DllImport. It's a wrapper that pins and calls the pointer declaration next to it. An
+-- argument the IDL names as a span's `count` is dropped: the span already knows it, and
+-- two sources of truth can disagree. Slice the span to pass fewer elements.
 local function yield_span_overload(func)
+	local counts = counted_by(func)
 	local args, call, pins = {}, {}, {}
 
 	if func.this ~= nil then
@@ -331,14 +380,14 @@ local function yield_span_overload(func)
 	end
 
 	for _, arg in ipairs(func.args) do
-		if span_count(arg) then
+		if is_span_arg(arg) then
 			table.insert(args, span_type(arg))
 			table.insert(pins, string.format("fixed (%s* %s = %s)",
-				convert_type(arg), arg.name:sub(2), arg.name))
-		else
+				span_element(arg), pinned_name(arg), arg.name))
+		elseif not counts[arg.name] then
 			table.insert(args, convert_func_arg(arg))
 		end
-		table.insert(call, forward_arg(arg))
+		table.insert(call, forward_arg(arg, counts))
 	end
 
 	local ret = convert_ret_type(func.ret)
@@ -348,11 +397,11 @@ local function yield_span_overload(func)
 	yield("{")
 
 	for _, arg in ipairs(func.args) do
-		local count = span_count(arg)
-		if count then
+		local fixed = span_count(arg)
+		if fixed then
 			yield(string.format(
 				"\tif (%s.Length < %s) throw new ArgumentException(\"Needs at least %s elements.\", nameof(%s));",
-				arg.name, count, count, arg.name))
+				arg.name, fixed, fixed, arg.name))
 		end
 	end
 
@@ -646,7 +695,7 @@ function converter.funcs(func)
 	if has_span_arg(func) then
 		yield("")
 		yield("#if NETCOREAPP2_1_OR_GREATER || NETSTANDARD2_1_OR_GREATER || BGFX_SPAN")
-		yield_doc(func)
+		yield_doc(func, counted_by(func))
 		yield_span_overload(func)
 		yield("#endif")
 	end
