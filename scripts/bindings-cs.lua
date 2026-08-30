@@ -422,8 +422,11 @@ local function yield_pinvoke(func, convert, byref)
 		yield("[return: MarshalAs(UnmanagedType.I1)]")
 	end
 
-	yield("public static extern unsafe " .. convert_ret_type(func.ret) .. " " .. func.cname
-		.. "(" .. table.concat(args, ", ") .. ");")
+	local decl = convert_ret_type(func.ret) .. " " .. func.cname
+		.. "(" .. table.concat(args, ", ") .. ");"
+
+	-- `unsafe` is only needed by a declaration that actually mentions a pointer
+	yield("public static extern " .. (decl:find("%*") and "unsafe " or "") .. decl)
 end
 
 

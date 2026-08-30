@@ -3191,7 +3191,7 @@ public static partial class bgfx
 	/// <param name="_height">Height of the region. 0 uses the rest of the mip from `_y`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_texture_region_init", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void texture_region_init(ref TextureRegion _this, TextureHandle _handle, ushort _x, ushort _y, ushort _width, ushort _height);
+	public static extern void texture_region_init(ref TextureRegion _this, TextureHandle _handle, ushort _x, ushort _y, ushort _width, ushort _height);
 	
 	/// <summary>
 	/// Fill in the region of a plain 2D texture. `mip`, `z` and `depth` are left
@@ -3217,7 +3217,7 @@ public static partial class bgfx
 	/// <param name="_texture">Texture region the buffer is copied to or from.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_buffer_region_init_texture", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void buffer_region_init_texture(ref BufferRegion _this, in TextureRegion _texture);
+	public static extern void buffer_region_init_texture(ref BufferRegion _this, in TextureRegion _texture);
 	
 	/// <summary>
 	/// Fill `rowPitch`, `slicePitch` and `size` with the layout the backend copies
@@ -3242,7 +3242,7 @@ public static partial class bgfx
 	/// <param name="_size">Number of bytes. 0 uses the rest of the buffer.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_buffer_region_init_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void buffer_region_init_buffer(ref BufferRegion _this, BufferHandle _handle, uint _offset, uint _size);
+	public static extern void buffer_region_init_buffer(ref BufferRegion _this, BufferHandle _handle, uint _offset, uint _size);
 	
 	/// <summary>
 	/// Fill in the region a blit between two buffers copies. `rowPitch` and
@@ -3269,7 +3269,7 @@ public static partial class bgfx
 	/// <param name="_flags">Attachment flags. See: `BGFX_ATTACHMENT_*`</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_attachment_init", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void attachment_init(ref Attachment _this, TextureHandle _handle, Access _access, ushort _layer, ushort _numLayers, ushort _mip, byte _flags);
+	public static extern void attachment_init(ref Attachment _this, TextureHandle _handle, Access _access, ushort _layer, ushort _numLayers, ushort _mip, byte _flags);
 	
 	/// <summary>
 	/// Init attachment.
@@ -3346,7 +3346,7 @@ public static partial class bgfx
 	/// <param name="_asInt">Attribute is packed as int.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_vertex_layout_decode", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void vertex_layout_decode(in VertexLayout _this, Attrib _attrib, out byte _num, out AttribType _type, [MarshalAs(UnmanagedType.I1)] out bool _normalized, [MarshalAs(UnmanagedType.I1)] out bool _asInt);
+	public static extern void vertex_layout_decode(in VertexLayout _this, Attrib _attrib, out byte _num, out AttribType _type, [MarshalAs(UnmanagedType.I1)] out bool _normalized, [MarshalAs(UnmanagedType.I1)] out bool _asInt);
 	
 	/// <summary>
 	/// Decode attribute.
@@ -3384,7 +3384,7 @@ public static partial class bgfx
 	/// </summary>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_vertex_layout_end", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void vertex_layout_end(ref VertexLayout _this);
+	public static extern void vertex_layout_end(ref VertexLayout _this);
 	
 	/// <summary>
 	/// End VertexLayout.
@@ -3608,7 +3608,7 @@ public static partial class bgfx
 	/// <param name="_type">Renderer backend type. See: `bgfx::RendererType`</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_get_renderer_name", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe IntPtr get_renderer_name(RendererType _type);
+	public static extern IntPtr get_renderer_name(RendererType _type);
 	
 	/// <summary>
 	/// Fill bgfx::Init struct with default values, before using it to initialize the library.
@@ -3617,7 +3617,7 @@ public static partial class bgfx
 	/// <param name="_init">Pointer to structure to be initialized. See: `bgfx::Init` for more info.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_init_ctor", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void init_ctor(ref Init _init);
+	public static extern void init_ctor(ref Init _init);
 	
 	/// <summary>
 	/// Fill bgfx::Init struct with default values, before using it to initialize the library.
@@ -3636,7 +3636,7 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_init", CallingConvention = CallingConvention.Cdecl)]
 	[return: MarshalAs(UnmanagedType.I1)]
-	public static extern unsafe bool init(in Init _init);
+	public static extern bool init(in Init _init);
 	
 	/// <summary>
 	/// Initialize the bgfx library.
@@ -3653,7 +3653,7 @@ public static partial class bgfx
 	/// </summary>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_shutdown", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void shutdown();
+	public static extern void shutdown();
 	
 	/// <summary>
 	/// Reset graphic settings and back-buffer size.
@@ -3699,7 +3699,7 @@ public static partial class bgfx
 	/// <param name="_flags">Frame flags. See: `BGFX_FRAME_*` for more info.   - `BGFX_FRAME_NONE` - No frame flag.   - `BGFX_FRAME_DEBUG_CAPTURE` - Capture frame with graphics debugger.   - `BGFX_FRAME_DISCARD` - Discard all draw calls.   - `BGFX_FRAME_FLUSH` - Execute all rendering commands     without presenting the backbuffer.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_frame", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe uint frame(byte _flags);
+	public static extern uint frame(byte _flags);
 	
 	/// <summary>
 	/// Returns current renderer backend API type.
@@ -3710,7 +3710,7 @@ public static partial class bgfx
 	/// </summary>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_get_renderer_type", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe RendererType get_renderer_type();
+	public static extern RendererType get_renderer_type();
 	
 	/// <summary>
 	/// Returns renderer capabilities.
@@ -3853,7 +3853,7 @@ public static partial class bgfx
 	/// <param name="_scale">Debug text scale factor. 0 is the same as 1.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_debug", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_debug(uint _debug, FrameBufferHandle _handle, byte _scale);
+	public static extern void set_debug(uint _debug, FrameBufferHandle _handle, byte _scale);
 	
 	/// <summary>
 	/// Clear internal debug text buffer.
@@ -3863,7 +3863,7 @@ public static partial class bgfx
 	/// <param name="_small">Default 8x16 or 8x8 font.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_dbg_text_clear", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void dbg_text_clear(byte _attr, bool _small);
+	public static extern void dbg_text_clear(byte _attr, bool _small);
 	
 	/// <summary>
 	/// Print formatted data to internal debug text character-buffer (VGA-compatible text mode).
@@ -3875,7 +3875,7 @@ public static partial class bgfx
 	/// <param name="_format">`printf` style format.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_dbg_text_printf", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void dbg_text_printf(ushort _x, ushort _y, byte _attr, [MarshalAs(UnmanagedType.LPStr)] string _format, [MarshalAs(UnmanagedType.LPStr)] string args );
+	public static extern void dbg_text_printf(ushort _x, ushort _y, byte _attr, [MarshalAs(UnmanagedType.LPStr)] string _format, [MarshalAs(UnmanagedType.LPStr)] string args );
 	
 	/// <summary>
 	/// Print formatted data from variable argument list to internal debug text character-buffer (VGA-compatible text mode).
@@ -3888,7 +3888,7 @@ public static partial class bgfx
 	/// <param name="_argList">Variable arguments list for format string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_dbg_text_vprintf", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void dbg_text_vprintf(ushort _x, ushort _y, byte _attr, [MarshalAs(UnmanagedType.LPStr)] string _format, IntPtr _argList);
+	public static extern void dbg_text_vprintf(ushort _x, ushort _y, byte _attr, [MarshalAs(UnmanagedType.LPStr)] string _format, IntPtr _argList);
 	
 	/// <summary>
 	/// Draw image into internal debug text buffer.
@@ -3969,7 +3969,7 @@ public static partial class bgfx
 	/// <param name="_len">Static index buffer name length (if length is INT32_MAX, it's expected that _name is zero terminated string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_index_buffer_name", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_index_buffer_name(IndexBufferHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void set_index_buffer_name(IndexBufferHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
 	
 	/// <summary>
 	/// Destroy static index buffer.
@@ -3978,7 +3978,7 @@ public static partial class bgfx
 	/// <param name="_handle">Static index buffer handle.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_destroy_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void destroy_index_buffer(IndexBufferHandle _handle);
+	public static extern void destroy_index_buffer(IndexBufferHandle _handle);
 	
 	/// <summary>
 	/// Create vertex layout. Vertex layouts are used to describe the format of vertex data.
@@ -3987,7 +3987,7 @@ public static partial class bgfx
 	/// <param name="_layout">Vertex layout.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_vertex_layout", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe VertexLayoutHandle create_vertex_layout(in VertexLayout _layout);
+	public static extern VertexLayoutHandle create_vertex_layout(in VertexLayout _layout);
 	
 	/// <summary>
 	/// Create vertex layout. Vertex layouts are used to describe the format of vertex data.
@@ -4005,7 +4005,7 @@ public static partial class bgfx
 	/// <param name="_layoutHandle">Vertex layout handle.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_destroy_vertex_layout", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void destroy_vertex_layout(VertexLayoutHandle _layoutHandle);
+	public static extern void destroy_vertex_layout(VertexLayoutHandle _layoutHandle);
 	
 	/// <summary>
 	/// Create static vertex buffer.
@@ -4038,7 +4038,7 @@ public static partial class bgfx
 	/// <param name="_len">Static vertex buffer name length (if length is INT32_MAX, it's expected that _name is zero terminated string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_vertex_buffer_name", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_vertex_buffer_name(VertexBufferHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void set_vertex_buffer_name(VertexBufferHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
 	
 	/// <summary>
 	/// Destroy static vertex buffer.
@@ -4047,7 +4047,7 @@ public static partial class bgfx
 	/// <param name="_handle">Static vertex buffer handle.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_destroy_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void destroy_vertex_buffer(VertexBufferHandle _handle);
+	public static extern void destroy_vertex_buffer(VertexBufferHandle _handle);
 	
 	/// <summary>
 	/// Create empty dynamic index buffer.
@@ -4057,7 +4057,7 @@ public static partial class bgfx
 	/// <param name="_flags">Buffer creation flags.   - `BGFX_BUFFER_NONE` - No flags.   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.   - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.   - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of       data is passed. If this flag is not specified, and more data is passed on update, the buffer       will be trimmed to fit the existing buffer size. This flag has effect only on dynamic       buffers.   - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on       index buffers.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_dynamic_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe DynamicIndexBufferHandle create_dynamic_index_buffer(uint _num, ushort _flags);
+	public static extern DynamicIndexBufferHandle create_dynamic_index_buffer(uint _num, ushort _flags);
 	
 	/// <summary>
 	/// Create a dynamic index buffer and initialize it.
@@ -4087,7 +4087,7 @@ public static partial class bgfx
 	/// <param name="_handle">Dynamic index buffer handle.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_destroy_dynamic_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void destroy_dynamic_index_buffer(DynamicIndexBufferHandle _handle);
+	public static extern void destroy_dynamic_index_buffer(DynamicIndexBufferHandle _handle);
 	
 	/// <summary>
 	/// Create empty dynamic vertex buffer.
@@ -4098,7 +4098,7 @@ public static partial class bgfx
 	/// <param name="_flags">Buffer creation flags.   - `BGFX_BUFFER_NONE` - No flags.   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.   - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.   - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of       data is passed. If this flag is not specified, and more data is passed on update, the buffer       will be trimmed to fit the existing buffer size. This flag has effect only on dynamic       buffers.   - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on       index buffers.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_dynamic_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe DynamicVertexBufferHandle create_dynamic_vertex_buffer(uint _num, in VertexLayout _layout, ushort _flags);
+	public static extern DynamicVertexBufferHandle create_dynamic_vertex_buffer(uint _num, in VertexLayout _layout, ushort _flags);
 	
 	/// <summary>
 	/// Create empty dynamic vertex buffer.
@@ -4151,7 +4151,7 @@ public static partial class bgfx
 	/// <param name="_handle">Dynamic vertex buffer handle.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_destroy_dynamic_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void destroy_dynamic_vertex_buffer(DynamicVertexBufferHandle _handle);
+	public static extern void destroy_dynamic_vertex_buffer(DynamicVertexBufferHandle _handle);
 	
 	/// <summary>
 	/// Returns number of requested or maximum available indices.
@@ -4161,7 +4161,7 @@ public static partial class bgfx
 	/// <param name="_index32">Set to `true` if input indices will be 32-bit.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_get_avail_transient_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe uint get_avail_transient_index_buffer(uint _num, bool _index32);
+	public static extern uint get_avail_transient_index_buffer(uint _num, bool _index32);
 	
 	/// <summary>
 	/// Returns number of requested or maximum available vertices.
@@ -4171,7 +4171,7 @@ public static partial class bgfx
 	/// <param name="_layout">Vertex layout.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_get_avail_transient_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe uint get_avail_transient_vertex_buffer(uint _num, in VertexLayout _layout);
+	public static extern uint get_avail_transient_vertex_buffer(uint _num, in VertexLayout _layout);
 	
 	/// <summary>
 	/// Returns number of requested or maximum available vertices.
@@ -4191,7 +4191,7 @@ public static partial class bgfx
 	/// <param name="_stride">Stride per instance.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_get_avail_instance_data_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe uint get_avail_instance_data_buffer(uint _num, ushort _stride);
+	public static extern uint get_avail_instance_data_buffer(uint _num, ushort _stride);
 	
 	/// <summary>
 	/// Allocate transient index buffer.
@@ -4203,7 +4203,7 @@ public static partial class bgfx
 	/// <param name="_index32">Set to `true` if input indices will be 32-bit.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void alloc_transient_index_buffer(out TransientIndexBuffer _tib, uint _num, bool _index32);
+	public static extern void alloc_transient_index_buffer(out TransientIndexBuffer _tib, uint _num, bool _index32);
 	
 	/// <summary>
 	/// Allocate transient index buffer.
@@ -4226,7 +4226,7 @@ public static partial class bgfx
 	/// <param name="_layout">Vertex layout.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void alloc_transient_vertex_buffer(out TransientVertexBuffer _tvb, uint _num, in VertexLayout _layout);
+	public static extern void alloc_transient_vertex_buffer(out TransientVertexBuffer _tvb, uint _num, in VertexLayout _layout);
 	
 	/// <summary>
 	/// Allocate transient vertex buffer.
@@ -4255,7 +4255,7 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_buffers", CallingConvention = CallingConvention.Cdecl)]
 	[return: MarshalAs(UnmanagedType.I1)]
-	public static extern unsafe bool alloc_transient_buffers(out TransientVertexBuffer _tvb, in VertexLayout _layout, uint _numVertices, out TransientIndexBuffer _tib, uint _numIndices, bool _index32);
+	public static extern bool alloc_transient_buffers(out TransientVertexBuffer _tvb, in VertexLayout _layout, uint _numVertices, out TransientIndexBuffer _tib, uint _numIndices, bool _index32);
 	
 	/// <summary>
 	/// Check for required space and allocate transient vertex and index
@@ -4284,7 +4284,7 @@ public static partial class bgfx
 	/// <param name="_stride">Instance stride. Must be multiple of 16.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_alloc_instance_data_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void alloc_instance_data_buffer(out InstanceDataBuffer _idb, uint _num, ushort _stride);
+	public static extern void alloc_instance_data_buffer(out InstanceDataBuffer _idb, uint _num, ushort _stride);
 	
 	/// <summary>
 	/// Allocate instance data buffer.
@@ -4304,7 +4304,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of indirect calls.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_indirect_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe IndirectBufferHandle create_indirect_buffer(uint _num);
+	public static extern IndirectBufferHandle create_indirect_buffer(uint _num);
 	
 	/// <summary>
 	/// Destroy draw indirect buffer.
@@ -4313,7 +4313,7 @@ public static partial class bgfx
 	/// <param name="_handle">Indirect buffer handle.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_destroy_indirect_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void destroy_indirect_buffer(IndirectBufferHandle _handle);
+	public static extern void destroy_indirect_buffer(IndirectBufferHandle _handle);
 	
 	/// <summary>
 	/// Create shader from memory buffer.
@@ -4389,7 +4389,7 @@ public static partial class bgfx
 	/// <param name="_len">Shader name length (if length is INT32_MAX, it's expected that _name is zero terminated string).</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_shader_name", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_shader_name(ShaderHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void set_shader_name(ShaderHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
 	
 	/// <summary>
 	/// Destroy shader.
@@ -4402,7 +4402,7 @@ public static partial class bgfx
 	/// <param name="_handle">Shader handle.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_destroy_shader", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void destroy_shader(ShaderHandle _handle);
+	public static extern void destroy_shader(ShaderHandle _handle);
 	
 	/// <summary>
 	/// Create program with vertex and fragment shaders.
@@ -4413,7 +4413,7 @@ public static partial class bgfx
 	/// <param name="_destroyShaders">If true, shaders will be destroyed when program is destroyed.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_program", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe ProgramHandle create_program(ShaderHandle _vsh, ShaderHandle _fsh, bool _destroyShaders);
+	public static extern ProgramHandle create_program(ShaderHandle _vsh, ShaderHandle _fsh, bool _destroyShaders);
 	
 	/// <summary>
 	/// Create program with compute shader.
@@ -4423,7 +4423,7 @@ public static partial class bgfx
 	/// <param name="_destroyShaders">If true, shaders will be destroyed when program is destroyed.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_compute_program", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe ProgramHandle create_compute_program(ShaderHandle _csh, bool _destroyShaders);
+	public static extern ProgramHandle create_compute_program(ShaderHandle _csh, bool _destroyShaders);
 	
 	/// <summary>
 	/// Destroy program.
@@ -4432,7 +4432,7 @@ public static partial class bgfx
 	/// <param name="_handle">Program handle.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_destroy_program", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void destroy_program(ProgramHandle _handle);
+	public static extern void destroy_program(ProgramHandle _handle);
 	
 	/// <summary>
 	/// Validate texture parameters.
@@ -4446,7 +4446,7 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_is_texture_valid", CallingConvention = CallingConvention.Cdecl)]
 	[return: MarshalAs(UnmanagedType.I1)]
-	public static extern unsafe bool is_texture_valid(ushort _depth, bool _cubeMap, ushort _numLayers, TextureFormat _format, ulong _flags);
+	public static extern bool is_texture_valid(ushort _depth, bool _cubeMap, ushort _numLayers, TextureFormat _format, ulong _flags);
 	
 	/// <summary>
 	/// Validate video codec parameters. Use to check whether the requested
@@ -4465,7 +4465,7 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_is_video_codec_valid", CallingConvention = CallingConvention.Cdecl)]
 	[return: MarshalAs(UnmanagedType.I1)]
-	public static extern unsafe bool is_video_codec_valid(VideoCodec _codec, byte _chroma, byte _bitDepth, ushort _codedWidth, ushort _codedHeight, byte _maxDpbSlots, byte _maxActiveReferences);
+	public static extern bool is_video_codec_valid(VideoCodec _codec, byte _chroma, byte _bitDepth, ushort _codedWidth, ushort _codedHeight, byte _maxDpbSlots, byte _maxActiveReferences);
 	
 	/// <summary>
 	/// Validate frame buffer parameters.
@@ -4504,7 +4504,7 @@ public static partial class bgfx
 	/// <param name="_format">Texture format. See: `TextureFormat::Enum`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_calc_texture_size", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void calc_texture_size(out TextureInfo _info, ushort _width, ushort _height, ushort _depth, bool _cubeMap, bool _hasMips, ushort _numLayers, TextureFormat _format);
+	public static extern void calc_texture_size(out TextureInfo _info, ushort _width, ushort _height, ushort _depth, bool _cubeMap, bool _hasMips, ushort _numLayers, TextureFormat _format);
 	
 	/// <summary>
 	/// Calculate amount of memory required for texture.
@@ -4574,7 +4574,7 @@ public static partial class bgfx
 	/// <param name="_flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_texture_2d_scaled", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe TextureHandle create_texture_2d_scaled(BackbufferRatio _ratio, bool _hasMips, ushort _numLayers, TextureFormat _format, ulong _flags);
+	public static extern TextureHandle create_texture_2d_scaled(BackbufferRatio _ratio, bool _hasMips, ushort _numLayers, TextureFormat _format, ulong _flags);
 	
 	/// <summary>
 	/// Allocate transient 2D texture. It's valid until `bgfx::frame` is called, and freed by
@@ -4590,7 +4590,7 @@ public static partial class bgfx
 	/// <param name="_flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST` is required, `BGFX_TEXTURE_READ_BACK` is not allowed.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_texture_2d", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe TextureHandle alloc_transient_texture_2d(ushort _width, ushort _height, bool _hasMips, ushort _numLayers, TextureFormat _format, ulong _flags);
+	public static extern TextureHandle alloc_transient_texture_2d(ushort _width, ushort _height, bool _hasMips, ushort _numLayers, TextureFormat _format, ulong _flags);
 	
 	/// <summary>
 	/// Create 3D texture.
@@ -4622,7 +4622,7 @@ public static partial class bgfx
 	/// <param name="_flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST` is required, `BGFX_TEXTURE_READ_BACK` is not allowed.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_texture_3d", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe TextureHandle alloc_transient_texture_3d(ushort _width, ushort _height, ushort _depth, bool _hasMips, TextureFormat _format, ulong _flags);
+	public static extern TextureHandle alloc_transient_texture_3d(ushort _width, ushort _height, ushort _depth, bool _hasMips, TextureFormat _format, ulong _flags);
 	
 	/// <summary>
 	/// Create Cube texture.
@@ -4652,7 +4652,7 @@ public static partial class bgfx
 	/// <param name="_flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST` is required, `BGFX_TEXTURE_READ_BACK` is not allowed.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transient_texture_cube", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe TextureHandle alloc_transient_texture_cube(ushort _size, bool _hasMips, ushort _numLayers, TextureFormat _format, ulong _flags);
+	public static extern TextureHandle alloc_transient_texture_cube(ushort _size, bool _hasMips, ushort _numLayers, TextureFormat _format, ulong _flags);
 	
 	/// <summary>
 	/// Update 2D texture.
@@ -4727,7 +4727,7 @@ public static partial class bgfx
 	/// <param name="_numLayers">Number of layers.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_clear_texture", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void clear_texture(TextureHandle _handle, byte _mip, byte _numMips, ushort _layer, ushort _numLayers);
+	public static extern void clear_texture(TextureHandle _handle, byte _mip, byte _numMips, ushort _layer, ushort _numLayers);
 	
 	/// <summary>
 	/// Read back texture content.
@@ -4784,7 +4784,7 @@ public static partial class bgfx
 	/// <param name="_len">Texture name length (if length is INT32_MAX, it's expected that _name is zero terminated string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_texture_name", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_texture_name(TextureHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void set_texture_name(TextureHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
 	
 	/// <summary>
 	/// Returns texture direct access pointer.
@@ -4806,7 +4806,7 @@ public static partial class bgfx
 	/// <param name="_handle">Texture handle.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_destroy_texture", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void destroy_texture(TextureHandle _handle);
+	public static extern void destroy_texture(TextureHandle _handle);
 	
 	/// <summary>
 	/// Create frame buffer (simple).
@@ -4818,7 +4818,7 @@ public static partial class bgfx
 	/// <param name="_textureFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_frame_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe FrameBufferHandle create_frame_buffer(ushort _width, ushort _height, TextureFormat _format, ulong _textureFlags);
+	public static extern FrameBufferHandle create_frame_buffer(ushort _width, ushort _height, TextureFormat _format, ulong _textureFlags);
 	
 	/// <summary>
 	/// Create frame buffer with size based on back-buffer ratio. Frame buffer will maintain ratio
@@ -4830,7 +4830,7 @@ public static partial class bgfx
 	/// <param name="_textureFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_frame_buffer_scaled", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe FrameBufferHandle create_frame_buffer_scaled(BackbufferRatio _ratio, TextureFormat _format, ulong _textureFlags);
+	public static extern FrameBufferHandle create_frame_buffer_scaled(BackbufferRatio _ratio, TextureFormat _format, ulong _textureFlags);
 	
 	/// <summary>
 	/// Create MRT frame buffer from texture handles (simple).
@@ -4951,7 +4951,7 @@ public static partial class bgfx
 	/// <param name="_desc">Swap chain description. See: `bgfx::SwapChain`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_frame_buffer_from_swap_chain", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe FrameBufferHandle create_frame_buffer_from_swap_chain(in SwapChain _desc);
+	public static extern FrameBufferHandle create_frame_buffer_from_swap_chain(in SwapChain _desc);
 	
 	/// <summary>
 	/// Create a frame buffer for a window, from a full swap chain description.
@@ -4983,7 +4983,7 @@ public static partial class bgfx
 	/// <param name="_desc">Swap chain description. See: `bgfx::SwapChain`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_update_swap_chain", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void update_swap_chain(FrameBufferHandle _handle, in SwapChain _desc);
+	public static extern void update_swap_chain(FrameBufferHandle _handle, in SwapChain _desc);
 	
 	/// <summary>
 	/// Change a swap chain's size, format or per-surface flags, in place.
@@ -5011,7 +5011,7 @@ public static partial class bgfx
 	/// <param name="_len">Frame buffer name length (if length is INT32_MAX, it's expected that _name is zero terminated string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_frame_buffer_name", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_frame_buffer_name(FrameBufferHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void set_frame_buffer_name(FrameBufferHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
 	
 	/// <summary>
 	/// Obtain texture handle of frame buffer attachment.
@@ -5020,7 +5020,7 @@ public static partial class bgfx
 	/// <param name="_handle">Frame buffer handle.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_get_texture", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe TextureHandle get_texture(FrameBufferHandle _handle, byte _attachment);
+	public static extern TextureHandle get_texture(FrameBufferHandle _handle, byte _attachment);
 	
 	/// <summary>
 	/// Destroy frame buffer.
@@ -5029,7 +5029,7 @@ public static partial class bgfx
 	/// <param name="_handle">Frame buffer handle.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_destroy_frame_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void destroy_frame_buffer(FrameBufferHandle _handle);
+	public static extern void destroy_frame_buffer(FrameBufferHandle _handle);
 	
 	/// <summary>
 	/// Create shader uniform parameter.
@@ -5066,7 +5066,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of elements in array.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_uniform", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe UniformHandle create_uniform([MarshalAs(UnmanagedType.LPStr)] string _name, UniformType _type, ushort _num);
+	public static extern UniformHandle create_uniform([MarshalAs(UnmanagedType.LPStr)] string _name, UniformType _type, ushort _num);
 	
 	/// <summary>
 	/// Create shader uniform parameter.
@@ -5104,7 +5104,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of elements in array.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_uniform_with_freq", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe UniformHandle create_uniform_with_freq([MarshalAs(UnmanagedType.LPStr)] string _name, UniformFreq _freq, UniformType _type, ushort _num);
+	public static extern UniformHandle create_uniform_with_freq([MarshalAs(UnmanagedType.LPStr)] string _name, UniformFreq _freq, UniformType _type, ushort _num);
 	
 	/// <summary>
 	/// Retrieve uniform info.
@@ -5114,7 +5114,7 @@ public static partial class bgfx
 	/// <param name="_info">Uniform info.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_get_uniform_info", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void get_uniform_info(UniformHandle _handle, out UniformInfo _info);
+	public static extern void get_uniform_info(UniformHandle _handle, out UniformInfo _info);
 	
 	/// <summary>
 	/// Retrieve uniform info.
@@ -5133,7 +5133,7 @@ public static partial class bgfx
 	/// <param name="_handle">Handle to uniform object.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_destroy_uniform", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void destroy_uniform(UniformHandle _handle);
+	public static extern void destroy_uniform(UniformHandle _handle);
 	
 	/// <summary>
 	/// Create occlusion query. Occlusion queries allow the GPU to determine
@@ -5141,7 +5141,7 @@ public static partial class bgfx
 	/// </summary>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_occlusion_query", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe OcclusionQueryHandle create_occlusion_query();
+	public static extern OcclusionQueryHandle create_occlusion_query();
 	
 	/// <summary>
 	/// Retrieve occlusion query result from previous frame.
@@ -5151,7 +5151,7 @@ public static partial class bgfx
 	/// <param name="_result">Number of pixels that passed test. This argument can be `NULL` if result of occlusion query is not needed.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_get_result", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe OcclusionQueryResult get_result(OcclusionQueryHandle _handle, out int _result);
+	public static extern OcclusionQueryResult get_result(OcclusionQueryHandle _handle, out int _result);
 	
 	/// <summary>
 	/// Retrieve occlusion query result from previous frame.
@@ -5170,7 +5170,7 @@ public static partial class bgfx
 	/// <param name="_handle">Handle to occlusion query object.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_destroy_occlusion_query", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void destroy_occlusion_query(OcclusionQueryHandle _handle);
+	public static extern void destroy_occlusion_query(OcclusionQueryHandle _handle);
 	
 	/// <summary>
 	/// Set palette color value.
@@ -5207,7 +5207,7 @@ public static partial class bgfx
 	/// <param name="_a">Alpha value (RGBA floating point values)</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_palette_color_rgba32f", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_palette_color_rgba32f(byte _index, float _r, float _g, float _b, float _a);
+	public static extern void set_palette_color_rgba32f(byte _index, float _r, float _g, float _b, float _a);
 	
 	/// <summary>
 	/// Set palette color value.
@@ -5217,7 +5217,7 @@ public static partial class bgfx
 	/// <param name="_rgba">Packed 32-bit RGBA value.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_palette_color_rgba8", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_palette_color_rgba8(byte _index, uint _rgba);
+	public static extern void set_palette_color_rgba8(byte _index, uint _rgba);
 	
 	/// <summary>
 	/// Set view name.
@@ -5239,7 +5239,7 @@ public static partial class bgfx
 	/// <param name="_len">View name length (if length is INT32_MAX, it's expected that _name is zero terminated string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_view_name", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_view_name(ushort _id, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void set_view_name(ushort _id, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
 	
 	/// <summary>
 	/// Set view rectangle. Draw primitive outside view will be clipped.
@@ -5254,7 +5254,7 @@ public static partial class bgfx
 	/// <param name="_maxDepth">Viewport maximum depth (maps clip-space z=1).</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_view_rect", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_view_rect(ushort _id, short _x, short _y, ushort _width, ushort _height, float _minDepth, float _maxDepth);
+	public static extern void set_view_rect(ushort _id, short _x, short _y, ushort _width, ushort _height, float _minDepth, float _maxDepth);
 	
 	/// <summary>
 	/// Set view rectangle. Draw primitive outside view will be clipped.
@@ -5266,7 +5266,7 @@ public static partial class bgfx
 	/// <param name="_ratio">Width and height will be set in respect to back-buffer size. See: `BackbufferRatio::Enum`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_view_rect_ratio", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_view_rect_ratio(ushort _id, short _x, short _y, BackbufferRatio _ratio);
+	public static extern void set_view_rect_ratio(ushort _id, short _x, short _y, BackbufferRatio _ratio);
 	
 	/// <summary>
 	/// Set view scissor. Draw primitive outside view will be clipped. When
@@ -5280,7 +5280,7 @@ public static partial class bgfx
 	/// <param name="_height">Height of view scissor region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_view_scissor", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_view_scissor(ushort _id, ushort _x, ushort _y, ushort _width, ushort _height);
+	public static extern void set_view_scissor(ushort _id, ushort _x, ushort _y, ushort _width, ushort _height);
 	
 	/// <summary>
 	/// Set view depth bias. Applies to all draws in the view unless overridden per-draw
@@ -5293,7 +5293,7 @@ public static partial class bgfx
 	/// <param name="_clamp">Depth bias clamp.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_view_depth_bias", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_view_depth_bias(ushort _id, int _constant, float _slopeScale, float _clamp);
+	public static extern void set_view_depth_bias(ushort _id, int _constant, float _slopeScale, float _clamp);
 	
 	/// <summary>
 	/// Set view multisample coverage mask. Combined with the per-draw mask set by
@@ -5304,7 +5304,7 @@ public static partial class bgfx
 	/// <param name="_mask">Sample coverage mask.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_view_sample_mask", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_view_sample_mask(ushort _id, uint _mask);
+	public static extern void set_view_sample_mask(ushort _id, uint _mask);
 	
 	/// <summary>
 	/// Set view clear flags.
@@ -5317,7 +5317,7 @@ public static partial class bgfx
 	/// <param name="_stencil">Stencil clear value.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_view_clear", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_view_clear(ushort _id, ushort _flags, uint _rgba, float _depth, byte _stencil);
+	public static extern void set_view_clear(ushort _id, ushort _flags, uint _rgba, float _depth, byte _stencil);
 	
 	/// <summary>
 	/// Set view clear flags with different clear color for each
@@ -5340,7 +5340,7 @@ public static partial class bgfx
 	/// <param name="_c7">Palette index for frame buffer attachment 7.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_view_clear_mrt", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_view_clear_mrt(ushort _id, ushort _flags, float _depth, byte _stencil, byte _c0, byte _c1, byte _c2, byte _c3, byte _c4, byte _c5, byte _c6, byte _c7);
+	public static extern void set_view_clear_mrt(ushort _id, ushort _flags, float _depth, byte _stencil, byte _c0, byte _c1, byte _c2, byte _c3, byte _c4, byte _c5, byte _c6, byte _c7);
 	
 	/// <summary>
 	/// Set view sorting mode.
@@ -5354,7 +5354,7 @@ public static partial class bgfx
 	/// <param name="_mode">View sort mode. See `ViewMode::Enum`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_view_mode", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_view_mode(ushort _id, ViewMode _mode);
+	public static extern void set_view_mode(ushort _id, ViewMode _mode);
 	
 	/// <summary>
 	/// Set view frame buffer.
@@ -5368,7 +5368,7 @@ public static partial class bgfx
 	/// <param name="_handle">Frame buffer handle. Passing `BGFX_INVALID_HANDLE` as frame buffer handle will draw primitives from this view into default back buffer.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_view_frame_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_view_frame_buffer(ushort _id, FrameBufferHandle _handle);
+	public static extern void set_view_frame_buffer(ushort _id, FrameBufferHandle _handle);
 	
 	/// <summary>
 	/// Set view's view matrix and projection matrix,
@@ -5439,7 +5439,7 @@ public static partial class bgfx
 	/// <param name="_shadingRate">Shading rate.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_view_shading_rate", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_view_shading_rate(ushort _id, ShadingRate _shadingRate);
+	public static extern void set_view_shading_rate(ushort _id, ShadingRate _shadingRate);
 	
 	/// <summary>
 	/// Reset all view settings to default, including the view name.
@@ -5448,7 +5448,7 @@ public static partial class bgfx
 	/// <param name="_id">_id View id.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_reset_view", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void reset_view(ushort _id);
+	public static extern void reset_view(ushort _id);
 	
 	/// <summary>
 	/// Begin submitting draw calls from thread. Obtains an encoder that can be
@@ -5480,7 +5480,7 @@ public static partial class bgfx
 	/// <param name="_forceNewEncoder">Force allocation of a new encoder from the pool, even when called from the API thread.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_begin", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe Encoder encoder_begin(bool _forceNewEncoder);
+	public static extern Encoder encoder_begin(bool _forceNewEncoder);
 	
 	/// <summary>
 	/// End submitting draw calls from thread. Returns the encoder obtained from
@@ -5503,7 +5503,7 @@ public static partial class bgfx
 	/// <param name="_encoder">Encoder.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_end", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_end(Encoder _encoder);
+	public static extern void encoder_end(Encoder _encoder);
 	
 	/// <summary>
 	/// Sets a debug marker. This allows you to group graphics calls together for easy browsing in
@@ -5514,7 +5514,7 @@ public static partial class bgfx
 	/// <param name="_len">Marker name length (if length is INT32_MAX, it's expected that _name is zero terminated string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_marker", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_marker(Encoder _this, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void encoder_set_marker(Encoder _this, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
 	
 	/// <summary>
 	/// Set render states for draw primitive.
@@ -5536,7 +5536,7 @@ public static partial class bgfx
 	/// <param name="_rgba">Sets blend factor used by `BGFX_STATE_BLEND_FACTOR` and   `BGFX_STATE_BLEND_INV_FACTOR` blend modes.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_state", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_state(Encoder _this, ulong _state, uint _rgba);
+	public static extern void encoder_set_state(Encoder _this, ulong _state, uint _rgba);
 	
 	/// <summary>
 	/// Set condition for rendering.
@@ -5546,7 +5546,7 @@ public static partial class bgfx
 	/// <param name="_visible">Render if occlusion query is visible.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_condition", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_condition(Encoder _this, OcclusionQueryHandle _handle, bool _visible);
+	public static extern void encoder_set_condition(Encoder _this, OcclusionQueryHandle _handle, bool _visible);
 	
 	/// <summary>
 	/// Set stencil test state.
@@ -5556,7 +5556,7 @@ public static partial class bgfx
 	/// <param name="_bstencil">Back stencil state. If back is set to `BGFX_STENCIL_NONE` _fstencil is applied to both front and back facing primitives.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_stencil", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_stencil(Encoder _this, uint _fstencil, uint _bstencil);
+	public static extern void encoder_set_stencil(Encoder _this, uint _fstencil, uint _bstencil);
 	
 	/// <summary>
 	/// Set multisample coverage mask for draw primitive. Samples whose bit is clear
@@ -5567,7 +5567,7 @@ public static partial class bgfx
 	/// <param name="_mask">Sample coverage mask.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_sample_mask", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_sample_mask(Encoder _this, uint _mask);
+	public static extern void encoder_set_sample_mask(Encoder _this, uint _mask);
 	
 	/// <summary>
 	/// Set scissor for draw primitive.
@@ -5583,7 +5583,7 @@ public static partial class bgfx
 	/// <param name="_height">Height of view scissor region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_scissor", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe ushort encoder_set_scissor(Encoder _this, ushort _x, ushort _y, ushort _width, ushort _height);
+	public static extern ushort encoder_set_scissor(Encoder _this, ushort _x, ushort _y, ushort _width, ushort _height);
 	
 	/// <summary>
 	/// Set scissor from cache for draw primitive.
@@ -5596,7 +5596,7 @@ public static partial class bgfx
 	/// <param name="_cache">Index in scissor cache.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_scissor_cached", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_scissor_cached(Encoder _this, ushort _cache);
+	public static extern void encoder_set_scissor_cached(Encoder _this, ushort _cache);
 	
 	/// <summary>
 	/// Set depth control (depth bias and depth clip) for draw primitive. Overrides the
@@ -5609,7 +5609,7 @@ public static partial class bgfx
 	/// <param name="_depthClamp">Disable depth clipping and clamp NDC depth to the [0,1] range instead.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_depth_control", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe ushort encoder_set_depth_control(Encoder _this, int _constant, float _slopeScale, float _clamp, bool _depthClamp);
+	public static extern ushort encoder_set_depth_control(Encoder _this, int _constant, float _slopeScale, float _clamp, bool _depthClamp);
 	
 	/// <summary>
 	/// Set depth control from depth-control cache for draw primitive.
@@ -5618,7 +5618,7 @@ public static partial class bgfx
 	/// <param name="_cache">Index in depth control cache.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_depth_control_cached", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_depth_control_cached(Encoder _this, ushort _cache);
+	public static extern void encoder_set_depth_control_cached(Encoder _this, ushort _cache);
 	
 	/// <summary>
 	/// Set model matrix for draw primitive. If it is not called,
@@ -5639,7 +5639,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of matrices from cache.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_transform_cached", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_transform_cached(Encoder _this, uint _cache, ushort _num);
+	public static extern void encoder_set_transform_cached(Encoder _this, uint _cache, ushort _num);
 	
 	/// <summary>
 	/// Reserve matrices in internal matrix cache.
@@ -5652,7 +5652,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of matrices.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_alloc_transform", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe uint encoder_alloc_transform(Encoder _this, out Transform _transform, ushort _num);
+	public static extern uint encoder_alloc_transform(Encoder _this, out Transform _transform, ushort _num);
 	
 	/// <summary>
 	/// Reserve matrices in internal matrix cache.
@@ -5730,7 +5730,7 @@ public static partial class bgfx
 	/// <param name="_numIndices">Number of indices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_index_buffer(Encoder _this, IndexBufferHandle _handle, uint _firstIndex, uint _numIndices);
+	public static extern void encoder_set_index_buffer(Encoder _this, IndexBufferHandle _handle, uint _firstIndex, uint _numIndices);
 	
 	/// <summary>
 	/// Set index buffer for draw primitive.
@@ -5741,7 +5741,7 @@ public static partial class bgfx
 	/// <param name="_numIndices">Number of indices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_dynamic_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_dynamic_index_buffer(Encoder _this, DynamicIndexBufferHandle _handle, uint _firstIndex, uint _numIndices);
+	public static extern void encoder_set_dynamic_index_buffer(Encoder _this, DynamicIndexBufferHandle _handle, uint _firstIndex, uint _numIndices);
 	
 	/// <summary>
 	/// Set index buffer for draw primitive.
@@ -5752,7 +5752,7 @@ public static partial class bgfx
 	/// <param name="_numIndices">Number of indices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_transient_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_transient_index_buffer(Encoder _this, in TransientIndexBuffer _tib, uint _firstIndex, uint _numIndices);
+	public static extern void encoder_set_transient_index_buffer(Encoder _this, in TransientIndexBuffer _tib, uint _firstIndex, uint _numIndices);
 	
 	/// <summary>
 	/// Set index buffer for draw primitive.
@@ -5775,7 +5775,7 @@ public static partial class bgfx
 	/// <param name="_numVertices">Number of vertices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_vertex_buffer(Encoder _this, byte _stream, VertexBufferHandle _handle, uint _startVertex, uint _numVertices);
+	public static extern void encoder_set_vertex_buffer(Encoder _this, byte _stream, VertexBufferHandle _handle, uint _startVertex, uint _numVertices);
 	
 	/// <summary>
 	/// Set vertex buffer for draw primitive.
@@ -5788,7 +5788,7 @@ public static partial class bgfx
 	/// <param name="_layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_vertex_buffer_with_layout", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_vertex_buffer_with_layout(Encoder _this, byte _stream, VertexBufferHandle _handle, uint _startVertex, uint _numVertices, VertexLayoutHandle _layoutHandle);
+	public static extern void encoder_set_vertex_buffer_with_layout(Encoder _this, byte _stream, VertexBufferHandle _handle, uint _startVertex, uint _numVertices, VertexLayoutHandle _layoutHandle);
 	
 	/// <summary>
 	/// Set vertex buffer for draw primitive.
@@ -5800,7 +5800,7 @@ public static partial class bgfx
 	/// <param name="_numVertices">Number of vertices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_dynamic_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_dynamic_vertex_buffer(Encoder _this, byte _stream, DynamicVertexBufferHandle _handle, uint _startVertex, uint _numVertices);
+	public static extern void encoder_set_dynamic_vertex_buffer(Encoder _this, byte _stream, DynamicVertexBufferHandle _handle, uint _startVertex, uint _numVertices);
 	
 	/// <summary>
 	/// Set vertex buffer for draw primitive.
@@ -5813,7 +5813,7 @@ public static partial class bgfx
 	/// <param name="_layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_dynamic_vertex_buffer_with_layout", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_dynamic_vertex_buffer_with_layout(Encoder _this, byte _stream, DynamicVertexBufferHandle _handle, uint _startVertex, uint _numVertices, VertexLayoutHandle _layoutHandle);
+	public static extern void encoder_set_dynamic_vertex_buffer_with_layout(Encoder _this, byte _stream, DynamicVertexBufferHandle _handle, uint _startVertex, uint _numVertices, VertexLayoutHandle _layoutHandle);
 	
 	/// <summary>
 	/// Set vertex buffer for draw primitive.
@@ -5825,7 +5825,7 @@ public static partial class bgfx
 	/// <param name="_numVertices">Number of vertices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_transient_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_transient_vertex_buffer(Encoder _this, byte _stream, in TransientVertexBuffer _tvb, uint _startVertex, uint _numVertices);
+	public static extern void encoder_set_transient_vertex_buffer(Encoder _this, byte _stream, in TransientVertexBuffer _tvb, uint _startVertex, uint _numVertices);
 	
 	/// <summary>
 	/// Set vertex buffer for draw primitive.
@@ -5850,7 +5850,7 @@ public static partial class bgfx
 	/// <param name="_layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_transient_vertex_buffer_with_layout", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_transient_vertex_buffer_with_layout(Encoder _this, byte _stream, in TransientVertexBuffer _tvb, uint _startVertex, uint _numVertices, VertexLayoutHandle _layoutHandle);
+	public static extern void encoder_set_transient_vertex_buffer_with_layout(Encoder _this, byte _stream, in TransientVertexBuffer _tvb, uint _startVertex, uint _numVertices, VertexLayoutHandle _layoutHandle);
 	
 	/// <summary>
 	/// Set vertex buffer for draw primitive.
@@ -5875,7 +5875,7 @@ public static partial class bgfx
 	/// <param name="_numVertices">Number of vertices.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_vertex_count", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_vertex_count(Encoder _this, uint _numVertices);
+	public static extern void encoder_set_vertex_count(Encoder _this, uint _numVertices);
 	
 	/// <summary>
 	/// Set instance data buffer for draw primitive.
@@ -5886,7 +5886,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of data instances.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_instance_data_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_instance_data_buffer(Encoder _this, in InstanceDataBuffer _idb, uint _start, uint _num);
+	public static extern void encoder_set_instance_data_buffer(Encoder _this, in InstanceDataBuffer _idb, uint _start, uint _num);
 	
 	/// <summary>
 	/// Set instance data buffer for draw primitive.
@@ -5908,7 +5908,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of data instances.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_instance_data_from_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_instance_data_from_vertex_buffer(Encoder _this, VertexBufferHandle _handle, uint _startVertex, uint _num);
+	public static extern void encoder_set_instance_data_from_vertex_buffer(Encoder _this, VertexBufferHandle _handle, uint _startVertex, uint _num);
 	
 	/// <summary>
 	/// Set instance data buffer for draw primitive.
@@ -5919,7 +5919,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of data instances.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_instance_data_from_dynamic_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_instance_data_from_dynamic_vertex_buffer(Encoder _this, DynamicVertexBufferHandle _handle, uint _startVertex, uint _num);
+	public static extern void encoder_set_instance_data_from_dynamic_vertex_buffer(Encoder _this, DynamicVertexBufferHandle _handle, uint _startVertex, uint _num);
 	
 	/// <summary>
 	/// Set number of instances for auto generated instances use in conjunction
@@ -5931,7 +5931,7 @@ public static partial class bgfx
 	/// <param name="_numInstances">Number of instances.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_instance_count", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_instance_count(Encoder _this, uint _numInstances);
+	public static extern void encoder_set_instance_count(Encoder _this, uint _numInstances);
 	
 	/// <summary>
 	/// Set texture stage for draw primitive.
@@ -5943,7 +5943,7 @@ public static partial class bgfx
 	/// <param name="_flags">Texture sampling mode. Default value UINT32_MAX uses   texture sampling settings from the texture.   - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap     mode.   - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic     sampling.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_texture", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_texture(Encoder _this, byte _stage, UniformHandle _sampler, TextureHandle _handle, uint _flags);
+	public static extern void encoder_set_texture(Encoder _this, byte _stage, UniformHandle _sampler, TextureHandle _handle, uint _flags);
 	
 	/// <summary>
 	/// Set texture stage for draw primitive, selecting a sub-range of the
@@ -5962,7 +5962,7 @@ public static partial class bgfx
 	/// <param name="_lodMax">Highest (least detailed) level of detail the sampler may use, in quarter-mip steps, relative to `_firstMip`. `UINT8_MAX` leaves it unclamped.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_texture_view", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_texture_view(Encoder _this, byte _stage, UniformHandle _sampler, TextureHandle _handle, ushort _firstLayer, ushort _numLayers, byte _firstMip, byte _numMips, uint _flags, byte _lodMin, byte _lodMax);
+	public static extern void encoder_set_texture_view(Encoder _this, byte _stage, UniformHandle _sampler, TextureHandle _handle, ushort _firstLayer, ushort _numLayers, byte _firstMip, byte _numMips, uint _flags, byte _lodMin, byte _lodMax);
 	
 	/// <summary>
 	/// Submit an empty primitive for rendering. Uniforms and draw state
@@ -5978,7 +5978,7 @@ public static partial class bgfx
 	/// <param name="_id">View id.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_touch", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_touch(Encoder _this, ushort _id);
+	public static extern void encoder_touch(Encoder _this, ushort _id);
 	
 	/// <summary>
 	/// Submit primitive for rendering.
@@ -5990,7 +5990,7 @@ public static partial class bgfx
 	/// <param name="_flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_submit", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_submit(Encoder _this, ushort _id, ProgramHandle _program, uint _depth, byte _flags);
+	public static extern void encoder_submit(Encoder _this, ushort _id, ProgramHandle _program, uint _depth, byte _flags);
 	
 	/// <summary>
 	/// Submit primitive with occlusion query for rendering.
@@ -6003,7 +6003,7 @@ public static partial class bgfx
 	/// <param name="_flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_submit_occlusion_query", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_submit_occlusion_query(Encoder _this, ushort _id, ProgramHandle _program, OcclusionQueryHandle _occlusionQuery, uint _depth, byte _flags);
+	public static extern void encoder_submit_occlusion_query(Encoder _this, ushort _id, ProgramHandle _program, OcclusionQueryHandle _occlusionQuery, uint _depth, byte _flags);
 	
 	/// <summary>
 	/// Submit primitive for rendering with index and instance data info from
@@ -6022,7 +6022,7 @@ public static partial class bgfx
 	/// <param name="_flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_submit_indirect", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_submit_indirect(Encoder _this, ushort _id, ProgramHandle _program, IndirectBufferHandle _indirectHandle, uint _start, uint _num, uint _depth, byte _flags);
+	public static extern void encoder_submit_indirect(Encoder _this, ushort _id, ProgramHandle _program, IndirectBufferHandle _indirectHandle, uint _start, uint _num, uint _depth, byte _flags);
 	
 	/// <summary>
 	/// Submit primitive for rendering with index and instance data info and
@@ -6043,7 +6043,7 @@ public static partial class bgfx
 	/// <param name="_flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_submit_indirect_count", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_submit_indirect_count(Encoder _this, ushort _id, ProgramHandle _program, IndirectBufferHandle _indirectHandle, uint _start, IndexBufferHandle _numHandle, uint _numIndex, uint _numMax, uint _depth, byte _flags);
+	public static extern void encoder_submit_indirect_count(Encoder _this, ushort _id, ProgramHandle _program, IndirectBufferHandle _indirectHandle, uint _start, IndexBufferHandle _numHandle, uint _numIndex, uint _numMax, uint _depth, byte _flags);
 	
 	/// <summary>
 	/// Set compute index buffer.
@@ -6056,7 +6056,7 @@ public static partial class bgfx
 	/// <param name="_size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_compute_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_compute_index_buffer(Encoder _this, byte _stage, IndexBufferHandle _handle, Access _access, uint _offset, uint _size);
+	public static extern void encoder_set_compute_index_buffer(Encoder _this, byte _stage, IndexBufferHandle _handle, Access _access, uint _offset, uint _size);
 	
 	/// <summary>
 	/// Set compute vertex buffer.
@@ -6069,7 +6069,7 @@ public static partial class bgfx
 	/// <param name="_size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_compute_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_compute_vertex_buffer(Encoder _this, byte _stage, VertexBufferHandle _handle, Access _access, uint _offset, uint _size);
+	public static extern void encoder_set_compute_vertex_buffer(Encoder _this, byte _stage, VertexBufferHandle _handle, Access _access, uint _offset, uint _size);
 	
 	/// <summary>
 	/// Set compute dynamic index buffer.
@@ -6082,7 +6082,7 @@ public static partial class bgfx
 	/// <param name="_size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_compute_dynamic_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_compute_dynamic_index_buffer(Encoder _this, byte _stage, DynamicIndexBufferHandle _handle, Access _access, uint _offset, uint _size);
+	public static extern void encoder_set_compute_dynamic_index_buffer(Encoder _this, byte _stage, DynamicIndexBufferHandle _handle, Access _access, uint _offset, uint _size);
 	
 	/// <summary>
 	/// Set compute dynamic vertex buffer.
@@ -6095,7 +6095,7 @@ public static partial class bgfx
 	/// <param name="_size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_compute_dynamic_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_compute_dynamic_vertex_buffer(Encoder _this, byte _stage, DynamicVertexBufferHandle _handle, Access _access, uint _offset, uint _size);
+	public static extern void encoder_set_compute_dynamic_vertex_buffer(Encoder _this, byte _stage, DynamicVertexBufferHandle _handle, Access _access, uint _offset, uint _size);
 	
 	/// <summary>
 	/// Set compute indirect buffer.
@@ -6106,7 +6106,7 @@ public static partial class bgfx
 	/// <param name="_access">Buffer access. See `Access::Enum`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_compute_indirect_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_compute_indirect_buffer(Encoder _this, byte _stage, IndirectBufferHandle _handle, Access _access);
+	public static extern void encoder_set_compute_indirect_buffer(Encoder _this, byte _stage, IndirectBufferHandle _handle, Access _access);
 	
 	/// <summary>
 	/// Set compute image from texture.
@@ -6119,7 +6119,7 @@ public static partial class bgfx
 	/// <param name="_format">Texture format. See: `TextureFormat::Enum`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_image", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_image(Encoder _this, byte _stage, TextureHandle _handle, byte _mip, Access _access, TextureFormat _format);
+	public static extern void encoder_set_image(Encoder _this, byte _stage, TextureHandle _handle, byte _mip, Access _access, TextureFormat _format);
 	
 	/// <summary>
 	/// Set compute image stage for draw primitive, selecting a sub-range of the
@@ -6135,7 +6135,7 @@ public static partial class bgfx
 	/// <param name="_format">Texture format. See: `TextureFormat::Enum`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_image_view", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_set_image_view(Encoder _this, byte _stage, TextureHandle _handle, ushort _firstLayer, ushort _numLayers, byte _mip, Access _access, TextureFormat _format);
+	public static extern void encoder_set_image_view(Encoder _this, byte _stage, TextureHandle _handle, ushort _firstLayer, ushort _numLayers, byte _mip, Access _access, TextureFormat _format);
 	
 	/// <summary>
 	/// Dispatch compute.
@@ -6149,7 +6149,7 @@ public static partial class bgfx
 	/// <param name="_flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_dispatch", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_dispatch(Encoder _this, ushort _id, ProgramHandle _program, uint _numX, uint _numY, uint _numZ, byte _flags);
+	public static extern void encoder_dispatch(Encoder _this, ushort _id, ProgramHandle _program, uint _numX, uint _numY, uint _numZ, byte _flags);
 	
 	/// <summary>
 	/// Dispatch compute indirect.
@@ -6163,7 +6163,7 @@ public static partial class bgfx
 	/// <param name="_flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_dispatch_indirect", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_dispatch_indirect(Encoder _this, ushort _id, ProgramHandle _program, IndirectBufferHandle _indirectHandle, uint _start, uint _num, byte _flags);
+	public static extern void encoder_dispatch_indirect(Encoder _this, ushort _id, ProgramHandle _program, IndirectBufferHandle _indirectHandle, uint _start, uint _num, byte _flags);
 	
 	/// <summary>
 	/// Discard previously set state for draw or compute call.
@@ -6172,7 +6172,7 @@ public static partial class bgfx
 	/// <param name="_flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_discard", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_discard(Encoder _this, byte _flags);
+	public static extern void encoder_discard(Encoder _this, byte _flags);
 	
 	/// <summary>
 	/// Blit texture region between two textures.
@@ -6198,7 +6198,7 @@ public static partial class bgfx
 	/// <param name="_src">Source texture region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_blit", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_blit(Encoder _this, ushort _id, in TextureRegion _dst, in TextureRegion _src);
+	public static extern void encoder_blit(Encoder _this, ushort _id, in TextureRegion _dst, in TextureRegion _src);
 	
 	/// <summary>
 	/// Blit texture region between two textures.
@@ -6251,7 +6251,7 @@ public static partial class bgfx
 	/// <param name="_src">Source buffer region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_blit_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_blit_buffer(Encoder _this, ushort _id, in BufferRegion _dst, in BufferRegion _src);
+	public static extern void encoder_blit_buffer(Encoder _this, ushort _id, in BufferRegion _dst, in BufferRegion _src);
 	
 	/// <summary>
 	/// Blit buffer region between two buffers.
@@ -6302,7 +6302,7 @@ public static partial class bgfx
 	/// <param name="_src">Source texture region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_blit_to_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_blit_to_buffer(Encoder _this, ushort _id, in BufferRegion _dst, in TextureRegion _src);
+	public static extern void encoder_blit_to_buffer(Encoder _this, ushort _id, in BufferRegion _dst, in TextureRegion _src);
 	
 	/// <summary>
 	/// Blit texture region into buffer.
@@ -6351,7 +6351,7 @@ public static partial class bgfx
 	/// <param name="_src">Source buffer region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_blit_from_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void encoder_blit_from_buffer(Encoder _this, ushort _id, in TextureRegion _dst, in BufferRegion _src);
+	public static extern void encoder_blit_from_buffer(Encoder _this, ushort _id, in TextureRegion _dst, in BufferRegion _src);
 	
 	/// <summary>
 	/// Blit buffer contents into texture region.
@@ -6391,7 +6391,7 @@ public static partial class bgfx
 	/// <param name="_filePath">Will be passed to `bgfx::CallbackI::screenShot` callback. If the device is lost before the screenshot is taken, `bgfx::CallbackI::fatal` reports `Fatal::DeviceLost` in that frame and `screenShot` is not called for this request.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_request_screen_shot", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void request_screen_shot(FrameBufferHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _filePath);
+	public static extern void request_screen_shot(FrameBufferHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _filePath);
 	
 	/// <summary>
 	/// Render frame. Executes the actual GPU rendering work for one frame.
@@ -6437,7 +6437,7 @@ public static partial class bgfx
 	/// <param name="_msecs">Timeout in milliseconds.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_render_frame", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe RenderFrame render_frame(int _msecs);
+	public static extern RenderFrame render_frame(int _msecs);
 	
 	/// <summary>
 	/// Get internal data for interop.
@@ -6461,7 +6461,7 @@ public static partial class bgfx
 	/// <param name="_len">Marker name length (if length is INT32_MAX, it's expected that _name is zero terminated string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_marker", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_marker([MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void set_marker([MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
 	
 	/// <summary>
 	/// Set render states for draw primitive.
@@ -6483,7 +6483,7 @@ public static partial class bgfx
 	/// <param name="_rgba">Sets blend factor used by `BGFX_STATE_BLEND_FACTOR` and   `BGFX_STATE_BLEND_INV_FACTOR` blend modes.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_state", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_state(ulong _state, uint _rgba);
+	public static extern void set_state(ulong _state, uint _rgba);
 	
 	/// <summary>
 	/// Set condition for rendering.
@@ -6493,7 +6493,7 @@ public static partial class bgfx
 	/// <param name="_visible">Render if occlusion query is visible.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_condition", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_condition(OcclusionQueryHandle _handle, bool _visible);
+	public static extern void set_condition(OcclusionQueryHandle _handle, bool _visible);
 	
 	/// <summary>
 	/// Set stencil test state.
@@ -6503,7 +6503,7 @@ public static partial class bgfx
 	/// <param name="_bstencil">Back stencil state. If back is set to `BGFX_STENCIL_NONE` _fstencil is applied to both front and back facing primitives.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_stencil", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_stencil(uint _fstencil, uint _bstencil);
+	public static extern void set_stencil(uint _fstencil, uint _bstencil);
 	
 	/// <summary>
 	/// Set multisample coverage mask for draw primitive. Samples whose bit is clear
@@ -6514,7 +6514,7 @@ public static partial class bgfx
 	/// <param name="_mask">Sample coverage mask.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_sample_mask", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_sample_mask(uint _mask);
+	public static extern void set_sample_mask(uint _mask);
 	
 	/// <summary>
 	/// Set scissor for draw primitive.
@@ -6530,7 +6530,7 @@ public static partial class bgfx
 	/// <param name="_height">Height of view scissor region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_scissor", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe ushort set_scissor(ushort _x, ushort _y, ushort _width, ushort _height);
+	public static extern ushort set_scissor(ushort _x, ushort _y, ushort _width, ushort _height);
 	
 	/// <summary>
 	/// Set scissor from cache for draw primitive.
@@ -6543,7 +6543,7 @@ public static partial class bgfx
 	/// <param name="_cache">Index in scissor cache.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_scissor_cached", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_scissor_cached(ushort _cache);
+	public static extern void set_scissor_cached(ushort _cache);
 	
 	/// <summary>
 	/// Set depth control (depth bias and depth clip) for draw primitive. Overrides the
@@ -6556,7 +6556,7 @@ public static partial class bgfx
 	/// <param name="_depthClamp">Disable depth clipping and clamp NDC depth to the [0,1] range instead.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_depth_control", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe ushort set_depth_control(int _constant, float _slopeScale, float _clamp, bool _depthClamp);
+	public static extern ushort set_depth_control(int _constant, float _slopeScale, float _clamp, bool _depthClamp);
 	
 	/// <summary>
 	/// Set depth control from depth-control cache for draw primitive.
@@ -6565,7 +6565,7 @@ public static partial class bgfx
 	/// <param name="_cache">Index in depth control cache.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_depth_control_cached", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_depth_control_cached(ushort _cache);
+	public static extern void set_depth_control_cached(ushort _cache);
 	
 	/// <summary>
 	/// Set model matrix for draw primitive. If it is not called,
@@ -6586,7 +6586,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of matrices from cache.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_transform_cached", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_transform_cached(uint _cache, ushort _num);
+	public static extern void set_transform_cached(uint _cache, ushort _num);
 	
 	/// <summary>
 	/// Reserve matrices in internal matrix cache.
@@ -6599,7 +6599,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of matrices.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_alloc_transform", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe uint alloc_transform(out Transform _transform, ushort _num);
+	public static extern uint alloc_transform(out Transform _transform, ushort _num);
 	
 	/// <summary>
 	/// Reserve matrices in internal matrix cache.
@@ -6648,7 +6648,7 @@ public static partial class bgfx
 	/// <param name="_numIndices">Number of indices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_index_buffer(IndexBufferHandle _handle, uint _firstIndex, uint _numIndices);
+	public static extern void set_index_buffer(IndexBufferHandle _handle, uint _firstIndex, uint _numIndices);
 	
 	/// <summary>
 	/// Set index buffer for draw primitive.
@@ -6659,7 +6659,7 @@ public static partial class bgfx
 	/// <param name="_numIndices">Number of indices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_dynamic_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_dynamic_index_buffer(DynamicIndexBufferHandle _handle, uint _firstIndex, uint _numIndices);
+	public static extern void set_dynamic_index_buffer(DynamicIndexBufferHandle _handle, uint _firstIndex, uint _numIndices);
 	
 	/// <summary>
 	/// Set index buffer for draw primitive.
@@ -6670,7 +6670,7 @@ public static partial class bgfx
 	/// <param name="_numIndices">Number of indices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_transient_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_transient_index_buffer(in TransientIndexBuffer _tib, uint _firstIndex, uint _numIndices);
+	public static extern void set_transient_index_buffer(in TransientIndexBuffer _tib, uint _firstIndex, uint _numIndices);
 	
 	/// <summary>
 	/// Set index buffer for draw primitive.
@@ -6693,7 +6693,7 @@ public static partial class bgfx
 	/// <param name="_numVertices">Number of vertices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_vertex_buffer(byte _stream, VertexBufferHandle _handle, uint _startVertex, uint _numVertices);
+	public static extern void set_vertex_buffer(byte _stream, VertexBufferHandle _handle, uint _startVertex, uint _numVertices);
 	
 	/// <summary>
 	/// Set vertex buffer for draw primitive.
@@ -6706,7 +6706,7 @@ public static partial class bgfx
 	/// <param name="_layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_vertex_buffer_with_layout", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_vertex_buffer_with_layout(byte _stream, VertexBufferHandle _handle, uint _startVertex, uint _numVertices, VertexLayoutHandle _layoutHandle);
+	public static extern void set_vertex_buffer_with_layout(byte _stream, VertexBufferHandle _handle, uint _startVertex, uint _numVertices, VertexLayoutHandle _layoutHandle);
 	
 	/// <summary>
 	/// Set vertex buffer for draw primitive.
@@ -6718,7 +6718,7 @@ public static partial class bgfx
 	/// <param name="_numVertices">Number of vertices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_dynamic_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_dynamic_vertex_buffer(byte _stream, DynamicVertexBufferHandle _handle, uint _startVertex, uint _numVertices);
+	public static extern void set_dynamic_vertex_buffer(byte _stream, DynamicVertexBufferHandle _handle, uint _startVertex, uint _numVertices);
 	
 	/// <summary>
 	/// Set vertex buffer for draw primitive.
@@ -6731,7 +6731,7 @@ public static partial class bgfx
 	/// <param name="_layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_dynamic_vertex_buffer_with_layout", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_dynamic_vertex_buffer_with_layout(byte _stream, DynamicVertexBufferHandle _handle, uint _startVertex, uint _numVertices, VertexLayoutHandle _layoutHandle);
+	public static extern void set_dynamic_vertex_buffer_with_layout(byte _stream, DynamicVertexBufferHandle _handle, uint _startVertex, uint _numVertices, VertexLayoutHandle _layoutHandle);
 	
 	/// <summary>
 	/// Set vertex buffer for draw primitive.
@@ -6743,7 +6743,7 @@ public static partial class bgfx
 	/// <param name="_numVertices">Number of vertices to render.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_transient_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_transient_vertex_buffer(byte _stream, in TransientVertexBuffer _tvb, uint _startVertex, uint _numVertices);
+	public static extern void set_transient_vertex_buffer(byte _stream, in TransientVertexBuffer _tvb, uint _startVertex, uint _numVertices);
 	
 	/// <summary>
 	/// Set vertex buffer for draw primitive.
@@ -6768,7 +6768,7 @@ public static partial class bgfx
 	/// <param name="_layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_transient_vertex_buffer_with_layout", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_transient_vertex_buffer_with_layout(byte _stream, in TransientVertexBuffer _tvb, uint _startVertex, uint _numVertices, VertexLayoutHandle _layoutHandle);
+	public static extern void set_transient_vertex_buffer_with_layout(byte _stream, in TransientVertexBuffer _tvb, uint _startVertex, uint _numVertices, VertexLayoutHandle _layoutHandle);
 	
 	/// <summary>
 	/// Set vertex buffer for draw primitive.
@@ -6793,7 +6793,7 @@ public static partial class bgfx
 	/// <param name="_numVertices">Number of vertices.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_vertex_count", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_vertex_count(uint _numVertices);
+	public static extern void set_vertex_count(uint _numVertices);
 	
 	/// <summary>
 	/// Set instance data buffer for draw primitive.
@@ -6804,7 +6804,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of data instances.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_instance_data_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_instance_data_buffer(in InstanceDataBuffer _idb, uint _start, uint _num);
+	public static extern void set_instance_data_buffer(in InstanceDataBuffer _idb, uint _start, uint _num);
 	
 	/// <summary>
 	/// Set instance data buffer for draw primitive.
@@ -6826,7 +6826,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of data instances.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_instance_data_from_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_instance_data_from_vertex_buffer(VertexBufferHandle _handle, uint _startVertex, uint _num);
+	public static extern void set_instance_data_from_vertex_buffer(VertexBufferHandle _handle, uint _startVertex, uint _num);
 	
 	/// <summary>
 	/// Set instance data buffer for draw primitive.
@@ -6837,7 +6837,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of data instances.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_instance_data_from_dynamic_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_instance_data_from_dynamic_vertex_buffer(DynamicVertexBufferHandle _handle, uint _startVertex, uint _num);
+	public static extern void set_instance_data_from_dynamic_vertex_buffer(DynamicVertexBufferHandle _handle, uint _startVertex, uint _num);
 	
 	/// <summary>
 	/// Set number of instances for auto generated instances use in conjunction
@@ -6849,7 +6849,7 @@ public static partial class bgfx
 	/// <param name="_numInstances">Number of instances.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_instance_count", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_instance_count(uint _numInstances);
+	public static extern void set_instance_count(uint _numInstances);
 	
 	/// <summary>
 	/// Set texture stage for draw primitive.
@@ -6861,7 +6861,7 @@ public static partial class bgfx
 	/// <param name="_flags">Texture sampling mode. Default value UINT32_MAX uses   texture sampling settings from the texture.   - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap     mode.   - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic     sampling.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_texture", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_texture(byte _stage, UniformHandle _sampler, TextureHandle _handle, uint _flags);
+	public static extern void set_texture(byte _stage, UniformHandle _sampler, TextureHandle _handle, uint _flags);
 	
 	/// <summary>
 	/// Set texture stage for draw primitive, selecting a sub-range of the
@@ -6880,7 +6880,7 @@ public static partial class bgfx
 	/// <param name="_lodMax">Highest (least detailed) level of detail the sampler may use, in quarter-mip steps, relative to `_firstMip`. `UINT8_MAX` leaves it unclamped.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_texture_view", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_texture_view(byte _stage, UniformHandle _sampler, TextureHandle _handle, ushort _firstLayer, ushort _numLayers, byte _firstMip, byte _numMips, uint _flags, byte _lodMin, byte _lodMax);
+	public static extern void set_texture_view(byte _stage, UniformHandle _sampler, TextureHandle _handle, ushort _firstLayer, ushort _numLayers, byte _firstMip, byte _numMips, uint _flags, byte _lodMin, byte _lodMax);
 	
 	/// <summary>
 	/// Submit an empty primitive for rendering. Uniforms and draw state
@@ -6894,7 +6894,7 @@ public static partial class bgfx
 	/// <param name="_id">View id.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_touch", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void touch(ushort _id);
+	public static extern void touch(ushort _id);
 	
 	/// <summary>
 	/// Submit primitive for rendering.
@@ -6906,7 +6906,7 @@ public static partial class bgfx
 	/// <param name="_flags">Which states to discard for next draw. See `BGFX_DISCARD_*`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_submit", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void submit(ushort _id, ProgramHandle _program, uint _depth, byte _flags);
+	public static extern void submit(ushort _id, ProgramHandle _program, uint _depth, byte _flags);
 	
 	/// <summary>
 	/// Submit primitive with occlusion query for rendering.
@@ -6919,7 +6919,7 @@ public static partial class bgfx
 	/// <param name="_flags">Which states to discard for next draw. See `BGFX_DISCARD_*`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_submit_occlusion_query", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void submit_occlusion_query(ushort _id, ProgramHandle _program, OcclusionQueryHandle _occlusionQuery, uint _depth, byte _flags);
+	public static extern void submit_occlusion_query(ushort _id, ProgramHandle _program, OcclusionQueryHandle _occlusionQuery, uint _depth, byte _flags);
 	
 	/// <summary>
 	/// Submit primitive for rendering with index and instance data info from
@@ -6938,7 +6938,7 @@ public static partial class bgfx
 	/// <param name="_flags">Which states to discard for next draw. See `BGFX_DISCARD_*`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_submit_indirect", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void submit_indirect(ushort _id, ProgramHandle _program, IndirectBufferHandle _indirectHandle, uint _start, uint _num, uint _depth, byte _flags);
+	public static extern void submit_indirect(ushort _id, ProgramHandle _program, IndirectBufferHandle _indirectHandle, uint _start, uint _num, uint _depth, byte _flags);
 	
 	/// <summary>
 	/// Submit primitive for rendering with index and instance data info and
@@ -6959,7 +6959,7 @@ public static partial class bgfx
 	/// <param name="_flags">Which states to discard for next draw. See `BGFX_DISCARD_*`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_submit_indirect_count", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void submit_indirect_count(ushort _id, ProgramHandle _program, IndirectBufferHandle _indirectHandle, uint _start, IndexBufferHandle _numHandle, uint _numIndex, uint _numMax, uint _depth, byte _flags);
+	public static extern void submit_indirect_count(ushort _id, ProgramHandle _program, IndirectBufferHandle _indirectHandle, uint _start, IndexBufferHandle _numHandle, uint _numIndex, uint _numMax, uint _depth, byte _flags);
 	
 	/// <summary>
 	/// Set compute index buffer.
@@ -6972,7 +6972,7 @@ public static partial class bgfx
 	/// <param name="_size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_compute_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_compute_index_buffer(byte _stage, IndexBufferHandle _handle, Access _access, uint _offset, uint _size);
+	public static extern void set_compute_index_buffer(byte _stage, IndexBufferHandle _handle, Access _access, uint _offset, uint _size);
 	
 	/// <summary>
 	/// Set compute vertex buffer.
@@ -6985,7 +6985,7 @@ public static partial class bgfx
 	/// <param name="_size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_compute_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_compute_vertex_buffer(byte _stage, VertexBufferHandle _handle, Access _access, uint _offset, uint _size);
+	public static extern void set_compute_vertex_buffer(byte _stage, VertexBufferHandle _handle, Access _access, uint _offset, uint _size);
 	
 	/// <summary>
 	/// Set compute dynamic index buffer.
@@ -6998,7 +6998,7 @@ public static partial class bgfx
 	/// <param name="_size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_compute_dynamic_index_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_compute_dynamic_index_buffer(byte _stage, DynamicIndexBufferHandle _handle, Access _access, uint _offset, uint _size);
+	public static extern void set_compute_dynamic_index_buffer(byte _stage, DynamicIndexBufferHandle _handle, Access _access, uint _offset, uint _size);
 	
 	/// <summary>
 	/// Set compute dynamic vertex buffer.
@@ -7011,7 +7011,7 @@ public static partial class bgfx
 	/// <param name="_size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_compute_dynamic_vertex_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_compute_dynamic_vertex_buffer(byte _stage, DynamicVertexBufferHandle _handle, Access _access, uint _offset, uint _size);
+	public static extern void set_compute_dynamic_vertex_buffer(byte _stage, DynamicVertexBufferHandle _handle, Access _access, uint _offset, uint _size);
 	
 	/// <summary>
 	/// Set compute indirect buffer.
@@ -7022,7 +7022,7 @@ public static partial class bgfx
 	/// <param name="_access">Buffer access. See `Access::Enum`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_compute_indirect_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_compute_indirect_buffer(byte _stage, IndirectBufferHandle _handle, Access _access);
+	public static extern void set_compute_indirect_buffer(byte _stage, IndirectBufferHandle _handle, Access _access);
 	
 	/// <summary>
 	/// Set compute image from texture.
@@ -7035,7 +7035,7 @@ public static partial class bgfx
 	/// <param name="_format">Texture format. See: `TextureFormat::Enum`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_image", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_image(byte _stage, TextureHandle _handle, byte _mip, Access _access, TextureFormat _format);
+	public static extern void set_image(byte _stage, TextureHandle _handle, byte _mip, Access _access, TextureFormat _format);
 	
 	/// <summary>
 	/// Set compute image stage for draw primitive, selecting a sub-range of the
@@ -7051,7 +7051,7 @@ public static partial class bgfx
 	/// <param name="_format">Texture format. See: `TextureFormat::Enum`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_image_view", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void set_image_view(byte _stage, TextureHandle _handle, ushort _firstLayer, ushort _numLayers, byte _mip, Access _access, TextureFormat _format);
+	public static extern void set_image_view(byte _stage, TextureHandle _handle, ushort _firstLayer, ushort _numLayers, byte _mip, Access _access, TextureFormat _format);
 	
 	/// <summary>
 	/// Dispatch compute.
@@ -7065,7 +7065,7 @@ public static partial class bgfx
 	/// <param name="_flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_dispatch", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void dispatch(ushort _id, ProgramHandle _program, uint _numX, uint _numY, uint _numZ, byte _flags);
+	public static extern void dispatch(ushort _id, ProgramHandle _program, uint _numX, uint _numY, uint _numZ, byte _flags);
 	
 	/// <summary>
 	/// Dispatch compute indirect.
@@ -7079,7 +7079,7 @@ public static partial class bgfx
 	/// <param name="_flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_dispatch_indirect", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void dispatch_indirect(ushort _id, ProgramHandle _program, IndirectBufferHandle _indirectHandle, uint _start, uint _num, byte _flags);
+	public static extern void dispatch_indirect(ushort _id, ProgramHandle _program, IndirectBufferHandle _indirectHandle, uint _start, uint _num, byte _flags);
 	
 	/// <summary>
 	/// Discard previously set state for draw or compute call.
@@ -7088,7 +7088,7 @@ public static partial class bgfx
 	/// <param name="_flags">Draw/compute states to discard.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_discard", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void discard(byte _flags);
+	public static extern void discard(byte _flags);
 	
 	/// <summary>
 	/// Blit texture region between two textures.
@@ -7114,7 +7114,7 @@ public static partial class bgfx
 	/// <param name="_src">Source texture region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_blit", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void blit(ushort _id, in TextureRegion _dst, in TextureRegion _src);
+	public static extern void blit(ushort _id, in TextureRegion _dst, in TextureRegion _src);
 	
 	/// <summary>
 	/// Blit texture region between two textures.
@@ -7167,7 +7167,7 @@ public static partial class bgfx
 	/// <param name="_src">Source buffer region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_blit_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void blit_buffer(ushort _id, in BufferRegion _dst, in BufferRegion _src);
+	public static extern void blit_buffer(ushort _id, in BufferRegion _dst, in BufferRegion _src);
 	
 	/// <summary>
 	/// Blit buffer region between two buffers.
@@ -7218,7 +7218,7 @@ public static partial class bgfx
 	/// <param name="_src">Source texture region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_blit_to_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void blit_to_buffer(ushort _id, in BufferRegion _dst, in TextureRegion _src);
+	public static extern void blit_to_buffer(ushort _id, in BufferRegion _dst, in TextureRegion _src);
 	
 	/// <summary>
 	/// Blit texture region into buffer.
@@ -7267,7 +7267,7 @@ public static partial class bgfx
 	/// <param name="_src">Source buffer region.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_blit_from_buffer", CallingConvention = CallingConvention.Cdecl)]
-	public static extern unsafe void blit_from_buffer(ushort _id, in TextureRegion _dst, in BufferRegion _src);
+	public static extern void blit_from_buffer(ushort _id, in TextureRegion _dst, in BufferRegion _src);
 	
 	/// <summary>
 	/// Blit buffer contents into texture region.
