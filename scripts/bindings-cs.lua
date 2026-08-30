@@ -6,6 +6,14 @@ for _, typ in ipairs(idl.types) do
 	all_types[typ.name] = typ
 end
 
+
+-- A struct the IDL declares with no members is an opaque handle: bgfx hands out a pointer
+-- and never exposes the layout. Represent it as a value type carrying that pointer, the
+-- way the other handles work, rather than as a pointer to an empty struct.
+local function is_opaque(typename)
+	local typ = all_types[typename]
+	return typ ~= nil and typ.struct ~= nil and #typ.struct == 0
+end
 local csharp_template = [[
 /*
  * Copyright 2011-2026 Branimir Karadzic. All rights reserved.
@@ -128,6 +136,11 @@ local function convert_type(arg)
 	ctype = ctype:gsub("const ", "")
 	ctype = ctype:gsub(" &", "*")
 	ctype = ctype:gsub("&", "*")
+
+	if is_opaque(arg.type) then
+		ctype = ctype:gsub("%s*%*$", "")
+	end
+
 	return ctype
 end
 
@@ -310,7 +323,9 @@ end
 local function this_arg(func, byref)
 	local ctype = func.this_type.type
 
-	if not byref or not has_byref_this(func) then
+	if is_opaque(ctype) then
+		return ctype .. " _this"
+	elseif not byref or not has_byref_this(func) then
 		return ctype .. "* _this"
 	elseif func.const then
 		return "in " .. ctype .. " _this"
@@ -725,6 +740,13 @@ function converter.types(typ)
 		else
 			FlagBlock(typ)
 		end
+	elseif is_opaque(typ.name) then
+		lastCombinedFlagBlock()
+
+		yield("public struct " .. typ.name .. " {")
+        yield("    public IntPtr ptr;")
+        yield("    public bool Valid => ptr != IntPtr.Zero;")
+        yield("}")
 	elseif typ.struct ~= nil then
 
 		local skip = false
