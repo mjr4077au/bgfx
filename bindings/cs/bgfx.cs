@@ -4781,6 +4781,16 @@ public static partial class bgfx
 	public static extern unsafe OcclusionQueryResult get_result(OcclusionQueryHandle _handle, int* _result);
 	
 	/// <summary>
+	/// Retrieve occlusion query result from previous frame.
+	/// </summary>
+	///
+	/// <param name="_handle">Handle to occlusion query object.</param>
+	/// <param name="_result">Number of pixels that passed test. This argument can be `NULL` if result of occlusion query is not needed.</param>
+	///
+	[DllImport(DllName, EntryPoint="bgfx_get_result", CallingConvention = CallingConvention.Cdecl)]
+	public static extern unsafe OcclusionQueryResult get_result(OcclusionQueryHandle _handle, out int _result);
+	
+	/// <summary>
 	/// Destroy occlusion query.
 	/// </summary>
 	///

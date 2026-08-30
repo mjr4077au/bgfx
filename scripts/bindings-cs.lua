@@ -175,6 +175,16 @@ local function convert_func_arg(arg)
 	return byref_arg(arg, "ref")
 end
 
+-- Same, but an out pointer the IDL marks `single` also becomes `out`. Only valid in the
+-- overload; the pointer form has to stay because that's how NULL is passed.
+local function convert_func_arg_single(arg)
+	if arg.single and arg.out and not arg.ref and not arg.array then
+		return byref_arg(arg, "out")
+	end
+
+	return convert_func_arg(arg)
+end
+
 local function has_arg(func, what)
 	for _, arg in ipairs(func.args) do
 		if arg[what] then
@@ -508,12 +518,18 @@ function converter.funcs(func)
 	yield_doc(func)
 	yield_pinvoke(func, convert_func_arg)
 
-	-- The pointer form has to remain callable, it's what existing code passes. It repeats
-	-- the documentation, an overload with a different summary reads as a mistake on hover.
+	-- Overloads. The signature above is the one to reach for, but the pointer form has to
+	-- remain callable: it's what existing code passes, and for a `single` argument it's the
+	-- only way to pass NULL. Each one repeats the documentation, an overload with a
+	-- different summary to the rest reads as a mistake on hover.
 	if has_arg(func, "ref") then
 		yield("")
 		yield_doc(func)
 		yield_pinvoke(func, convert_func_arg_ptr)
+	elseif has_arg(func, "single") then
+		yield("")
+		yield_doc(func)
+		yield_pinvoke(func, convert_func_arg_single)
 	end
 end
 

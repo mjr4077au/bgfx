@@ -2630,8 +2630,8 @@ func.createOcclusionQuery { section = "Occlusion Query" }
 func.getResult { section = "Occlusion Query" }
 	"OcclusionQueryResult::Enum"   --- Occlusion query result.
 	.handle "OcclusionQueryHandle" --- Handle to occlusion query object.
-	.result "int32_t*" { out }     --- Number of pixels that passed test. This argument
-	                               --- can be `NULL` if result of occlusion query is not needed.
+	.result "int32_t*" { out, single } --- Number of pixels that passed test. This argument
+	                                   --- can be `NULL` if result of occlusion query is not needed.
 	 { default = NULL }
 
 --- Destroy occlusion query.

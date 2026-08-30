@@ -232,6 +232,7 @@ end
 idl.vararg     = "vararg"
 idl.out        = "out"
 idl.inout      = "inout"
+idl.single     = "single"
 idl.const      = "const"
 idl.ctor       = "ctor"
 idl.cfunc      = "cfunc"
