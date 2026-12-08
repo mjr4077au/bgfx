@@ -173,6 +173,32 @@ local function convert_ret_type(arg)
 	return ctype
 end
 
+-- The IDL names arguments without the leading underscore the C and C++ headers give them, and
+-- so do the bindings. `arg.name` keeps the underscore: the parsed IDL is shared by every
+-- generator `genie idl` runs, so names are converted on the way out instead.
+local csKeywords = {"abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const", "continue", "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "extern", "false", "finally", "fixed", "float", "for", "foreach", "goto", "if", "implicit", "in", "int", "interface", "internal", "is", "lock", "long", "namespace", "new", "null", "object", "operator", "out", "override", "params", "private", "protected", "public", "readonly", "ref", "return", "sbyte", "sealed", "short", "sizeof", "stackalloc", "static", "string", "struct", "switch", "this", "throw", "true", "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile", "while"}
+
+for _, keyword in ipairs(csKeywords) do
+	csKeywords[keyword] = true
+end
+
+-- The name as documentation spells it: `<param name>` and prose take it without the `@`.
+local function doc_name(name)
+	return (name:gsub("^_", ""))
+end
+
+-- The name as code spells it, escaped where it lands on a keyword: `_enum` is `@enum`.
+local function param_name(name)
+	name = doc_name(name)
+	if csKeywords[name] then
+		return "@" .. name
+	end
+
+	return name
+end
+
+local this_name = param_name("_this")
+
 -- Argument passed by reference: `<attribute?><modifier> <type> <name>`.
 local function byref_arg(arg, modifier)
 	local ctype = convert_type(arg):gsub("%s*%*$", "")
@@ -183,7 +209,7 @@ local function byref_arg(arg, modifier)
 		attrib = "[MarshalAs(UnmanagedType.I1)] "
 	end
 
-	return attrib .. modifier .. " " .. ctype .. " " .. arg.name
+	return attrib .. modifier .. " " .. ctype .. " " .. param_name(arg.name)
 end
 
 -- Argument in pointer form, which is what every argument used to be generated as.
@@ -192,10 +218,10 @@ local function convert_func_arg_ptr(arg)
 
 	-- an array argument is a pointer to its first element, not a value
 	if arg.array then
-		return ctype .. "* " .. arg.name
+		return ctype .. "* " .. param_name(arg.name)
 	end
 
-	return ctype .. " " .. arg.name
+	return ctype .. " " .. param_name(arg.name)
 end
 
 -- Which C# modifier a by-reference argument takes.
@@ -223,22 +249,6 @@ end
 
 
 
--- Dropping the leading underscore off an argument name can land on a C# keyword, so the
--- pinned local a span wrapper declares may need escaping.
-local csKeywords = {"abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const", "continue", "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "extern", "false", "finally", "fixed", "float", "for", "foreach", "goto", "if", "implicit", "in", "int", "interface", "internal", "is", "lock", "long", "namespace", "new", "null", "object", "operator", "out", "override", "params", "private", "protected", "public", "readonly", "ref", "return", "sbyte", "sealed", "short", "sizeof", "stackalloc", "static", "string", "struct", "switch", "this", "throw", "true", "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile", "while"}
-
-for _, keyword in ipairs(csKeywords) do
-	csKeywords[keyword] = true
-end
-
-local function pinned_name(arg)
-	local name = arg.name:sub(2)
-	if csKeywords[name] then
-		return "@" .. name
-	end
-
-	return name
-end
 -- A span overload needs to know how many elements the pointer covers. The IDL says so two
 -- ways: a fixed size array, or `count` naming the sibling argument that holds the count.
 local function span_count(arg)
@@ -258,10 +268,15 @@ end
 local function span_type(arg)
 	local elem = span_element(arg)
 	if arg.fulltype:match "^const%s" then
-		return "ReadOnlySpan<" .. elem .. "> " .. arg.name
+		return "ReadOnlySpan<" .. elem .. "> " .. param_name(arg.name)
 	end
 
-	return "Span<" .. elem .. "> " .. arg.name
+	return "Span<" .. elem .. "> " .. param_name(arg.name)
+end
+
+-- The pointer a span wrapper pins a span argument to.
+local function pinned_name(arg)
+	return doc_name(arg.name) .. "Ptr"
 end
 
 local function is_span_arg(arg)
@@ -315,14 +330,14 @@ end
 local function forward_arg(arg, counts, pinned)
 	local counted = counts and counts[arg.name]
 	if counted then
-		return string.format("(%s)%s.Length", convert_type(arg), counted.name)
+		return string.format("(%s)%s.Length", convert_type(arg), param_name(counted.name))
 	elseif pinned and pinned[arg.name] then
 		return pinned_name(arg)
 	elseif arg.array or not (arg.ref or arg.single) then
-		return arg.name
+		return param_name(arg.name)
 	end
 
-	return byref_modifier(arg) .. " " .. arg.name
+	return byref_modifier(arg) .. " " .. param_name(arg.name)
 end
 
 -- `_this` is the receiver of a C++ member function, so it's never null and can be passed
@@ -342,14 +357,23 @@ local function this_arg(func, byref)
 	local ctype = func.this_type.type
 
 	if is_opaque(ctype) then
-		return ctype .. " _this"
+		return ctype .. " " .. this_name
 	elseif not byref or not has_byref_this(func) then
-		return ctype .. "* _this"
+		return ctype .. "* " .. this_name
 	elseif func.const then
-		return "in " .. ctype .. " _this"
+		return "in " .. ctype .. " " .. this_name
 	end
 
-	return "ref " .. ctype .. " _this"
+	return "ref " .. ctype .. " " .. this_name
+end
+
+-- How a wrapper forwards `_this` to the declaration it calls.
+local function forward_this(func)
+	if has_byref_this(func) then
+		return (func.const and "in " or "ref ") .. this_name
+	end
+
+	return this_name
 end
 
 local function has_arg(func, what)
@@ -365,6 +389,21 @@ local converter = {}
 local yield = coroutine.yield
 local indent = ""
 
+-- IDL prose names arguments the way the C++ header does, `_name`. Spell the function's own
+-- arguments the way its parameters are spelled, and leave every other word alone.
+local function rename_args(func, text)
+	local own = { _this = func.this ~= nil }
+	for _, arg in ipairs(func.args) do
+		own[arg.name] = true
+	end
+
+	return (text:gsub("%f[%w_]_(%w+)%f[^%w_]", function(name)
+		if own["_" .. name] then
+			return name
+		end
+	end))
+end
+
 local function yield_doc(func, omit)
 	if func.comments == nil then
 		return
@@ -372,7 +411,7 @@ local function yield_doc(func, omit)
 
 	yield("/// <summary>")
 	for _, line in ipairs(func.comments) do
-		yield("/// " .. xml_escape(line))
+		yield("/// " .. xml_escape(rename_args(func, line)))
 	end
 	yield("/// </summary>")
 	yield("///")
@@ -384,9 +423,9 @@ local function yield_doc(func, omit)
 			local comment = table.concat(arg.comment, " ")
 
 			yield("/// <param name=\""
-				.. arg.name
+				.. doc_name(arg.name)
 				.. "\">"
-				.. xml_escape(comment)
+				.. xml_escape(rename_args(func, comment))
 				.. "</param>"
 				)
 
@@ -409,7 +448,7 @@ local function yield_optional_remarks(func, form)
 		if is_optional(arg) and (form == "null"
 			or (form == "span" and arg.count)
 			or (form == "byref" and arg.single)) then
-			names[#names+1] = "<c>" .. arg.name .. "</c>"
+			names[#names+1] = "<c>" .. doc_name(arg.name) .. "</c>"
 		end
 	end
 
@@ -463,11 +502,7 @@ local function yield_span_overload(func)
 
 	if func.this ~= nil then
 		table.insert(args, this_arg(func, true))
-		if has_byref_this(func) then
-			table.insert(call, (func.const and "in " or "ref ") .. "_this")
-		else
-			table.insert(call, "_this")
-		end
+		table.insert(call, forward_this(func))
 	end
 
 	local pinned = {}
@@ -476,7 +511,7 @@ local function yield_span_overload(func)
 			pinned[arg.name] = true
 			table.insert(args, span_type(arg))
 			table.insert(pins, string.format("fixed (%s* %s = %s)",
-				span_element(arg), pinned_name(arg), arg.name))
+				span_element(arg), pinned_name(arg), param_name(arg.name)))
 		elseif not counts[arg.name] then
 			table.insert(args, convert_func_arg(arg))
 		end
@@ -494,7 +529,7 @@ local function yield_span_overload(func)
 		if fixed then
 			yield(string.format(
 				"\tif (%s.Length < %s) throw new ArgumentException(\"Needs at least %s elements.\", nameof(%s));",
-				arg.name, fixed, fixed, arg.name))
+				param_name(arg.name), fixed, fixed, param_name(arg.name)))
 		end
 	end
 
@@ -519,11 +554,7 @@ local function yield_null_overload(func)
 
 	if func.this ~= nil then
 		table.insert(args, this_arg(func, true))
-		if has_byref_this(func) then
-			table.insert(call, (func.const and "in " or "ref ") .. "_this")
-		else
-			table.insert(call, "_this")
-		end
+		table.insert(call, forward_this(func))
 	end
 
 	for _, arg in ipairs(func.args) do
