@@ -35,14 +35,14 @@ using System.Runtime.InteropServices;
 
 namespace Bgfx
 {
+$types
+
 public static partial class bgfx
 {
 	// UnmanagedType.LPUTF8Str by value, netstandard2.0 and .NET Framework before 4.7 don't
 	// name it. Marshalling it needs .NET Framework 4.7 or later, or any .NET Core or .NET,
 	// and these bindings ask for .NET Framework 4.7.2 (see the top of the file).
 	private const UnmanagedType LPUTF8Str = (UnmanagedType)48;
-
-	$types
 
 	$funcs
 }
@@ -219,6 +219,11 @@ local function convert_func_arg_ptr(arg)
 	-- an array argument is a pointer to its first element, not a value
 	if arg.array then
 		return ctype .. "* " .. param_name(arg.name)
+	end
+
+	-- `...` has no name, its type carries one
+	if arg.name == "" then
+		return ctype
 	end
 
 	return ctype .. " " .. param_name(arg.name)
@@ -577,6 +582,36 @@ local function yield_null_overload(func)
 end
 local gen = {}
 
+-- Runs a converter over every object of one kind, each object's lines separated by a blank
+-- line and every line after the first indented by `indent`, which the template supplies for
+-- the first.
+local function gen_section(objects, convert, indent)
+	local tmp = {}
+	for _, object in ipairs(objects) do
+		local co = coroutine.create(convert)
+		local any
+		while true do
+			local ok, v = coroutine.resume(co, object)
+			assert(ok, debug.traceback(co, v))
+			if not v then
+				break
+			end
+			table.insert(tmp, v)
+			any = true
+		end
+		if any and tmp[#tmp] ~= "" then
+			table.insert(tmp, "")
+		end
+	end
+	return table.concat(tmp, "\n" .. indent)
+end
+
+-- Types are declared in the namespace, functions in the bgfx class.
+local sections = {
+	types = function() return gen_section(idl.types, converter.types, "") end,
+	funcs = function() return gen_section(idl.funcs, converter.funcs, "\t") end,
+}
+
 -- Everything in the namespace is indented once. The templates and converters are written
 -- from the namespace's column, so it's done on the way out. A file-scoped namespace would do
 -- without, but needs C# 10.
@@ -589,25 +624,10 @@ end
 
 function gen.gen()
 	local r = csharp_template:gsub("$(%l+)", function(what)
-		local tmp = {}
-		for _, object in ipairs(idl[what]) do
-			local co = coroutine.create(converter[what])
-			local any
-			while true do
-				local ok, v = coroutine.resume(co, object)
-				assert(ok, debug.traceback(co, v))
-				if not v then
-					break
-				end
-				table.insert(tmp, v)
-				any = true
-			end
-			if any and tmp[#tmp] ~= "" then
-				table.insert(tmp, "")
-			end
-		end
-		return table.concat(tmp, "\n\t")
+		return sections[what]()
 	end)
+	-- indenting blank lines leaves trailing whitespace, and so do empty IDL comment lines
+	r = r:gsub("[ \t]+\n", "\n")
 	return indent_namespace(r)
 end
 
