@@ -225,6 +225,29 @@ idl.funcptr = setmetatable({}, { __index = func(all_types) })
 idl.func    = setmetatable({}, { __index = func(all_funcs) })
 idl.funcs   = all_funcs
 
+-- An interface the application implements, `interface "CallbackI"`, and its virtual functions,
+-- `vfunc.CallbackI.fatal`, in the order of the C vtbl. Kept apart from types and funcs, which
+-- bgfx implements: the interface's type is a typedef. A virtual function marked `optional` can
+-- be left out, its C vtbl entry NULL, for bgfx to do what C++ does by default. A string argument
+-- marked `literal` is one bgfx never changes or frees, a source file's path.
+local all_interfaces = {}
+
+function idl.interface(name)
+	local t = { name = name }
+	if #comments > 0 then
+		t.comments = comments
+		comments = {}
+	end
+	all_interfaces[#all_interfaces+1] = t
+	all_interfaces[name] = t
+end
+
+idl.interfaces = all_interfaces
+
+local all_vfuncs = {}
+idl.vfunc  = setmetatable({}, { __index = func(all_vfuncs) })
+idl.vfuncs = all_vfuncs
+
 function idl.version(v)
 	rawset(idl, "_version", v)
 end
@@ -235,6 +258,8 @@ idl.inout      = "inout"
 idl.single     = "single"
 idl.const      = "const"
 idl.exclusive  = "exclusive"
+idl.optional   = "optional"
+idl.literal    = "literal"
 idl.ctor       = "ctor"
 idl.cfunc      = "cfunc"
 idl.underscore = "underscore"

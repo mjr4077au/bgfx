@@ -429,6 +429,23 @@ function codegen.nameconversion(all_types, all_funcs)
 	end
 end
 
+-- An interface's virtual functions are named and typed as funcs are: `cname` is the C vtbl
+-- entry, `this` the interface's C type.
+function codegen.vfuncconversion(all_types, all_vfuncs)
+	for _,v in ipairs(all_vfuncs) do
+		if v.cname == nil then
+			v.cname = convert_funcname(v.name)
+		end
+		for _, arg in ipairs(v.args) do
+			convert_arg(all_types, arg, v)
+		end
+		convert_arg(all_types, v.ret, v)
+		local classtype = { fulltype = v.class .. "*" }
+		convert_arg(all_types, classtype, v)
+		v.this = classtype.ctype
+	end
+end
+
 local function lines(tbl)
 	if not tbl or #tbl == 0 then
 		return "//EMPTYLINE"
@@ -1259,6 +1276,7 @@ function codegen.idl(filename)
 		assert(next(idlfile), "call codegen.load() first")
 		conversion = true
 		codegen.nameconversion(idl.types, idl.funcs)
+		codegen.vfuncconversion(idl.types, idl.vfuncs)
 	end
 	return idl
 end

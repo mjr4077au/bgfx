@@ -10,6 +10,7 @@ typedef "int8_t"
 typedef "int16_t"
 typedef "int32_t"
 typedef "int64_t"
+typedef "size_t"
 typedef "uint8_t"
 typedef "uint16_t"
 typedef "uint32_t"
@@ -21,12 +22,175 @@ typedef "void"
 typedef "ViewId"
 typedef "CallbackI"      { cname = "callback_interface" }
 typedef "bx::AllocatorI" { cname = "allocator_interface" }
+typedef "JobFn"
 
 --- Memory release callback.
 funcptr.ReleaseFn
 	"void"
 	.ptr        "void*" --- Pointer to allocated data.
 	.userData   "void*" --- User defined data if needed.
+
+--- Callback interface to implement application specific behavior.
+--- Cached items are currently used for OpenGL and Direct3D 12 binary
+--- shaders.
+---
+--- @remarks
+---   `fatal` and `traceVargs` callbacks can be called from any thread. Other
+---   callbacks are called from the render thread.
+---
+---   `fatal`, `traceVargs`, and `screenShot` must be implemented. Other
+---   callbacks have default implementation: profiler, and capture callbacks
+---   do nothing, nothing is cached, and `parallelFor` processes all elements
+---   on calling thread.
+interface "CallbackI"
+
+--- This callback is called on unrecoverable errors.
+--- It's not safe to continue (Excluding _code `Fatal::DebugCheck`),
+--- inform the user and terminate the application.
+---
+--- @remarks
+---   Not thread safe and it can be called from any thread.
+vfunc.CallbackI.fatal
+	"void"
+	.filePath "const char*" { literal } --- File path where fatal message was generated.
+	.line     "uint16_t"                --- Line where fatal message was generated.
+	.code     "Fatal::Enum"             --- Fatal error code.
+	.str      "const char*"             --- More information about error.
+
+--- Print debug message.
+---
+--- @remarks
+---   Not thread safe and it can be called from any thread.
+vfunc.CallbackI.traceVargs
+	"void"
+	.filePath "const char*" { literal } --- File path where debug message was generated.
+	.line     "uint16_t"                --- Line where debug message was generated.
+	.format   "const char*"             --- `printf` style format.
+	.argList  "va_list"                 --- Variable arguments list initialized with `va_start`.
+
+--- Profiler region begin.
+---
+--- @remarks
+---   Not thread safe and it can be called from any thread.
+vfunc.CallbackI.profilerBegin { optional }
+	"void"
+	.name     "const char*"             --- Region name, contains dynamic string.
+	.abgr     "uint32_t"                --- Color of profiler region.
+	.filePath "const char*" { literal } --- File path where `profilerBegin` was called.
+	.line     "uint16_t"                --- Line where `profilerBegin` was called.
+
+--- Profiler region begin with string literal name.
+---
+--- @remarks
+---   Not thread safe and it can be called from any thread.
+vfunc.CallbackI.profilerBeginLiteral { optional }
+	"void"
+	.name     "const char*" { literal } --- Region name, contains string literal.
+	.abgr     "uint32_t"                --- Color of profiler region.
+	.filePath "const char*" { literal } --- File path where `profilerBeginLiteral` was called.
+	.line     "uint16_t"                --- Line where `profilerBeginLiteral` was called.
+
+--- Profiler region end.
+---
+--- @remarks
+---   Not thread safe and it can be called from any thread.
+vfunc.CallbackI.profilerEnd { optional }
+	"void"
+
+--- Returns the size of a cached item. Returns 0 if no cached item was
+--- found.
+vfunc.CallbackI.cacheReadSize { optional }
+	"uint32_t"     --- Number of bytes to read.
+	.id "uint64_t" --- Cache id.
+
+--- Read cached item.
+vfunc.CallbackI.cacheRead { optional }
+	"bool"           --- True if data is read.
+	.id   "uint64_t" --- Cache id.
+	.data "void*"    --- Buffer where to read data.
+	.size "uint32_t" --- Size of data to read.
+
+--- Write cached item.
+vfunc.CallbackI.cacheWrite { optional }
+	"void"
+	.id   "uint64_t"    --- Cache id.
+	.data "const void*" --- Data to write.
+	.size "uint32_t"    --- Size of data to write.
+
+--- Screenshot captured. Screenshot format is always 4-byte BGRA.
+vfunc.CallbackI.screenShot
+	"void"
+	.filePath "const char*"         --- File path.
+	.width    "uint32_t"            --- Image width.
+	.height   "uint32_t"            --- Image height.
+	.pitch    "uint32_t"            --- Number of bytes to skip between the start of
+	                                --- each horizontal line of the image.
+	.format   "TextureFormat::Enum" --- Texture format. See: `TextureFormat::Enum`.
+	.data     "const void*"         --- Image data.
+	.size     "uint32_t"            --- Image size.
+	.yflip    "bool"                --- If true, image origin is bottom left.
+
+--- Called when a video capture begins.
+vfunc.CallbackI.captureBegin { optional }
+	"void"
+	.width  "uint32_t"            --- Image width.
+	.height "uint32_t"            --- Image height.
+	.pitch  "uint32_t"            --- Number of bytes to skip between the start of
+	                              --- each horizontal line of the image.
+	.format "TextureFormat::Enum" --- Texture format. See: `TextureFormat::Enum`.
+	.yflip  "bool"                --- If true, image origin is bottom left.
+
+--- Called when a video capture ends.
+vfunc.CallbackI.captureEnd { optional }
+	"void"
+
+--- Captured frame.
+vfunc.CallbackI.captureFrame { optional }
+	"void"
+	.data "const void*" --- Image data.
+	.size "uint32_t"    --- Image size.
+
+--- Process `_num` elements of work bgfx can do in parallel. Range
+--- [0, _num) is split into pieces of at most `_grain` elements, and `_fn`
+--- is called once for each piece, from any thread, in any order. Every
+--- element must be processed exactly once, and all calls of `_fn` must
+--- be completed before function returns.
+---
+--- bgfx doesn't create threads for this work. Implement this callback to
+--- run it on application's threads, or job system. Default
+--- implementation processes all elements on calling thread.
+---
+--- @remarks
+---   `_fn` doesn't call bgfx API. It might call graphics driver to compile
+---   shaders, and pipelines, which can take long time, and which needs
+---   stack of regular thread (not small stack of fiber).
+vfunc.CallbackI.parallelFor { optional }
+	"void"
+	.num      "uint32_t" --- Number of elements.
+	.grain    "uint32_t" --- Maximum number of elements per call of `_fn`.
+	.fn       "JobFn"    --- Job function.
+	.userData "void*"    --- User data passed to `_fn`.
+
+--- Abstract allocator interface.
+---
+--- @remarks
+---   Bgfx assumes custom allocator is thread safe.
+interface "bx::AllocatorI"
+
+--- Allocates, resizes, or frees memory block.
+---
+--- @remarks
+---   - Allocate memory block: _ptr == NULL && size > 0
+---   -   Resize memory block: _ptr != NULL && size > 0
+---   -     Free memory block: _ptr != NULL && size == 0
+vfunc["bx::AllocatorI"].realloc
+	"void*"                             --- Memory block, or NULL when it's freed.
+	.ptr      "void*"                   --- If _ptr is NULL new block will be allocated. If _ptr is not-NULL, and
+	                                    --- _size is not 0, memory block will be resized.
+	.size     "size_t"                  --- If _ptr is set, and _size is 0, memory will be freed.
+	.align    "size_t"                  --- Alignment.
+	.filePath "const char*" { literal } --- Debug file path info.
+	.line     "uint32_t"                --- Debug file line info.
 
 --- Color RGB/alpha/depth write. When it's not specified write will be disabled.
 flag.StateWrite { bits = 64, base = 1, section = "State Flags", label = "Write" }
