@@ -7115,6 +7115,42 @@ namespace Bgfx
 			=> bgfx.Native.encoder_begin(forceNewEncoder);
 
 		/// <summary>
+		/// Begin submitting draw calls from thread. Obtains an encoder that can be
+		/// used to submit draw calls, compute dispatches, and state changes.
+		///
+		/// In multithreaded mode (`BGFX_CONFIG_MULTITHREADED=1`), multiple threads
+		/// can each obtain their own encoder and submit draw calls in parallel.
+		/// Each encoder writes into its own uniform buffer, so there is no
+		/// contention between threads. The maximum number of simultaneous encoders
+		/// is configured via `Limits.maxEncoders` in `bgfx::Init` (default: 8).
+		///
+		/// When called from the API thread (the thread that called `bgfx::init`)
+		/// with `forceNewEncoder` set to `false`, the default internal encoder
+		/// (encoder 0) is returned. This is the same encoder used by the legacy
+		/// non-encoder API (`bgfx::setState`, `bgfx::submit`, etc.). When called
+		/// from a worker thread (or with `forceNewEncoder` set to `true`), a new
+		/// encoder is allocated from the encoder pool.
+		///
+		/// @remarks
+		///   The returned `Encoder` pointer is valid until `bgfx::end` is called
+		///   with it. All encoders must be ended before `bgfx::frame` is called.
+		///   If `bgfx::frame` is called while encoders are still active, it will
+		///   wait for them to finish. Returns `NULL` if no encoder slots are
+		///   available (all `maxEncoders` slots are in use).
+		///   See also: `bgfx::end`, `bgfx::frame`.
+		///
+		/// </summary>
+		///
+		/// <param name="forceNewEncoder">Force allocation of a new encoder from the pool, even when called from the API thread.</param>
+		///
+		/// <returns>Encoder.</returns>
+		///
+		/// <remarks>The returned <see cref="EncoderScope"/> ends it when it's disposed, on this thread and once: <c>using (var scope = bgfx.BeginScope())</c>.</remarks>
+		///
+		public static EncoderScope BeginScope(bool forceNewEncoder = false)
+			=> new EncoderScope(forceNewEncoder);
+
+		/// <summary>
 		/// End submitting draw calls from thread. Returns the encoder obtained from
 		/// `bgfx::begin` back to the encoder pool.
 		///
@@ -13665,5 +13701,749 @@ namespace Bgfx
 			bgfx.Native.vertex_layout_skip(ref vertexLayout, num);
 			return ref vertexLayout;
 		}
+	}
+
+	/// <summary>
+	/// A <see cref="Encoder"/> for the length of a scope, ended when the scope is
+	/// disposed: once, and on the thread that began it. A ref struct, so it can't be kept in a
+	/// field, captured by a lambda, or carried across an await. It has the methods of what it
+	/// holds, but not the one that ends it, which is <see cref="Dispose"/>.
+	/// </summary>
+	/// <remarks>
+	/// <c>using (var scope = bgfx.BeginScope())</c> needs C# 8 or later. With C# 7.3,
+	/// call <see cref="Dispose"/> in a <c>finally</c>.
+	/// </remarks>
+	public readonly ref struct EncoderScope
+	{
+		private readonly Encoder encoder;
+
+		// Begins what it holds, so it never holds one that something else can end.
+		internal EncoderScope(bool forceNewEncoder)
+		{
+			encoder = bgfx.Native.encoder_begin(forceNewEncoder);
+		}
+
+		/// <summary>
+		/// Whether bgfx handed one out. Not when its pool is spent, and then the scope's methods
+		/// mustn't be called, and disposing it ends nothing.
+		/// </summary>
+		public bool IsValid => encoder.IsValid;
+
+		/// <summary>
+		/// End submitting draw calls from thread. Returns the encoder obtained from
+		/// `bgfx::begin` back to the encoder pool.
+		///
+		/// After this call the `Encoder` pointer is no longer valid and must not
+		/// be used. The encoder's recorded draw calls and state changes are finalized
+		/// and will be included in the next frame when `bgfx::frame` is called.
+		///
+		/// @remarks
+		///   Must be called from the same thread that called `bgfx::begin` for
+		///   this encoder. All encoders must be ended before `bgfx::frame` is
+		///   called. The default encoder (encoder 0, used by the legacy API) is
+		///   managed internally and does not need to be passed to `bgfx::end`;
+		///   passing it is harmless but has no effect.
+		///   See also: `bgfx::begin`, `bgfx::frame`.
+		///
+		/// </summary>
+		/// <remarks>
+		/// Ends nothing when bgfx handed out nothing. Call it once, which <c>using</c> does.
+		/// </remarks>
+		public void Dispose()
+		{
+			if (encoder.IsValid)
+			{
+				bgfx.Native.encoder_end(encoder);
+			}
+		}
+
+		/// <summary>
+		/// Sets a debug marker. This allows you to group graphics calls together for easy browsing in
+		/// graphics debugging tools.
+		/// </summary>
+		///
+		/// <param name="name">Marker name.</param>
+		///
+		public void SetMarker(string name)
+			=> bgfx.Native.encoder_set_marker(encoder, name, int.MaxValue);
+
+		/// <summary>
+		/// Set render states for draw primitive.
+		///
+		/// @remarks
+		///   1. To set up more complex states use:
+		///      `BGFX_STATE_ALPHA_REF(_ref)`,
+		///      `BGFX_STATE_POINT_SIZE(_size)`,
+		///      `BGFX_STATE_BLEND_FUNC(_src, _dst)`,
+		///      `BGFX_STATE_BLEND_FUNC_SEPARATE(_srcRGB, _dstRGB, _srcA, _dstA)`,
+		///      `BGFX_STATE_BLEND_EQUATION(_equation)`,
+		///      `BGFX_STATE_BLEND_EQUATION_SEPARATE(_equationRGB, _equationA)`
+		///   2. `BGFX_STATE_BLEND_EQUATION_ADD` is set when no other blend
+		///      equation is specified.
+		///
+		/// </summary>
+		///
+		/// <param name="state">State flags. Default state for primitive type is   triangles. See: `BGFX_STATE_DEFAULT`.   - `BGFX_STATE_DEPTH_TEST_*` - Depth test function.   - `BGFX_STATE_BLEND_*` - See remark 1 about BGFX_STATE_BLEND_FUNC.   - `BGFX_STATE_BLEND_EQUATION_*` - See remark 2.   - `BGFX_STATE_CULL_*` - Backface culling mode.   - `BGFX_STATE_WRITE_*` - Enable R, G, B, A or Z write.   - `BGFX_STATE_MSAA` - Enable hardware multisample antialiasing.   - `BGFX_STATE_PT_[TRISTRIP/LINES/POINTS]` - Primitive type.</param>
+		/// <param name="rgba">Sets blend factor used by `BGFX_STATE_BLEND_FACTOR` and   `BGFX_STATE_BLEND_INV_FACTOR` blend modes.</param>
+		///
+		public void SetState(StateFlags state, uint rgba = 0)
+			=> bgfx.Native.encoder_set_state(encoder, (ulong)state, rgba);
+
+		/// <summary>
+		/// Set condition for rendering.
+		/// </summary>
+		///
+		/// <param name="handle">Occlusion query handle.</param>
+		/// <param name="visible">Render if occlusion query is visible.</param>
+		///
+		public void SetCondition(OcclusionQueryHandle handle, bool visible)
+			=> bgfx.Native.encoder_set_condition(encoder, handle, visible);
+
+		/// <summary>
+		/// Set stencil test state.
+		/// </summary>
+		///
+		/// <param name="fstencil">Front stencil state.</param>
+		/// <param name="bstencil">Back stencil state. If back is set to `BGFX_STENCIL_NONE` fstencil is applied to both front and back facing primitives.</param>
+		///
+		public void SetStencil(StencilFlags fstencil, StencilFlags bstencil = StencilFlags.None)
+			=> bgfx.Native.encoder_set_stencil(encoder, (uint)fstencil, (uint)bstencil);
+
+		/// <summary>
+		/// Set multisample coverage mask for draw primitive. Samples whose bit is clear
+		/// in the mask are never written, regardless of the coverage the rasterizer
+		/// computes. Only has an effect when rendering to a multisampled target.
+		/// </summary>
+		///
+		/// <param name="mask">Sample coverage mask.</param>
+		///
+		public void SetSampleMask(uint mask = uint.MaxValue)
+			=> bgfx.Native.encoder_set_sample_mask(encoder, mask);
+
+		/// <summary>
+		/// Set scissor for draw primitive.
+		///
+		/// @remark
+		///   To scissor for all primitives in view see `bgfx::setViewScissor`.
+		///
+		/// </summary>
+		///
+		/// <param name="x">Position x from the left corner of the window.</param>
+		/// <param name="y">Position y from the top corner of the window.</param>
+		/// <param name="width">Width of view scissor region.</param>
+		/// <param name="height">Height of view scissor region.</param>
+		///
+		/// <returns>Scissor cache index.</returns>
+		///
+		public ushort SetScissor(ushort x, ushort y, ushort width, ushort height)
+			=> bgfx.Native.encoder_set_scissor(encoder, x, y, width, height);
+
+		/// <summary>
+		/// Set scissor from cache for draw primitive.
+		///
+		/// @remark
+		///   To scissor for all primitives in view see `bgfx::setViewScissor`.
+		///
+		/// </summary>
+		///
+		/// <param name="cache">Index in scissor cache.</param>
+		///
+		public void SetScissor(ushort cache = ushort.MaxValue)
+			=> bgfx.Native.encoder_set_scissor_cached(encoder, cache);
+
+		/// <summary>
+		/// Set depth control (depth bias and depth clip) for draw primitive. Overrides the
+		/// view depth bias for this draw.
+		/// </summary>
+		///
+		/// <param name="constant">Constant depth bias.</param>
+		/// <param name="slopeScale">Slope-scaled depth bias.</param>
+		/// <param name="clamp">Depth bias clamp.</param>
+		/// <param name="depthClamp">Disable depth clipping and clamp NDC depth to the [0,1] range instead.</param>
+		///
+		/// <returns>Depth control cache index.</returns>
+		///
+		public ushort SetDepthControl(int constant, float slopeScale, float clamp = 0.0f, bool depthClamp = false)
+			=> bgfx.Native.encoder_set_depth_control(encoder, constant, slopeScale, clamp, depthClamp);
+
+		/// <summary>
+		/// Set depth control from depth-control cache for draw primitive.
+		/// </summary>
+		///
+		/// <param name="cache">Index in depth control cache.</param>
+		///
+		public void SetDepthControl(ushort cache = ushort.MaxValue)
+			=> bgfx.Native.encoder_set_depth_control_cached(encoder, cache);
+
+		/// <summary>
+		/// Set model matrix for draw primitive. If it is not called,
+		/// the model will be rendered with an identity model matrix.
+		/// </summary>
+		///
+		/// <param name="mtx">Pointer to first matrix in array.</param>
+		/// <param name="num">Number of matrices in array.</param>
+		///
+		/// <returns>Index into matrix cache in case the same model matrix has to be used for other draw primitive call.</returns>
+		///
+		public unsafe uint SetTransform(void* mtx, ushort num = 1)
+			=> bgfx.Native.encoder_set_transform(encoder, mtx, num);
+
+		/// <summary>
+		///  Set model matrix from matrix cache for draw primitive.
+		/// </summary>
+		///
+		/// <param name="cache">Index in matrix cache.</param>
+		/// <param name="num">Number of matrices from cache.</param>
+		///
+		public void SetTransform(uint cache, ushort num = 1)
+			=> bgfx.Native.encoder_set_transform_cached(encoder, cache, num);
+
+		/// <summary>
+		/// Reserve matrices in internal matrix cache.
+		///
+		/// @attention Pointer returned can be modified until `bgfx::frame` is called.
+		///
+		/// </summary>
+		///
+		/// <param name="transform">Pointer to `Transform` structure.</param>
+		/// <param name="num">Number of matrices.</param>
+		///
+		/// <returns>Index in matrix cache.</returns>
+		///
+		public uint AllocTransform(out Transform transform, ushort num)
+			=> bgfx.Native.encoder_alloc_transform(encoder, out transform, num);
+
+		/// <summary>
+		/// Set shader uniform parameter for draw primitive.
+		/// </summary>
+		///
+		/// <param name="handle">Uniform.</param>
+		/// <param name="value">Pointer to uniform data.</param>
+		/// <param name="num">Number of elements. Passing `UINT16_MAX` will use the num passed on uniform creation.</param>
+		///
+		public unsafe void SetUniform(UniformHandle handle, void* value, ushort num = 1)
+			=> bgfx.Native.encoder_set_uniform(encoder, handle, value, num);
+
+		/// <summary>
+		/// Set shader uniform parameter by reference. Unlike `Encoder::setUniform`, the data
+		/// is not copied immediately; the renderer reads it from `value` at frame render
+		/// time. The pointer must remain valid and unchanged until the frame is rendered
+		/// (up to two `bgfx::frame` calls with multithreaded submission).
+		/// </summary>
+		///
+		/// <param name="handle">Uniform.</param>
+		/// <param name="value">Pointer to uniform data. Must stay valid until the frame is rendered.</param>
+		/// <param name="num">Number of elements. Passing `UINT16_MAX` will use the num passed on uniform creation.</param>
+		///
+		public unsafe void SetUniformRef(UniformHandle handle, void* value, ushort num = ushort.MaxValue)
+			=> bgfx.Native.encoder_set_uniform_ref(encoder, handle, value, num);
+
+		/// <summary>
+		/// Set index buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="handle">Index buffer.</param>
+		/// <param name="firstIndex">First index to render.</param>
+		/// <param name="numIndices">Number of indices to render.</param>
+		///
+		public void SetIndexBuffer(IndexBufferHandle handle, uint firstIndex = 0, uint numIndices = uint.MaxValue)
+			=> bgfx.Native.encoder_set_index_buffer(encoder, handle, firstIndex, numIndices);
+
+		/// <summary>
+		/// Set index buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="handle">Dynamic index buffer.</param>
+		/// <param name="firstIndex">First index to render.</param>
+		/// <param name="numIndices">Number of indices to render.</param>
+		///
+		public void SetIndexBuffer(DynamicIndexBufferHandle handle, uint firstIndex = 0, uint numIndices = uint.MaxValue)
+			=> bgfx.Native.encoder_set_dynamic_index_buffer(encoder, handle, firstIndex, numIndices);
+
+		/// <summary>
+		/// Set index buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="tib">Transient index buffer.</param>
+		/// <param name="firstIndex">First index to render.</param>
+		/// <param name="numIndices">Number of indices to render.</param>
+		///
+		public void SetIndexBuffer(in TransientIndexBuffer tib, uint firstIndex = 0, uint numIndices = uint.MaxValue)
+			=> bgfx.Native.encoder_set_transient_index_buffer(encoder, in tib, firstIndex, numIndices);
+
+		/// <summary>
+		/// Set vertex buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="stream">Vertex stream.</param>
+		/// <param name="handle">Vertex buffer.</param>
+		/// <param name="startVertex">First vertex to render.</param>
+		/// <param name="numVertices">Number of vertices to render.</param>
+		///
+		public void SetVertexBuffer(byte stream, VertexBufferHandle handle, uint startVertex = 0, uint numVertices = uint.MaxValue)
+			=> bgfx.Native.encoder_set_vertex_buffer(encoder, stream, handle, startVertex, numVertices);
+
+		/// <summary>
+		/// Set vertex buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="stream">Vertex stream.</param>
+		/// <param name="handle">Vertex buffer.</param>
+		/// <param name="startVertex">First vertex to render.</param>
+		/// <param name="numVertices">Number of vertices to render.</param>
+		/// <param name="layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
+		///
+		public void SetVertexBuffer(byte stream, VertexBufferHandle handle, uint startVertex, uint numVertices, VertexLayoutHandle? layoutHandle = null)
+			=> bgfx.Native.encoder_set_vertex_buffer_with_layout(encoder, stream, handle, startVertex, numVertices, layoutHandle ?? VertexLayoutHandle.Invalid);
+
+		/// <summary>
+		/// Set vertex buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="stream">Vertex stream.</param>
+		/// <param name="handle">Dynamic vertex buffer.</param>
+		/// <param name="startVertex">First vertex to render.</param>
+		/// <param name="numVertices">Number of vertices to render.</param>
+		///
+		public void SetVertexBuffer(byte stream, DynamicVertexBufferHandle handle, uint startVertex = 0, uint numVertices = uint.MaxValue)
+			=> bgfx.Native.encoder_set_dynamic_vertex_buffer(encoder, stream, handle, startVertex, numVertices);
+
+		/// <summary>
+		/// Set vertex buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="stream">Vertex stream.</param>
+		/// <param name="handle">Dynamic vertex buffer.</param>
+		/// <param name="startVertex">First vertex to render.</param>
+		/// <param name="numVertices">Number of vertices to render.</param>
+		/// <param name="layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
+		///
+		public void SetVertexBuffer(byte stream, DynamicVertexBufferHandle handle, uint startVertex, uint numVertices, VertexLayoutHandle? layoutHandle = null)
+			=> bgfx.Native.encoder_set_dynamic_vertex_buffer_with_layout(encoder, stream, handle, startVertex, numVertices, layoutHandle ?? VertexLayoutHandle.Invalid);
+
+		/// <summary>
+		/// Set vertex buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="stream">Vertex stream.</param>
+		/// <param name="tvb">Transient vertex buffer.</param>
+		/// <param name="startVertex">First vertex to render.</param>
+		/// <param name="numVertices">Number of vertices to render.</param>
+		///
+		public void SetVertexBuffer(byte stream, in TransientVertexBuffer tvb, uint startVertex = 0, uint numVertices = uint.MaxValue)
+			=> bgfx.Native.encoder_set_transient_vertex_buffer(encoder, stream, in tvb, startVertex, numVertices);
+
+		/// <summary>
+		/// Set vertex buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="stream">Vertex stream.</param>
+		/// <param name="tvb">Transient vertex buffer.</param>
+		/// <param name="startVertex">First vertex to render.</param>
+		/// <param name="numVertices">Number of vertices to render.</param>
+		/// <param name="layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
+		///
+		public void SetVertexBuffer(byte stream, in TransientVertexBuffer tvb, uint startVertex, uint numVertices, VertexLayoutHandle? layoutHandle = null)
+			=> bgfx.Native.encoder_set_transient_vertex_buffer_with_layout(encoder, stream, in tvb, startVertex, numVertices, layoutHandle ?? VertexLayoutHandle.Invalid);
+
+		/// <summary>
+		/// Set number of vertices for auto generated vertices use in conjunction
+		/// with gl_VertexID.
+		///
+		///
+		/// </summary>
+		///
+		/// <param name="numVertices">Number of vertices.</param>
+		///
+		public void SetVertexCount(uint numVertices)
+			=> bgfx.Native.encoder_set_vertex_count(encoder, numVertices);
+
+		/// <summary>
+		/// Set instance data buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="idb">Transient instance data buffer.</param>
+		/// <param name="start">First instance data.</param>
+		/// <param name="num">Number of data instances.</param>
+		///
+		public void SetInstanceDataBuffer(in InstanceDataBuffer idb, uint start = 0, uint num = uint.MaxValue)
+			=> bgfx.Native.encoder_set_instance_data_buffer(encoder, in idb, start, num);
+
+		/// <summary>
+		/// Set instance data buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="handle">Vertex buffer.</param>
+		/// <param name="startVertex">First instance data.</param>
+		/// <param name="num">Number of data instances.</param>
+		///
+		public void SetInstanceDataBuffer(VertexBufferHandle handle, uint startVertex, uint num)
+			=> bgfx.Native.encoder_set_instance_data_from_vertex_buffer(encoder, handle, startVertex, num);
+
+		/// <summary>
+		/// Set instance data buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="handle">Dynamic vertex buffer.</param>
+		/// <param name="startVertex">First instance data.</param>
+		/// <param name="num">Number of data instances.</param>
+		///
+		public void SetInstanceDataBuffer(DynamicVertexBufferHandle handle, uint startVertex, uint num)
+			=> bgfx.Native.encoder_set_instance_data_from_dynamic_vertex_buffer(encoder, handle, startVertex, num);
+
+		/// <summary>
+		/// Set number of instances for auto generated instances use in conjunction
+		/// with gl_InstanceID.
+		///
+		///
+		/// </summary>
+		///
+		/// <param name="numInstances">Number of instances.</param>
+		///
+		public void SetInstanceCount(uint numInstances)
+			=> bgfx.Native.encoder_set_instance_count(encoder, numInstances);
+
+		/// <summary>
+		/// Set texture stage for draw primitive.
+		/// </summary>
+		///
+		/// <param name="stage">Texture unit.</param>
+		/// <param name="sampler">Program sampler.</param>
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="flags">Texture sampling mode. Default value UINT32_MAX uses   texture sampling settings from the texture.   - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap     mode.   - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic     sampling.</param>
+		///
+		public void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, SamplerFlags flags = (SamplerFlags)uint.MaxValue)
+			=> bgfx.Native.encoder_set_texture(encoder, stage, sampler, handle, (uint)flags);
+
+		/// <summary>
+		/// Set texture stage for draw primitive, selecting a sub-range of the
+		/// texture's array layers and mip levels.
+		/// </summary>
+		///
+		/// <param name="stage">Texture unit.</param>
+		/// <param name="sampler">Program sampler.</param>
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="firstLayer">First array layer.</param>
+		/// <param name="numLayers">Number of array layers.</param>
+		/// <param name="firstMip">First (most detailed) mip level.</param>
+		/// <param name="numMips">Number of mip levels.</param>
+		/// <param name="flags">Texture sampling mode. Default value UINT32_MAX uses   texture sampling settings from the texture.   - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap     mode.   - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic     sampling.</param>
+		/// <param name="lodMin">Lowest (most detailed) level of detail the sampler may use, in quarter-mip steps, relative to `firstMip`.</param>
+		/// <param name="lodMax">Highest (least detailed) level of detail the sampler may use, in quarter-mip steps, relative to `firstMip`. `UINT8_MAX` leaves it unclamped.</param>
+		///
+		public void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, ushort firstLayer, ushort numLayers, byte firstMip, byte numMips, SamplerFlags flags = (SamplerFlags)uint.MaxValue, byte lodMin = 0, byte lodMax = byte.MaxValue)
+			=> bgfx.Native.encoder_set_texture_view(encoder, stage, sampler, handle, firstLayer, numLayers, firstMip, numMips, (uint)flags, lodMin, lodMax);
+
+		/// <summary>
+		/// Submit an empty primitive for rendering. Uniforms and draw state
+		/// will be applied but no geometry will be submitted. Useful in cases
+		/// when no other draw/compute primitive is submitted to view, but it's
+		/// desired to execute clear view.
+		///
+		/// @remark
+		///   These empty draw calls will sort before ordinary draw calls.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		///
+		public void Touch(ushort id)
+			=> bgfx.Native.encoder_touch(encoder, id);
+
+		/// <summary>
+		/// Submit primitive for rendering.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="program">Program.</param>
+		/// <param name="depth">Depth for sorting.</param>
+		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
+		///
+		public void Submit(ushort id, ProgramHandle program, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.encoder_submit(encoder, id, program, depth, (byte)flags);
+
+		/// <summary>
+		/// Submit primitive with occlusion query for rendering.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="program">Program.</param>
+		/// <param name="occlusionQuery">Occlusion query.</param>
+		/// <param name="depth">Depth for sorting.</param>
+		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
+		///
+		public void Submit(ushort id, ProgramHandle program, OcclusionQueryHandle occlusionQuery, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.encoder_submit_occlusion_query(encoder, id, program, occlusionQuery, depth, (byte)flags);
+
+		/// <summary>
+		/// Submit primitive for rendering with index and instance data info from
+		/// indirect buffer.
+		///
+		/// @attention Availability depends on: `BGFX_CAPS_DRAW_INDIRECT`.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="program">Program.</param>
+		/// <param name="indirectHandle">Indirect buffer.</param>
+		/// <param name="start">First element in indirect buffer.</param>
+		/// <param name="num">Number of draws.</param>
+		/// <param name="depth">Depth for sorting.</param>
+		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
+		///
+		public void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.encoder_submit_indirect(encoder, id, program, indirectHandle, start, num, depth, (byte)flags);
+
+		/// <summary>
+		/// Submit primitive for rendering with index and instance data info and
+		/// draw count from indirect buffers.
+		///
+		/// @attention Availability depends on: `BGFX_CAPS_DRAW_INDIRECT_COUNT`.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="program">Program.</param>
+		/// <param name="indirectHandle">Indirect buffer.</param>
+		/// <param name="start">First element in indirect buffer.</param>
+		/// <param name="numHandle">Buffer for number of draws. Must be   created with `BGFX_BUFFER_INDEX32` and `BGFX_BUFFER_DRAW_INDIRECT`.</param>
+		/// <param name="numIndex">Element in number buffer.</param>
+		/// <param name="numMax">Max number of draws.</param>
+		/// <param name="depth">Depth for sorting.</param>
+		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
+		///
+		public void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start, IndexBufferHandle numHandle, uint numIndex = 0, uint numMax = uint.MaxValue, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.encoder_submit_indirect_count(encoder, id, program, indirectHandle, start, numHandle, numIndex, numMax, depth, (byte)flags);
+
+		/// <summary>
+		/// Set compute index buffer.
+		/// </summary>
+		///
+		/// <param name="stage">Compute stage.</param>
+		/// <param name="handle">Index buffer handle.</param>
+		/// <param name="access">Buffer access. See `Access::Enum`.</param>
+		/// <param name="offset">Byte offset the shader's view of the buffer starts at. Must be a multiple of 256 bytes.</param>
+		/// <param name="size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
+		///
+		public void SetBuffer(byte stage, IndexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
+			=> bgfx.Native.encoder_set_compute_index_buffer(encoder, stage, handle, access, offset, size);
+
+		/// <summary>
+		/// Set compute vertex buffer.
+		/// </summary>
+		///
+		/// <param name="stage">Compute stage.</param>
+		/// <param name="handle">Vertex buffer handle.</param>
+		/// <param name="access">Buffer access. See `Access::Enum`.</param>
+		/// <param name="offset">Byte offset the shader's view of the buffer starts at. Must be a multiple of 256 bytes.</param>
+		/// <param name="size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
+		///
+		public void SetBuffer(byte stage, VertexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
+			=> bgfx.Native.encoder_set_compute_vertex_buffer(encoder, stage, handle, access, offset, size);
+
+		/// <summary>
+		/// Set compute dynamic index buffer.
+		/// </summary>
+		///
+		/// <param name="stage">Compute stage.</param>
+		/// <param name="handle">Dynamic index buffer handle.</param>
+		/// <param name="access">Buffer access. See `Access::Enum`.</param>
+		/// <param name="offset">Byte offset the shader's view of the buffer starts at. Must be a multiple of 256 bytes.</param>
+		/// <param name="size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
+		///
+		public void SetBuffer(byte stage, DynamicIndexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
+			=> bgfx.Native.encoder_set_compute_dynamic_index_buffer(encoder, stage, handle, access, offset, size);
+
+		/// <summary>
+		/// Set compute dynamic vertex buffer.
+		/// </summary>
+		///
+		/// <param name="stage">Compute stage.</param>
+		/// <param name="handle">Dynamic vertex buffer handle.</param>
+		/// <param name="access">Buffer access. See `Access::Enum`.</param>
+		/// <param name="offset">Byte offset the shader's view of the buffer starts at. Must be a multiple of 256 bytes.</param>
+		/// <param name="size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
+		///
+		public void SetBuffer(byte stage, DynamicVertexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
+			=> bgfx.Native.encoder_set_compute_dynamic_vertex_buffer(encoder, stage, handle, access, offset, size);
+
+		/// <summary>
+		/// Set compute indirect buffer.
+		/// </summary>
+		///
+		/// <param name="stage">Compute stage.</param>
+		/// <param name="handle">Indirect buffer handle.</param>
+		/// <param name="access">Buffer access. See `Access::Enum`.</param>
+		///
+		public void SetBuffer(byte stage, IndirectBufferHandle handle, Access access)
+			=> bgfx.Native.encoder_set_compute_indirect_buffer(encoder, stage, handle, access);
+
+		/// <summary>
+		/// Set compute image from texture.
+		/// </summary>
+		///
+		/// <param name="stage">Compute stage.</param>
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="mip">Mip level.</param>
+		/// <param name="access">Image access. See `Access::Enum`.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		///
+		public void SetImage(byte stage, TextureHandle handle, byte mip, Access access, TextureFormat format = TextureFormat.Count)
+			=> bgfx.Native.encoder_set_image(encoder, stage, handle, mip, access, format);
+
+		/// <summary>
+		/// Set compute image stage for draw primitive, selecting a sub-range of the
+		/// texture's array layers and mip levels.
+		/// </summary>
+		///
+		/// <param name="stage">Compute stage.</param>
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="firstLayer">First array layer.</param>
+		/// <param name="numLayers">Number of array layers.</param>
+		/// <param name="mip">Mip level.</param>
+		/// <param name="access">Image access. See `Access::Enum`.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		///
+		public void SetImage(byte stage, TextureHandle handle, ushort firstLayer, ushort numLayers, byte mip, Access access, TextureFormat format = TextureFormat.Count)
+			=> bgfx.Native.encoder_set_image_view(encoder, stage, handle, firstLayer, numLayers, mip, access, format);
+
+		/// <summary>
+		/// Dispatch compute.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="program">Compute program.</param>
+		/// <param name="numX">Number of groups X.</param>
+		/// <param name="numY">Number of groups Y.</param>
+		/// <param name="numZ">Number of groups Z.</param>
+		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
+		///
+		public void Dispatch(ushort id, ProgramHandle program, uint numX = 1, uint numY = 1, uint numZ = 1, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.encoder_dispatch(encoder, id, program, numX, numY, numZ, (byte)flags);
+
+		/// <summary>
+		/// Dispatch compute indirect.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="program">Compute program.</param>
+		/// <param name="indirectHandle">Indirect buffer.</param>
+		/// <param name="start">First element in indirect buffer.</param>
+		/// <param name="num">Number of dispatches.</param>
+		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
+		///
+		public void Dispatch(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.encoder_dispatch_indirect(encoder, id, program, indirectHandle, start, num, (byte)flags);
+
+		/// <summary>
+		/// Discard previously set state for draw or compute call.
+		/// </summary>
+		///
+		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
+		///
+		public void Discard(DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.encoder_discard(encoder, (byte)flags);
+
+		/// <summary>
+		/// Blit texture region between two textures.
+		///
+		/// @remarks
+		///   The copy covers the region the two sides have in common: each side gives
+		///   the origin it starts at, and the size is the smaller of the two extents.
+		///   A zero `width`, `height` or `depth` extends to the rest of that mip.
+		///
+		///   Blit is performed on GPU, and it is ordered within the view. In views, all
+		///   draw commands are executed after blit and compute commands.
+		///
+		/// @attention Destination texture must be created with `BGFX_TEXTURE_BLIT_DST` flag.
+		///
+		/// @attention A depth texture, or one created with `BGFX_TEXTURE_MSAA_SAMPLE`, can only
+		///   be blitted whole: both sides start at the origin of mips of the same size, and
+		///   the copy covers the whole mip.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="dst">Destination texture region.</param>
+		/// <param name="src">Source texture region.</param>
+		///
+		public void Blit(ushort id, in TextureRegion dst, in TextureRegion src)
+			=> bgfx.Native.encoder_blit(encoder, id, in dst, in src);
+
+		/// <summary>
+		/// Blit buffer region between two buffers.
+		///
+		/// @remarks
+		///   The source region gives the number of bytes copied, and the destination
+		///   region gives only the offset they land at. A zero `size` copies the rest of
+		///   the source buffer. `rowPitch` and `slicePitch` are unused.
+		///
+		///   Buffer blit is performed on GPU, and it is ordered within the view, same as
+		///   texture blit. In views, all draw commands are executed after blit and compute
+		///   commands.
+		///
+		/// @attention Source buffer must be created with one of `BGFX_BUFFER_COMPUTE_*`, or
+		///   `BGFX_BUFFER_DRAW_INDIRECT` flags.
+		/// @attention Destination buffer must be created with `BGFX_BUFFER_COMPUTE_WRITE`, or
+		///   `BGFX_BUFFER_DRAW_INDIRECT` flag.
+		/// @attention Source and destination buffer must be different.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="dst">Destination buffer region.</param>
+		/// <param name="src">Source buffer region.</param>
+		///
+		public void Blit(ushort id, in BufferRegion dst, in BufferRegion src)
+			=> bgfx.Native.encoder_blit_buffer(encoder, id, in dst, in src);
+
+		/// <summary>
+		/// Blit texture region into buffer.
+		///
+		/// @remarks
+		///   The texture region gives the size of the copy. `BufferRegion::rowPitch` and
+		///   `slicePitch` choose how the texels are laid out in the buffer, and 0 packs
+		///   them tightly. `BufferRegion::init` fills in the layout the backend copies
+		///   fastest, and bgfx repacks internally for any other layout.
+		///
+		///   Blit is performed on GPU, and it is ordered within the view, same as texture
+		///   blit. In views, all draw commands are executed after blit and compute commands.
+		///
+		/// @attention Destination buffer must be created with `BGFX_BUFFER_COMPUTE_WRITE`, or
+		///   `BGFX_BUFFER_DRAW_INDIRECT` flag.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="dst">Destination buffer region.</param>
+		/// <param name="src">Source texture region.</param>
+		///
+		public void Blit(ushort id, in BufferRegion dst, in TextureRegion src)
+			=> bgfx.Native.encoder_blit_to_buffer(encoder, id, in dst, in src);
+
+		/// <summary>
+		/// Blit buffer contents into texture region.
+		///
+		/// @remarks
+		///   The texture region gives the size of the copy. `BufferRegion::rowPitch` and
+		///   `slicePitch` describe how the texels are laid out in the buffer, and 0 reads
+		///   them tightly packed. `BufferRegion::init` fills in the layout the backend
+		///   copies fastest, and bgfx repacks internally for any other layout.
+		///
+		///   Blit is performed on GPU, and it is ordered within the view, same as texture
+		///   blit. In views, all draw commands are executed after blit and compute commands.
+		///
+		/// @attention Source buffer must be created with one of `BGFX_BUFFER_COMPUTE_*`, or
+		///   `BGFX_BUFFER_DRAW_INDIRECT` flags.
+		/// @attention Destination texture must be created with `BGFX_TEXTURE_BLIT_DST` flag.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="dst">Destination texture region.</param>
+		/// <param name="src">Source buffer region.</param>
+		///
+		public void Blit(ushort id, in TextureRegion dst, in BufferRegion src)
+			=> bgfx.Native.encoder_blit_from_buffer(encoder, id, in dst, in src);
 	}
 }

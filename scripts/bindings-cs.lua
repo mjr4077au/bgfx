@@ -1420,6 +1420,7 @@ end
 --   self      what's passed in place of the first argument, which the method is called on
 --   this_fwd  what's passed as `_this`, for a C++ member function
 --   extension a `this ref` extension method returning its receiver: { type, name }
+--   scope     the scope type the result is handed to, for a function a scope begins with
 -- `memory` copies a span for the `const Memory*` argument.
 local function yield_api(func, form, name, opts, memory)
 	local params = form_params(func, form, memory)
@@ -1433,7 +1434,7 @@ local function yield_api(func, form, name, opts, memory)
 		omit[argname] = true
 	end
 
-	local decls, call = {}, {}
+	local decls, call, names = {}, {}, {}
 	if opts.extension then
 		decls[#decls+1] = "this ref " .. opts.extension.type .. " " .. opts.extension.name
 	end
@@ -1447,6 +1448,7 @@ local function yield_api(func, form, name, opts, memory)
 			call[#call+1] = opts.self
 		else
 			decls[#decls+1] = p.decl .. (p.default and (" = " .. p.default) or "")
+			names[#names+1] = p.decl:match("[%w_@]+$")
 			-- the second half of an argument split in two is passed on with the first
 			if p.fwd ~= nil then
 				call[#call+1] = p.fwd
@@ -1464,6 +1466,10 @@ local function yield_api(func, form, name, opts, memory)
 	if convert_type(func.ret) == utf8_string then
 		ret = "string"
 		body = "=> bgfx.Utf8ToString(" .. target .. ");"
+	elseif opts.scope then
+		-- the scope begins it, given what this is given
+		ret = opts.scope
+		body = "=> new " .. opts.scope .. "(" .. table.concat(names, ", ") .. ");"
 	elseif opts.extension then
 		ret = "ref " .. opts.extension.type
 	else
@@ -1484,6 +1490,10 @@ local function yield_api(func, form, name, opts, memory)
 	end
 
 	local remarks = { optional_remarks(func, form == "primary" and "byref" or form) }
+	if opts.scope then
+		remarks[#remarks+1] = "The returned <see cref=\"" .. opts.scope .. "\"/> ends it when it's disposed,"
+			.. " on this thread and once: <c>using (var scope = bgfx." .. name .. "())</c>."
+	end
 	if memory and func.comments ~= nil then
 		for _, p in ipairs(params) do
 			if is_memory(p.arg) then
@@ -1517,6 +1527,46 @@ end
 -- Whether there's a C function to call.
 local function is_exported(func)
 	return not func.cpponly and not (func.cppinline and not func.conly)
+end
+
+-- An opaque struct one function hands out and another takes back on its own, Encoder from
+-- bgfx_encoder_begin and bgfx_encoder_end, has a scope that ends it: a ref struct, so it can't
+-- outlive the method that began it, be captured, or cross an await, and ends where it began.
+-- Keyed by the beginning function and by the type.
+local scope_pairs
+
+local function scopes()
+	if scope_pairs == nil then
+		scope_pairs = {}
+		local pairs_by_type = {}
+		for _, func in ipairs(idl.funcs) do
+			if is_exported(func) and func.this == nil then
+				local begins = func.ret.fulltype == func.ret.type .. "*" and is_opaque(func.ret.type)
+				local arg = func.args[1]
+				local ends = #func.args == 1 and arg.fulltype == arg.type .. "*" and is_opaque(arg.type)
+					and func.ret.fulltype == "void"
+				local typename = begins and func.ret.type or ends and arg.type
+				if typename then
+					pairs_by_type[typename] = pairs_by_type[typename] or { type = typename, name = typename .. "Scope" }
+					local pair = pairs_by_type[typename]
+					local role = begins and "begin" or "finish"
+					if pair[role] ~= nil then
+						warn(typename .. " has more than one " .. (begins and "beginning" or "end") .. ", so no " .. pair.name)
+						pair.ambiguous = true
+					end
+					pair[role] = func
+				end
+			end
+		end
+		for typename, pair in pairs(pairs_by_type) do
+			if pair.begin and pair.finish and not pair.ambiguous then
+				scope_pairs[typename] = pair
+				scope_pairs[pair.begin] = pair
+			end
+		end
+	end
+
+	return scope_pairs
 end
 
 -- Copy is CopyOf, bgfx_copy being what CopyOf calls, so an empty span throws rather than
@@ -1564,6 +1614,13 @@ function converter.api(func)
 			yield("")
 		end
 		yield_api(func, variant.form, pascal(func.name), { static = true }, variant.memory)
+	end
+
+	-- and what it begins, scoped
+	local pair = scopes()[func]
+	if pair then
+		yield("")
+		yield_api(func, "primary", pascal(func.name) .. "Scope", { static = true, scope = pair.name })
 	end
 end
 
@@ -1693,6 +1750,89 @@ public readonly partial struct View
 	public override string ToString() => Id.ToString();
 }]]
 
+-- The scope a scoped opaque struct has: it holds what the beginning function handed out, has
+-- the struct's methods but the ending one, and its Dispose is the ending function. Dispose is
+-- the only way to end it: `using` calls it once, and a using variable is read-only, so a scope
+-- couldn't remember being ended by anything else, and bgfx's encoder bookkeeping doesn't
+-- survive ending one twice. What it holds is private, so nothing ends that either, and the
+-- scope begins it itself rather than being handed one: these bindings are compiled into the
+-- assembly that uses them, where an internal constructor taking one would let that code
+-- scope an encoder from bgfx.Begin and end it with Encoder.End as well. It's a readonly
+-- struct, since what it holds never changes: calling a method on a read-only variable of a
+-- struct that isn't copies the struct first, and a using variable is read-only.
+local function yield_scope(pair, methods)
+	local name, typename, finish = pair.name, pair.type, pair.finish
+	local begin = pascal(pair.begin.name) .. "Scope"
+	local field = typename:sub(1, 1):lower() .. typename:sub(2)
+	-- written here, not IDL prose, so not escaped
+	yield("/// <summary>")
+	yield("/// A <see cref=\"" .. typename .. "\"/> for the length of a scope, ended when the scope is")
+	yield("/// disposed: once, and on the thread that began it. A ref struct, so it can't be kept in a")
+	yield("/// field, captured by a lambda, or carried across an await. It has the methods of what it")
+	yield("/// holds, but not the one that ends it, which is <see cref=\"Dispose\"/>.")
+	yield("/// </summary>")
+	yield("/// <remarks>")
+	yield("/// <c>using (var scope = bgfx." .. begin .. "())</c> needs C# 8 or later. With C# 7.3,")
+	yield("/// call <see cref=\"Dispose\"/> in a <c>finally</c>.")
+	yield("/// </remarks>")
+	yield("public readonly ref struct " .. name)
+	yield("{")
+	yield("\tprivate readonly " .. typename .. " " .. field .. ";")
+	yield("")
+	-- the beginning function's primary form, without its defaults, which Begin<Type>Scope has
+	local decls, call = {}, {}
+	for _, p in ipairs(form_params(pair.begin, "primary")) do
+		decls[#decls+1] = p.decl
+		if p.fwd ~= nil then
+			call[#call+1] = p.fwd
+		end
+	end
+	local signature = name .. "(" .. table.concat(decls, ", ") .. ")"
+	yield("\t// Begins what it holds, so it never holds one that something else can end.")
+	yield("\tinternal " .. (signature:find("%*") and "unsafe " or "") .. signature)
+	yield("\t{")
+	yield("\t\t" .. field .. " = " .. native .. pair.begin.cname .. "(" .. table.concat(call, ", ") .. ");")
+	yield("\t}")
+	yield("")
+	yield("\t/// <summary>")
+	yield("\t/// Whether bgfx handed one out. Not when its pool is spent, and then the scope's methods")
+	yield("\t/// mustn't be called, and disposing it ends nothing.")
+	yield("\t/// </summary>")
+	yield("\tpublic bool IsValid => " .. field .. ".IsValid;")
+	yield("")
+	if finish.comments ~= nil then
+		local lines = {}
+		for _, line in ipairs(finish.comments) do
+			lines[#lines+1] = rename_args(finish, line)
+		end
+		yield_summary(lines, "\t")
+	end
+	yield("\t/// <remarks>")
+	yield("\t/// Ends nothing when bgfx handed out nothing. Call it once, which <c>using</c> does.")
+	yield("\t/// </remarks>")
+	yield("\tpublic void Dispose()")
+	yield("\t{")
+	yield("\t\tif (" .. field .. ".IsValid)")
+	yield("\t\t{")
+	yield("\t\t\t" .. native .. finish.cname .. "(" .. field .. ");")
+	yield("\t\t}")
+	yield("\t}")
+	for _, method in ipairs(methods) do
+		if method.func ~= finish then
+			-- called on what the scope holds
+			local opts = {}
+			for k, v in pairs(method.opts) do
+				opts[k] = v == "this" and field or v
+			end
+			for _, variant in ipairs(api_forms(method.func)) do
+				yield("")
+				yield_indented(yield_api, method.func, variant.form, method.name, opts, variant.memory)
+			end
+		end
+	end
+	yield("}")
+end
+
 -- The methods the IDL's functions make on the types they belong to: an opaque struct's member
 -- functions, and the functions outside any type that do something to a handle, view or opaque
 -- struct.
@@ -1812,6 +1952,13 @@ sections.methods = function()
 			yield_methods(extensions[typename])
 			yield("}")
 			yield("")
+		end
+		for _, typ in ipairs(idl.types) do
+			local pair = scopes()[typ.name]
+			if pair then
+				yield_scope(pair, methods[typ.name] or {})
+				yield("")
+			end
 		end
 	end)
 	for line in co do
