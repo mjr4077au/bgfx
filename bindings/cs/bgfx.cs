@@ -3590,7 +3590,7 @@ namespace Bgfx
 		/// <summary>
 		/// Enumerated GPUs.
 		/// </summary>
-		public fixed uint Gpu[4];
+		private fixed uint Gpu[4];
 
 		/// <summary>
 		/// Renderer runtime limits.
@@ -3649,6 +3649,26 @@ namespace Bgfx
 		///   - `BGFX_CAPS_VIDEO_CODEC_CHROMA_444` - 4:4:4 chroma subsampling is supported.
 		/// </summary>
 		public fixed uint Codecs[3];
+
+		/// <summary>
+		/// Enumerated GPUs.
+		/// The one at <paramref name="index"/>. There's room for 4, and <see cref="NumGPUs"/> are filled in.
+		/// </summary>
+		/// <param name="index">Which one, from 0.</param>
+		/// <returns>A copy of it.</returns>
+		/// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> isn't less than 4.</exception>
+		public GpuCaps GetGpu(int index)
+		{
+			if ((uint)index >= 4)
+			{
+				throw new ArgumentOutOfRangeException(nameof(index));
+			}
+
+			fixed (uint* items = Gpu)
+			{
+				return ((GpuCaps*)items)[index];
+			}
+		}
 	}
 
 	/// <summary>

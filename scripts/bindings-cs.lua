@@ -909,6 +909,66 @@ local function field_name(name)
 	return name:sub(1, 1):upper() .. name:sub(2)
 end
 
+-- The struct an array member is of, when it's of one. C# fixed buffers only hold primitive
+-- types, so the member is stored as a private fixed buffer of a primitive as wide as the
+-- struct, which convert_type_0 knows, `uint` for Caps' gpu, and read as the struct through a
+-- method.
+local function struct_element(member)
+	if member.array == nil then
+		return nil
+	end
+	for _, typ in ipairs(idl.types) do
+		if typ.struct ~= nil and typ.cname == member.ctype then
+			return struct_name(typ)
+		end
+	end
+	return nil
+end
+
+-- Get<Member>(index), reading an element of an array of structs: caps->GetGpu(0). It returns
+-- a copy, so nothing points into the struct, which may be one on the managed heap.
+local function yield_element_getter(typ, member)
+	local element = struct_element(member)
+	local field = field_name(member.name)
+	local storage = convert_struct_type(member)
+	local length = tonumber(member.array:match "^%[(%d+)%]$")
+	if length == nil then
+		warn(member.name .. " has no length C# can read, so it has no getter")
+		return
+	end
+
+	-- the member counting how many are filled in, numGPUs for gpu, if there is one
+	local count
+	for _, other in ipairs(typ.struct) do
+		if other.name:lower() == "num" .. member.name:lower() .. "s" then
+			count = field_name(other.name)
+		end
+	end
+
+	yield("\t/// <summary>")
+	for _, line in ipairs(member.comment or {}) do
+		yield("\t/// " .. xml_escape(line))
+	end
+	yield("\t/// The one at <paramref name=\"index\"/>. There's room for " .. length .. (count and
+		(", and <see cref=\"" .. count .. "\"/> are filled in.") or "."))
+	yield("\t/// </summary>")
+	yield("\t/// <param name=\"index\">Which one, from 0.</param>")
+	yield("\t/// <returns>A copy of it.</returns>")
+	yield("\t/// <exception cref=\"ArgumentOutOfRangeException\"><paramref name=\"index\"/> isn't less than " .. length .. ".</exception>")
+	yield("\tpublic " .. element .. " Get" .. field .. "(int index)")
+	yield("\t{")
+	yield("\t\tif ((uint)index >= " .. length .. ")")
+	yield("\t\t{")
+	yield("\t\t\tthrow new ArgumentOutOfRangeException(nameof(index));")
+	yield("\t\t}")
+	yield("")
+	yield("\t\tfixed (" .. storage .. "* items = " .. field .. ")")
+	yield("\t\t{")
+	yield("\t\t\treturn ((" .. element .. "*)items)[index];")
+	yield("\t\t}")
+	yield("\t}")
+end
+
 local function convert_struct_member(member)
 	if member.array then
 		return "fixed " .. convert_struct_type(member) .. " " .. field_name(member.name) .. convert_array(member)
@@ -1057,7 +1117,16 @@ function converter.types(typ)
 				yield("")
 			end
 			yield_summary(member.comment, "\t")
-			yield("\tpublic " .. convert_struct_member(member) .. ";")
+			-- an array of structs is stored as primitives, and read as structs through a method
+			-- that checks the index. Private rather than internal: these bindings are compiled
+			-- into the assembly that uses them, so internal would let its code past the check.
+			yield("\t" .. (struct_element(member) and "private " or "public ") .. convert_struct_member(member) .. ";")
+		end
+		for _, member in ipairs(typ.struct) do
+			if struct_element(member) then
+				yield("")
+				yield_element_getter(typ, member)
+			end
 		end
 		yield("}")
 	end
