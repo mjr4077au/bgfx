@@ -2788,48 +2788,48 @@ namespace Bgfx
 		Count
 	}
 
+	public unsafe partial struct GpuCaps
+	{
+		public PciId vendorId;
+		public ushort deviceId;
+	}
+
+	public unsafe partial struct LimitsCaps
+	{
+		public uint maxDrawCalls;
+		public uint maxBlits;
+		public uint maxTextureSize;
+		public uint maxTextureLayers;
+		public uint maxViews;
+		public uint maxFrameBuffers;
+		public uint maxFBAttachments;
+		public uint maxPrograms;
+		public uint maxShaders;
+		public uint maxTextures;
+		public uint maxTextureSamplers;
+		public uint maxComputeBindings;
+		public uint maxVertexLayouts;
+		public uint maxVertexStreams;
+		public uint maxVertexAttributes;
+		public uint maxInstanceData;
+		public uint maxIndexBuffers;
+		public uint maxVertexBuffers;
+		public uint maxDynamicIndexBuffers;
+		public uint maxDynamicVertexBuffers;
+		public uint maxUniforms;
+		public uint maxOcclusionQueries;
+		public uint maxEncoders;
+		public uint minResourceCbSize;
+		public uint minTransientVbSize;
+		public uint minTransientIbSize;
+		public uint minUniformBufferSize;
+		public uint minUniformCacheSize;
+		public uint blitRowPitchAlign;
+		public uint blitOffsetAlign;
+	}
+
 	public unsafe partial struct Caps
 	{
-		public unsafe partial struct GPU
-		{
-			public PciId vendorId;
-			public ushort deviceId;
-		}
-
-		public unsafe partial struct Limits
-		{
-			public uint maxDrawCalls;
-			public uint maxBlits;
-			public uint maxTextureSize;
-			public uint maxTextureLayers;
-			public uint maxViews;
-			public uint maxFrameBuffers;
-			public uint maxFBAttachments;
-			public uint maxPrograms;
-			public uint maxShaders;
-			public uint maxTextures;
-			public uint maxTextureSamplers;
-			public uint maxComputeBindings;
-			public uint maxVertexLayouts;
-			public uint maxVertexStreams;
-			public uint maxVertexAttributes;
-			public uint maxInstanceData;
-			public uint maxIndexBuffers;
-			public uint maxVertexBuffers;
-			public uint maxDynamicIndexBuffers;
-			public uint maxDynamicVertexBuffers;
-			public uint maxUniforms;
-			public uint maxOcclusionQueries;
-			public uint maxEncoders;
-			public uint minResourceCbSize;
-			public uint minTransientVbSize;
-			public uint minTransientIbSize;
-			public uint minUniformBufferSize;
-			public uint minUniformCacheSize;
-			public uint blitRowPitchAlign;
-			public uint blitOffsetAlign;
-		}
-
 		public RendererType rendererType;
 		public CapsFlags supported;
 		public PciId vendorId;
@@ -2838,7 +2838,7 @@ namespace Bgfx
 		public byte originBottomLeft;
 		public byte numGPUs;
 		public fixed uint gpu[4];
-		public Limits limits;
+		public LimitsCaps limits;
 		public fixed byte colorSpace[5];
 		public fixed uint formats[105];
 		public fixed uint codecs[3];
@@ -2873,22 +2873,22 @@ namespace Bgfx
 		public byte maxFrameLatency;
 	}
 
+	public unsafe partial struct LimitsInit
+	{
+		public ushort maxEncoders;
+		public uint numDrawCalls;
+		public uint numDrawCallPeakFrames;
+		public uint minViews;
+		public uint minResourceCbSize;
+		public uint minTransientVbSize;
+		public uint minTransientIbSize;
+		public uint minUniformBufferSize;
+		public uint minUniformCacheSize;
+		public uint numTransientKeepFrames;
+	}
+
 	public unsafe partial struct Init
 	{
-		public unsafe partial struct Limits
-		{
-			public ushort maxEncoders;
-			public uint numDrawCalls;
-			public uint numDrawCallPeakFrames;
-			public uint minViews;
-			public uint minResourceCbSize;
-			public uint minTransientVbSize;
-			public uint minTransientIbSize;
-			public uint minUniformBufferSize;
-			public uint minUniformCacheSize;
-			public uint numTransientKeepFrames;
-		}
-
 		public RendererType type;
 		public RendererType backendType;
 		public PciId vendorId;
@@ -2902,7 +2902,7 @@ namespace Bgfx
 		public PlatformData platformData;
 		public SwapChain swapChain;
 		public ResetFlags reset;
-		public Limits limits;
+		public LimitsInit limits;
 		public IntPtr callback;
 		public IntPtr allocator;
 	}

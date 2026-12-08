@@ -444,7 +444,6 @@ end
 
 local converter = {}
 local yield = coroutine.yield
-local indent = ""
 
 -- IDL prose names arguments the way the C++ header does, `_name`. Spell the function's own
 -- arguments the way its parameters are spelled, and leave every other word alone.
@@ -819,6 +818,39 @@ local function flag_family(name)
 	return assert(flag_families[name], "No flag family " .. tostring(name))
 end
 
+-- A struct the IDL declares inside another, `struct.Limits { namespace = "Init" }`, is declared
+-- in the namespace under its own name followed by its parent's: LimitsInit, and GpuCaps for
+-- Caps' GPU, an acronym cased as .NET cases one. Publicly nested types aren't idiomatic .NET
+-- (CA1034), and Init and Caps each have both a Limits type and a `limits` member.
+local function struct_name(typ)
+	if typ.namespace == nil then
+		return typ.name
+	end
+
+	local name = typ.name
+	if #name > 2 and name == name:upper() then
+		name = name:sub(1, 1) .. name:sub(2):lower()
+	end
+	return name .. typ.namespace
+end
+
+-- The un-nested name of a struct a member is of, keyed by its C name, which unlike the IDL
+-- name doesn't depend on where it's declared: Init's and Caps' Limits are both "Limits".
+local nested_struct_names
+
+local function nested_struct_name(ctype)
+	if nested_struct_names == nil then
+		nested_struct_names = {}
+		for _, typ in ipairs(idl.types) do
+			if typ.struct ~= nil and typ.namespace ~= nil then
+				nested_struct_names[typ.cname] = struct_name(typ)
+			end
+		end
+	end
+
+	return nested_struct_names[ctype]
+end
+
 local function convert_struct_member(member)
 	if member.array then
 		return "fixed " .. convert_struct_type(member) .. " " .. member.name .. convert_array(member)
@@ -828,11 +860,10 @@ local function convert_struct_member(member)
 		assert(family.ctype == convert_struct_type(member), member.name .. " isn't as wide as " .. family.enum)
 		return family.enum .. " " .. member.name
 	else
-		return convert_struct_type(member) .. " " .. member.name
+		return (nested_struct_name(member.ctype) or convert_struct_type(member)) .. " " .. member.name
 	end
 end
 
-local namespace = ""
 
 function converter.types(typ)
 	if typ.handle then
@@ -951,34 +982,12 @@ function converter.types(typ)
 		yield("\tpublic bool IsValid => ptr != IntPtr.Zero;")
 		yield("}")
 	elseif typ.struct ~= nil then
-
-		local skip = false
-
-		if typ.namespace ~= nil then
-			if namespace ~= typ.namespace then
-				yield("public unsafe partial struct " .. typ.namespace)
-				yield("{")
-				namespace = typ.namespace
-				indent = "\t"
-			end
-		elseif namespace ~= "" then
-			indent = ""
-			namespace = ""
-			skip = true
-		end
-
-		if not skip then
-			yield(indent .. "public unsafe partial struct " .. typ.name)
-			yield(indent .. "{")
-		end
-
+		yield("public unsafe partial struct " .. struct_name(typ))
+		yield("{")
 		for _, member in ipairs(typ.struct) do
-			yield(
-				indent .. "\tpublic " .. convert_struct_member(member) .. ";"
-				)
+			yield("\tpublic " .. convert_struct_member(member) .. ";")
 		end
-
-		yield(indent .. "}")
+		yield("}")
 	end
 end
 
