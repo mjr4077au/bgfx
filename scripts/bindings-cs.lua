@@ -851,16 +851,23 @@ local function nested_struct_name(ctype)
 	return nested_struct_names[ctype]
 end
 
+-- C# fields are PascalCase: numLayers is NumLayers. A field can share a name with its type,
+-- `SwapChain SwapChain`, but not with a type declared in its struct, which is why the IDL's
+-- nested structs are declared in the namespace.
+local function field_name(name)
+	return name:sub(1, 1):upper() .. name:sub(2)
+end
+
 local function convert_struct_member(member)
 	if member.array then
-		return "fixed " .. convert_struct_type(member) .. " " .. member.name .. convert_array(member)
+		return "fixed " .. convert_struct_type(member) .. " " .. field_name(member.name) .. convert_array(member)
 	elseif member.flags then
 		-- an enum of the same width, so the layout doesn't change
 		local family = flag_family(member.flags)
 		assert(family.ctype == convert_struct_type(member), member.name .. " isn't as wide as " .. family.enum)
-		return family.enum .. " " .. member.name
+		return family.enum .. " " .. field_name(member.name)
 	else
-		return (nested_struct_name(member.ctype) or convert_struct_type(member)) .. " " .. member.name
+		return (nested_struct_name(member.ctype) or convert_struct_type(member)) .. " " .. field_name(member.name)
 	end
 end
 
@@ -871,20 +878,20 @@ function converter.types(typ)
 
 		yield("public partial struct " .. typ.name)
 		yield("{")
-		yield("\tpublic ushort idx;")
+		yield("\tpublic ushort Idx;")
 		if typ.tagged then
-			yield("\tpublic ushort type;")
+			yield("\tpublic ushort Type;")
 		end
 		yield("")
 		yield("\t/// <summary>")
 		yield("\t/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.")
 		yield("\t/// </summary>")
-		yield("\tpublic static " .. typ.name .. " Invalid => new " .. typ.name .. " { idx = UInt16.MaxValue };")
+		yield("\tpublic static " .. typ.name .. " Invalid => new " .. typ.name .. " { Idx = UInt16.MaxValue };")
 		yield("")
 		yield("\t/// <summary>")
 		yield("\t/// Whether the handle refers to something, that is, isn't <see cref=\"Invalid\"/>.")
 		yield("\t/// </summary>")
-		yield("\tpublic bool IsValid => idx != UInt16.MaxValue;")
+		yield("\tpublic bool IsValid => Idx != UInt16.MaxValue;")
 		yield("}")
 	elseif hasSuffix(typ.name, "::Enum") then
 		lastCombinedFlagBlock()
@@ -974,12 +981,12 @@ function converter.types(typ)
 
 		yield("public partial struct " .. typ.name)
 		yield("{")
-		yield("\tpublic IntPtr ptr;")
+		yield("\tpublic IntPtr Ptr;")
 		yield("")
 		yield("\t/// <summary>")
 		yield("\t/// Whether bgfx handed one out. Not when its pool is spent.")
 		yield("\t/// </summary>")
-		yield("\tpublic bool IsValid => ptr != IntPtr.Zero;")
+		yield("\tpublic bool IsValid => Ptr != IntPtr.Zero;")
 		yield("}")
 	elseif typ.struct ~= nil then
 		yield("public unsafe partial struct " .. struct_name(typ))

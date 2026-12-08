@@ -2790,527 +2790,527 @@ namespace Bgfx
 
 	public unsafe partial struct GpuCaps
 	{
-		public PciId vendorId;
-		public ushort deviceId;
+		public PciId VendorId;
+		public ushort DeviceId;
 	}
 
 	public unsafe partial struct LimitsCaps
 	{
-		public uint maxDrawCalls;
-		public uint maxBlits;
-		public uint maxTextureSize;
-		public uint maxTextureLayers;
-		public uint maxViews;
-		public uint maxFrameBuffers;
-		public uint maxFBAttachments;
-		public uint maxPrograms;
-		public uint maxShaders;
-		public uint maxTextures;
-		public uint maxTextureSamplers;
-		public uint maxComputeBindings;
-		public uint maxVertexLayouts;
-		public uint maxVertexStreams;
-		public uint maxVertexAttributes;
-		public uint maxInstanceData;
-		public uint maxIndexBuffers;
-		public uint maxVertexBuffers;
-		public uint maxDynamicIndexBuffers;
-		public uint maxDynamicVertexBuffers;
-		public uint maxUniforms;
-		public uint maxOcclusionQueries;
-		public uint maxEncoders;
-		public uint minResourceCbSize;
-		public uint minTransientVbSize;
-		public uint minTransientIbSize;
-		public uint minUniformBufferSize;
-		public uint minUniformCacheSize;
-		public uint blitRowPitchAlign;
-		public uint blitOffsetAlign;
+		public uint MaxDrawCalls;
+		public uint MaxBlits;
+		public uint MaxTextureSize;
+		public uint MaxTextureLayers;
+		public uint MaxViews;
+		public uint MaxFrameBuffers;
+		public uint MaxFBAttachments;
+		public uint MaxPrograms;
+		public uint MaxShaders;
+		public uint MaxTextures;
+		public uint MaxTextureSamplers;
+		public uint MaxComputeBindings;
+		public uint MaxVertexLayouts;
+		public uint MaxVertexStreams;
+		public uint MaxVertexAttributes;
+		public uint MaxInstanceData;
+		public uint MaxIndexBuffers;
+		public uint MaxVertexBuffers;
+		public uint MaxDynamicIndexBuffers;
+		public uint MaxDynamicVertexBuffers;
+		public uint MaxUniforms;
+		public uint MaxOcclusionQueries;
+		public uint MaxEncoders;
+		public uint MinResourceCbSize;
+		public uint MinTransientVbSize;
+		public uint MinTransientIbSize;
+		public uint MinUniformBufferSize;
+		public uint MinUniformCacheSize;
+		public uint BlitRowPitchAlign;
+		public uint BlitOffsetAlign;
 	}
 
 	public unsafe partial struct Caps
 	{
-		public RendererType rendererType;
-		public CapsFlags supported;
-		public PciId vendorId;
-		public ushort deviceId;
-		public byte homogeneousDepth;
-		public byte originBottomLeft;
-		public byte numGPUs;
-		public fixed uint gpu[4];
-		public LimitsCaps limits;
-		public fixed byte colorSpace[5];
-		public fixed uint formats[105];
-		public fixed uint codecs[3];
+		public RendererType RendererType;
+		public CapsFlags Supported;
+		public PciId VendorId;
+		public ushort DeviceId;
+		public byte HomogeneousDepth;
+		public byte OriginBottomLeft;
+		public byte NumGPUs;
+		public fixed uint Gpu[4];
+		public LimitsCaps Limits;
+		public fixed byte ColorSpace[5];
+		public fixed uint Formats[105];
+		public fixed uint Codecs[3];
 	}
 
 	public unsafe partial struct InternalData
 	{
-		public Caps* caps;
-		public void* context;
-		public void* queue;
+		public Caps* Caps;
+		public void* Context;
+		public void* Queue;
 	}
 
 	public unsafe partial struct PlatformData
 	{
-		public void* context;
-		public void* queue;
-		public NativeWindowHandleType type;
+		public void* Context;
+		public void* Queue;
+		public NativeWindowHandleType Type;
 	}
 
 	public unsafe partial struct SwapChain
 	{
-		public void* nwh;
-		public void* ndt;
-		public uint width;
-		public uint height;
-		public SwapChainFlags flags;
-		public TextureFormat formatColor;
-		public ColorSpace colorSpace;
-		public TextureFormat formatDepthStencil;
-		public TextureHandle depth;
-		public byte numBackBuffers;
-		public byte maxFrameLatency;
+		public void* Nwh;
+		public void* Ndt;
+		public uint Width;
+		public uint Height;
+		public SwapChainFlags Flags;
+		public TextureFormat FormatColor;
+		public ColorSpace ColorSpace;
+		public TextureFormat FormatDepthStencil;
+		public TextureHandle Depth;
+		public byte NumBackBuffers;
+		public byte MaxFrameLatency;
 	}
 
 	public unsafe partial struct LimitsInit
 	{
-		public ushort maxEncoders;
-		public uint numDrawCalls;
-		public uint numDrawCallPeakFrames;
-		public uint minViews;
-		public uint minResourceCbSize;
-		public uint minTransientVbSize;
-		public uint minTransientIbSize;
-		public uint minUniformBufferSize;
-		public uint minUniformCacheSize;
-		public uint numTransientKeepFrames;
+		public ushort MaxEncoders;
+		public uint NumDrawCalls;
+		public uint NumDrawCallPeakFrames;
+		public uint MinViews;
+		public uint MinResourceCbSize;
+		public uint MinTransientVbSize;
+		public uint MinTransientIbSize;
+		public uint MinUniformBufferSize;
+		public uint MinUniformCacheSize;
+		public uint NumTransientKeepFrames;
 	}
 
 	public unsafe partial struct Init
 	{
-		public RendererType type;
-		public RendererType backendType;
-		public PciId vendorId;
-		public ushort deviceId;
-		public CapsFlags capabilities;
-		public byte debug;
-		public DiagnosticFlags diagnostics;
-		public byte profile;
-		public byte fallback;
-		public byte videoDecode;
-		public PlatformData platformData;
-		public SwapChain swapChain;
-		public ResetFlags reset;
-		public LimitsInit limits;
-		public IntPtr callback;
-		public IntPtr allocator;
+		public RendererType Type;
+		public RendererType BackendType;
+		public PciId VendorId;
+		public ushort DeviceId;
+		public CapsFlags Capabilities;
+		public byte Debug;
+		public DiagnosticFlags Diagnostics;
+		public byte Profile;
+		public byte Fallback;
+		public byte VideoDecode;
+		public PlatformData PlatformData;
+		public SwapChain SwapChain;
+		public ResetFlags Reset;
+		public LimitsInit Limits;
+		public IntPtr Callback;
+		public IntPtr Allocator;
 	}
 
 	public unsafe partial struct Memory
 	{
-		public byte* data;
-		public uint size;
+		public byte* Data;
+		public uint Size;
 	}
 
 	public unsafe partial struct TransientIndexBuffer
 	{
-		public byte* data;
-		public uint size;
-		public uint startIndex;
-		public IndexBufferHandle handle;
-		public byte isIndex16;
+		public byte* Data;
+		public uint Size;
+		public uint StartIndex;
+		public IndexBufferHandle Handle;
+		public byte IsIndex16;
 	}
 
 	public unsafe partial struct TransientVertexBuffer
 	{
-		public byte* data;
-		public uint size;
-		public uint startVertex;
-		public ushort stride;
-		public VertexBufferHandle handle;
-		public VertexLayoutHandle layoutHandle;
+		public byte* Data;
+		public uint Size;
+		public uint StartVertex;
+		public ushort Stride;
+		public VertexBufferHandle Handle;
+		public VertexLayoutHandle LayoutHandle;
 	}
 
 	public unsafe partial struct InstanceDataBuffer
 	{
-		public byte* data;
-		public uint size;
-		public uint offset;
-		public uint num;
-		public ushort stride;
-		public VertexBufferHandle handle;
+		public byte* Data;
+		public uint Size;
+		public uint Offset;
+		public uint Num;
+		public ushort Stride;
+		public VertexBufferHandle Handle;
 	}
 
 	public unsafe partial struct TextureRegion
 	{
-		public TextureHandle handle;
-		public byte mip;
-		public ushort x;
-		public ushort y;
-		public ushort z;
-		public ushort width;
-		public ushort height;
-		public ushort depth;
+		public TextureHandle Handle;
+		public byte Mip;
+		public ushort X;
+		public ushort Y;
+		public ushort Z;
+		public ushort Width;
+		public ushort Height;
+		public ushort Depth;
 	}
 
 	public unsafe partial struct BufferRegion
 	{
-		public BufferHandle handle;
-		public uint offset;
-		public uint size;
-		public uint rowPitch;
-		public uint slicePitch;
+		public BufferHandle Handle;
+		public uint Offset;
+		public uint Size;
+		public uint RowPitch;
+		public uint SlicePitch;
 	}
 
 	public unsafe partial struct TextureInfo
 	{
-		public TextureFormat format;
-		public uint storageSize;
-		public ushort width;
-		public ushort height;
-		public ushort depth;
-		public ushort numLayers;
-		public byte numMips;
-		public byte bitsPerPixel;
-		public byte cubeMap;
+		public TextureFormat Format;
+		public uint StorageSize;
+		public ushort Width;
+		public ushort Height;
+		public ushort Depth;
+		public ushort NumLayers;
+		public byte NumMips;
+		public byte BitsPerPixel;
+		public byte CubeMap;
 	}
 
 	public unsafe partial struct VideoDecoderInit
 	{
-		public uint magic;
-		public VideoCodec codec;
-		public byte* parameterSets;
-		public uint parameterSetsSize;
-		public uint cachedAuBytes;
-		public VideoDecoderInitFlags flags;
+		public uint Magic;
+		public VideoCodec Codec;
+		public byte* ParameterSets;
+		public uint ParameterSetsSize;
+		public uint CachedAuBytes;
+		public VideoDecoderInitFlags Flags;
 	}
 
 	public unsafe partial struct VideoDecoderAu
 	{
-		public uint size;
-		public long ptsUs;
+		public uint Size;
+		public long PtsUs;
 	}
 
 	public unsafe partial struct VideoDecoderFrame
 	{
-		public uint magic;
-		public byte* bitstream;
-		public VideoDecoderAu* aus;
-		public uint numAus;
-		public long presentationTimeUs;
-		public VideoDecodeFrameFlags flags;
+		public uint Magic;
+		public byte* Bitstream;
+		public VideoDecoderAu* Aus;
+		public uint NumAus;
+		public long PresentationTimeUs;
+		public VideoDecodeFrameFlags Flags;
 	}
 
 	public unsafe partial struct UniformInfo
 	{
-		public fixed byte name[256];
-		public UniformType type;
-		public ushort num;
+		public fixed byte Name[256];
+		public UniformType Type;
+		public ushort Num;
 	}
 
 	public unsafe partial struct Attachment
 	{
-		public Access access;
-		public TextureHandle handle;
-		public ushort mip;
-		public ushort layer;
-		public ushort numLayers;
-		public AttachmentFlags flags;
+		public Access Access;
+		public TextureHandle Handle;
+		public ushort Mip;
+		public ushort Layer;
+		public ushort NumLayers;
+		public AttachmentFlags Flags;
 	}
 
 	public unsafe partial struct Transform
 	{
-		public float* data;
-		public ushort num;
+		public float* Data;
+		public ushort Num;
 	}
 
 	public unsafe partial struct ViewStats
 	{
-		public fixed byte name[256];
-		public ushort view;
-		public ViewStatsType type;
-		public long cpuTimeBegin;
-		public long cpuTimeEnd;
-		public long gpuTimeBegin;
-		public long gpuTimeEnd;
-		public uint gpuFrameNum;
+		public fixed byte Name[256];
+		public ushort View;
+		public ViewStatsType Type;
+		public long CpuTimeBegin;
+		public long CpuTimeEnd;
+		public long GpuTimeBegin;
+		public long GpuTimeEnd;
+		public uint GpuFrameNum;
 	}
 
 	public unsafe partial struct EncoderStats
 	{
-		public long cpuTimeBegin;
-		public long cpuTimeEnd;
+		public long CpuTimeBegin;
+		public long CpuTimeEnd;
 	}
 
 	public unsafe partial struct Stats
 	{
-		public long cpuTimeFrame;
-		public long cpuTimeBegin;
-		public long cpuTimeEnd;
-		public long cpuTimerFreq;
-		public long gpuTimeBegin;
-		public long gpuTimeEnd;
-		public long gpuTimerFreq;
-		public long waitRender;
-		public long waitSubmit;
-		public long latencySleep;
-		public long latencyTotal;
-		public long latencySimulation;
-		public long latencyRenderSubmit;
-		public long latencyPresent;
-		public long latencyQueue;
-		public long latencyGpu;
-		public uint numDraw;
-		public uint numCompute;
-		public uint numBlit;
-		public uint numBlitRepack;
-		public uint numDrawCallsPeak;
-		public uint maxGpuLatency;
-		public uint gpuFrameNum;
-		public ushort numDynamicIndexBuffers;
-		public ushort numDynamicVertexBuffers;
-		public ushort numFrameBuffers;
-		public ushort numIndexBuffers;
-		public ushort numOcclusionQueries;
-		public ushort numPrograms;
-		public ushort numShaders;
-		public ushort numTextures;
-		public ushort numUniforms;
-		public ushort numVertexBuffers;
-		public ushort numVertexLayouts;
-		public long textureMemoryUsed;
-		public long rtMemoryUsed;
-		public int transientVbUsed;
-		public int transientIbUsed;
-		public fixed uint numPrims[5];
-		public long gpuMemoryMax;
-		public long gpuMemoryUsed;
-		public ushort width;
-		public ushort height;
-		public ushort textWidth;
-		public ushort textHeight;
-		public ushort numViewStats;
-		public ViewStats* viewStats;
-		public byte numEncoders;
-		public EncoderStats* encoderStats;
-		public long transientTextureMemoryUsed;
-		public long transientTextureMemoryAliased;
-		public fixed long memoryUsed[7];
+		public long CpuTimeFrame;
+		public long CpuTimeBegin;
+		public long CpuTimeEnd;
+		public long CpuTimerFreq;
+		public long GpuTimeBegin;
+		public long GpuTimeEnd;
+		public long GpuTimerFreq;
+		public long WaitRender;
+		public long WaitSubmit;
+		public long LatencySleep;
+		public long LatencyTotal;
+		public long LatencySimulation;
+		public long LatencyRenderSubmit;
+		public long LatencyPresent;
+		public long LatencyQueue;
+		public long LatencyGpu;
+		public uint NumDraw;
+		public uint NumCompute;
+		public uint NumBlit;
+		public uint NumBlitRepack;
+		public uint NumDrawCallsPeak;
+		public uint MaxGpuLatency;
+		public uint GpuFrameNum;
+		public ushort NumDynamicIndexBuffers;
+		public ushort NumDynamicVertexBuffers;
+		public ushort NumFrameBuffers;
+		public ushort NumIndexBuffers;
+		public ushort NumOcclusionQueries;
+		public ushort NumPrograms;
+		public ushort NumShaders;
+		public ushort NumTextures;
+		public ushort NumUniforms;
+		public ushort NumVertexBuffers;
+		public ushort NumVertexLayouts;
+		public long TextureMemoryUsed;
+		public long RtMemoryUsed;
+		public int TransientVbUsed;
+		public int TransientIbUsed;
+		public fixed uint NumPrims[5];
+		public long GpuMemoryMax;
+		public long GpuMemoryUsed;
+		public ushort Width;
+		public ushort Height;
+		public ushort TextWidth;
+		public ushort TextHeight;
+		public ushort NumViewStats;
+		public ViewStats* ViewStats;
+		public byte NumEncoders;
+		public EncoderStats* EncoderStats;
+		public long TransientTextureMemoryUsed;
+		public long TransientTextureMemoryAliased;
+		public fixed long MemoryUsed[7];
 	}
 
 	public unsafe partial struct VertexLayout
 	{
-		public uint hash;
-		public ushort stride;
-		public fixed ushort offset[26];
-		public fixed ushort attributes[26];
+		public uint Hash;
+		public ushort Stride;
+		public fixed ushort Offset[26];
+		public fixed ushort Attributes[26];
 	}
 
 	public partial struct Encoder
 	{
-		public IntPtr ptr;
+		public IntPtr Ptr;
 
 		/// <summary>
 		/// Whether bgfx handed one out. Not when its pool is spent.
 		/// </summary>
-		public bool IsValid => ptr != IntPtr.Zero;
+		public bool IsValid => Ptr != IntPtr.Zero;
 	}
 
 	public partial struct DynamicIndexBufferHandle
 	{
-		public ushort idx;
+		public ushort Idx;
 
 		/// <summary>
 		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
 		/// </summary>
-		public static DynamicIndexBufferHandle Invalid => new DynamicIndexBufferHandle { idx = UInt16.MaxValue };
+		public static DynamicIndexBufferHandle Invalid => new DynamicIndexBufferHandle { Idx = UInt16.MaxValue };
 
 		/// <summary>
 		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 		/// </summary>
-		public bool IsValid => idx != UInt16.MaxValue;
+		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
 	public partial struct DynamicVertexBufferHandle
 	{
-		public ushort idx;
+		public ushort Idx;
 
 		/// <summary>
 		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
 		/// </summary>
-		public static DynamicVertexBufferHandle Invalid => new DynamicVertexBufferHandle { idx = UInt16.MaxValue };
+		public static DynamicVertexBufferHandle Invalid => new DynamicVertexBufferHandle { Idx = UInt16.MaxValue };
 
 		/// <summary>
 		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 		/// </summary>
-		public bool IsValid => idx != UInt16.MaxValue;
+		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
 	public partial struct FrameBufferHandle
 	{
-		public ushort idx;
+		public ushort Idx;
 
 		/// <summary>
 		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
 		/// </summary>
-		public static FrameBufferHandle Invalid => new FrameBufferHandle { idx = UInt16.MaxValue };
+		public static FrameBufferHandle Invalid => new FrameBufferHandle { Idx = UInt16.MaxValue };
 
 		/// <summary>
 		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 		/// </summary>
-		public bool IsValid => idx != UInt16.MaxValue;
+		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
 	public partial struct IndexBufferHandle
 	{
-		public ushort idx;
+		public ushort Idx;
 
 		/// <summary>
 		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
 		/// </summary>
-		public static IndexBufferHandle Invalid => new IndexBufferHandle { idx = UInt16.MaxValue };
+		public static IndexBufferHandle Invalid => new IndexBufferHandle { Idx = UInt16.MaxValue };
 
 		/// <summary>
 		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 		/// </summary>
-		public bool IsValid => idx != UInt16.MaxValue;
+		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
 	public partial struct IndirectBufferHandle
 	{
-		public ushort idx;
+		public ushort Idx;
 
 		/// <summary>
 		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
 		/// </summary>
-		public static IndirectBufferHandle Invalid => new IndirectBufferHandle { idx = UInt16.MaxValue };
+		public static IndirectBufferHandle Invalid => new IndirectBufferHandle { Idx = UInt16.MaxValue };
 
 		/// <summary>
 		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 		/// </summary>
-		public bool IsValid => idx != UInt16.MaxValue;
+		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
 	public partial struct OcclusionQueryHandle
 	{
-		public ushort idx;
+		public ushort Idx;
 
 		/// <summary>
 		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
 		/// </summary>
-		public static OcclusionQueryHandle Invalid => new OcclusionQueryHandle { idx = UInt16.MaxValue };
+		public static OcclusionQueryHandle Invalid => new OcclusionQueryHandle { Idx = UInt16.MaxValue };
 
 		/// <summary>
 		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 		/// </summary>
-		public bool IsValid => idx != UInt16.MaxValue;
+		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
 	public partial struct ProgramHandle
 	{
-		public ushort idx;
+		public ushort Idx;
 
 		/// <summary>
 		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
 		/// </summary>
-		public static ProgramHandle Invalid => new ProgramHandle { idx = UInt16.MaxValue };
+		public static ProgramHandle Invalid => new ProgramHandle { Idx = UInt16.MaxValue };
 
 		/// <summary>
 		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 		/// </summary>
-		public bool IsValid => idx != UInt16.MaxValue;
+		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
 	public partial struct ShaderHandle
 	{
-		public ushort idx;
+		public ushort Idx;
 
 		/// <summary>
 		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
 		/// </summary>
-		public static ShaderHandle Invalid => new ShaderHandle { idx = UInt16.MaxValue };
+		public static ShaderHandle Invalid => new ShaderHandle { Idx = UInt16.MaxValue };
 
 		/// <summary>
 		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 		/// </summary>
-		public bool IsValid => idx != UInt16.MaxValue;
+		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
 	public partial struct TextureHandle
 	{
-		public ushort idx;
+		public ushort Idx;
 
 		/// <summary>
 		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
 		/// </summary>
-		public static TextureHandle Invalid => new TextureHandle { idx = UInt16.MaxValue };
+		public static TextureHandle Invalid => new TextureHandle { Idx = UInt16.MaxValue };
 
 		/// <summary>
 		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 		/// </summary>
-		public bool IsValid => idx != UInt16.MaxValue;
+		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
 	public partial struct UniformHandle
 	{
-		public ushort idx;
+		public ushort Idx;
 
 		/// <summary>
 		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
 		/// </summary>
-		public static UniformHandle Invalid => new UniformHandle { idx = UInt16.MaxValue };
+		public static UniformHandle Invalid => new UniformHandle { Idx = UInt16.MaxValue };
 
 		/// <summary>
 		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 		/// </summary>
-		public bool IsValid => idx != UInt16.MaxValue;
+		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
 	public partial struct VertexBufferHandle
 	{
-		public ushort idx;
+		public ushort Idx;
 
 		/// <summary>
 		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
 		/// </summary>
-		public static VertexBufferHandle Invalid => new VertexBufferHandle { idx = UInt16.MaxValue };
+		public static VertexBufferHandle Invalid => new VertexBufferHandle { Idx = UInt16.MaxValue };
 
 		/// <summary>
 		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 		/// </summary>
-		public bool IsValid => idx != UInt16.MaxValue;
+		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
 	public partial struct VertexLayoutHandle
 	{
-		public ushort idx;
+		public ushort Idx;
 
 		/// <summary>
 		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
 		/// </summary>
-		public static VertexLayoutHandle Invalid => new VertexLayoutHandle { idx = UInt16.MaxValue };
+		public static VertexLayoutHandle Invalid => new VertexLayoutHandle { Idx = UInt16.MaxValue };
 
 		/// <summary>
 		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 		/// </summary>
-		public bool IsValid => idx != UInt16.MaxValue;
+		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
 	public partial struct BufferHandle
 	{
-		public ushort idx;
-		public ushort type;
+		public ushort Idx;
+		public ushort Type;
 
 		/// <summary>
 		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
 		/// </summary>
-		public static BufferHandle Invalid => new BufferHandle { idx = UInt16.MaxValue };
+		public static BufferHandle Invalid => new BufferHandle { Idx = UInt16.MaxValue };
 
 		/// <summary>
 		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 		/// </summary>
-		public bool IsValid => idx != UInt16.MaxValue;
+		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
 
