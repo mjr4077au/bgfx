@@ -3666,6 +3666,8 @@ public static partial class bgfx
 	/// <param name="_flags">See: `BGFX_RESET_*` for more info.   - `BGFX_RESET_NONE` - No reset flags.   - `BGFX_RESET_VSYNC` - Enable V-Sync.   - `BGFX_RESET_MAXANISOTROPY` - Turn on/off max anisotropy.   - `BGFX_RESET_CAPTURE` - Begin screen capture.   - `BGFX_RESET_FLUSH_AFTER_RENDER` - Flush rendering after submitting to GPU.   - `BGFX_RESET_FLIP_AFTER_RENDER` - This flag  specifies where flip     occurs. Default behaviour is that flip occurs before rendering new     frame. This flag only has effect when `BGFX_CONFIG_MULTITHREADED=0`.   - `BGFX_RESET_LOW_LATENCY_ON` - Enable low latency mode (NVIDIA Reflex).     Availability depends on: `BGFX_CAPS_LOW_LATENCY`.   - `BGFX_RESET_LOW_LATENCY_BOOST` - Enable low latency mode, and keep GPU     clocks high even when GPU is mostly idle. Availability depends on:     `BGFX_CAPS_LOW_LATENCY`. Set either `BGFX_RESET_LOW_LATENCY_ON` or     `BGFX_RESET_LOW_LATENCY_BOOST`, not both. Per-surface settings are not here. `BGFX_SWAP_CHAIN_*` flags belong on `SwapChain::flags`, and are ignored if passed here.</param>
 	/// <param name="_swapChain">Main window swap chain. When `NULL` the main window is left untouched and only the device and frame globals above are applied, which is what an application driving its own swap chains wants. Otherwise the main window takes on this description: resize it, change its format, or change its per-surface flags. Fields left neutral keep their current value. A new `nwh` moves the main window to another native window: the renderer recreates the main swap chain for it and keeps the device, context and every GPU resource. `ndt` must stay what `bgfx::init` received. Must be `NULL` when `bgfx::init` created no main window.</param>
 	///
+	/// <remarks>Never passes NULL for <c>_swapChain</c>. Use the overload without <c>_swapChain</c> to pass NULL.</remarks>
+	///
 	[DllImport(DllName, EntryPoint="bgfx_reset", CallingConvention = CallingConvention.Cdecl)]
 	public static extern void reset(uint _flags, in SwapChain _swapChain);
 	
@@ -3682,6 +3684,23 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_reset", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe void reset(uint _flags, SwapChain* _swapChain);
+	
+	/// <summary>
+	/// Reset graphic settings and back-buffer size.
+	/// 
+	/// @attention This call doesn’t change the window size, it just resizes
+	///   the back-buffer. Your windowing code controls the window size.
+	/// 
+	/// </summary>
+	///
+	/// <param name="_flags">See: `BGFX_RESET_*` for more info.   - `BGFX_RESET_NONE` - No reset flags.   - `BGFX_RESET_VSYNC` - Enable V-Sync.   - `BGFX_RESET_MAXANISOTROPY` - Turn on/off max anisotropy.   - `BGFX_RESET_CAPTURE` - Begin screen capture.   - `BGFX_RESET_FLUSH_AFTER_RENDER` - Flush rendering after submitting to GPU.   - `BGFX_RESET_FLIP_AFTER_RENDER` - This flag  specifies where flip     occurs. Default behaviour is that flip occurs before rendering new     frame. This flag only has effect when `BGFX_CONFIG_MULTITHREADED=0`.   - `BGFX_RESET_LOW_LATENCY_ON` - Enable low latency mode (NVIDIA Reflex).     Availability depends on: `BGFX_CAPS_LOW_LATENCY`.   - `BGFX_RESET_LOW_LATENCY_BOOST` - Enable low latency mode, and keep GPU     clocks high even when GPU is mostly idle. Availability depends on:     `BGFX_CAPS_LOW_LATENCY`. Set either `BGFX_RESET_LOW_LATENCY_ON` or     `BGFX_RESET_LOW_LATENCY_BOOST`, not both. Per-surface settings are not here. `BGFX_SWAP_CHAIN_*` flags belong on `SwapChain::flags`, and are ignored if passed here.</param>
+	///
+	/// <remarks>Passes NULL for <c>_swapChain</c>.</remarks>
+	///
+	public static unsafe void reset(uint _flags)
+	{
+		reset(_flags, null);
+	}
 	
 	/// <summary>
 	/// Advance to next frame. This is the main frame-advancement call on the
@@ -4545,6 +4564,8 @@ public static partial class bgfx
 	/// <param name="_skip">Skip top level mips when parsing texture.</param>
 	/// <param name="_info">When non-`NULL` is specified it returns parsed texture information.</param>
 	///
+	/// <remarks>Never passes NULL for <c>_info</c>. Use the overload without <c>_info</c> to pass NULL.</remarks>
+	///
 	[DllImport(DllName, EntryPoint="bgfx_create_texture", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe TextureHandle create_texture(Memory* _mem, ulong _flags, byte _skip, out TextureInfo _info);
 	
@@ -4559,6 +4580,21 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_texture", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe TextureHandle create_texture(Memory* _mem, ulong _flags, byte _skip, TextureInfo* _info);
+	
+	/// <summary>
+	/// Create texture from memory buffer.
+	/// </summary>
+	///
+	/// <param name="_mem">DDS, KTX or PVR texture binary data.</param>
+	/// <param name="_flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+	/// <param name="_skip">Skip top level mips when parsing texture.</param>
+	///
+	/// <remarks>Passes NULL for <c>_info</c>.</remarks>
+	///
+	public static unsafe TextureHandle create_texture(Memory* _mem, ulong _flags, byte _skip)
+	{
+		return create_texture(_mem, _flags, _skip, null);
+	}
 	
 	/// <summary>
 	/// Create 2D texture.
@@ -5164,6 +5200,8 @@ public static partial class bgfx
 	/// <param name="_handle">Handle to occlusion query object.</param>
 	/// <param name="_result">Number of pixels that passed test. This argument can be `NULL` if result of occlusion query is not needed.</param>
 	///
+	/// <remarks>Never passes NULL for <c>_result</c>. Use the overload without <c>_result</c> to pass NULL.</remarks>
+	///
 	[DllImport(DllName, EntryPoint="bgfx_get_result", CallingConvention = CallingConvention.Cdecl)]
 	public static extern OcclusionQueryResult get_result(OcclusionQueryHandle _handle, out int _result);
 	
@@ -5176,6 +5214,19 @@ public static partial class bgfx
 	///
 	[DllImport(DllName, EntryPoint="bgfx_get_result", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe OcclusionQueryResult get_result(OcclusionQueryHandle _handle, int* _result);
+	
+	/// <summary>
+	/// Retrieve occlusion query result from previous frame.
+	/// </summary>
+	///
+	/// <param name="_handle">Handle to occlusion query object.</param>
+	///
+	/// <remarks>Passes NULL for <c>_result</c>.</remarks>
+	///
+	public static unsafe OcclusionQueryResult get_result(OcclusionQueryHandle _handle)
+	{
+		return get_result(_handle, null);
+	}
 	
 	/// <summary>
 	/// Destroy occlusion query.

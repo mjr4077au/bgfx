@@ -268,12 +268,17 @@ local function counted_by(func)
 end
 
 
--- A counted buffer the IDL defaults to NULL can be left out entirely, and the count still
--- means something without it.
-local function optional_buffers(func)
+-- An argument the IDL defaults to NULL can be left out entirely when NULL is something a
+-- derived form can't pass: a counted buffer, whose count still means something without it,
+-- or a `single` pointer, which the primary declaration passes by reference.
+local function is_optional(arg)
+	return (arg.count or arg.single) and arg.default == "NULL"
+end
+
+local function optional_args(func)
 	local optional = {}
 	for _, arg in ipairs(func.args) do
-		if arg.count and arg.default == "NULL" then
+		if is_optional(arg) then
 			optional[arg.name] = arg
 		end
 	end
@@ -281,8 +286,8 @@ local function optional_buffers(func)
 	return optional
 end
 
-local function has_optional_buffer(func)
-	return next(optional_buffers(func)) ~= nil
+local function has_optional_arg(func)
+	return next(optional_args(func)) ~= nil
 end
 local function has_span_arg(func)
 	for _, arg in ipairs(func.args) do
@@ -383,12 +388,14 @@ end
 
 
 -- One IDL comment serves every generated form of a function, so a `Passing NULL` note
--- written for the pointer follows an optional buffer onto its span overload, where a span
--- can't be null. Say which form actually does what.
+-- written for the pointer follows an optional argument onto a span or by-reference form,
+-- neither of which can be null. Say which form actually does what.
 local function yield_optional_remarks(func, form)
 	local names = {}
 	for _, arg in ipairs(func.args) do
-		if arg.count and arg.default == "NULL" then
+		if is_optional(arg) and (form == "null"
+			or (form == "span" and arg.count)
+			or (form == "byref" and arg.single)) then
 			names[#names+1] = "<c>" .. arg.name .. "</c>"
 		end
 	end
@@ -400,6 +407,9 @@ local function yield_optional_remarks(func, form)
 	local list = table.concat(names, ", ")
 	if form == "span" then
 		yield("/// <remarks>The span's length supplies the count, and always passes a buffer."
+			.. " Use the overload without " .. list .. " to pass NULL.</remarks>")
+	elseif form == "byref" then
+		yield("/// <remarks>Never passes NULL for " .. list .. "."
 			.. " Use the overload without " .. list .. " to pass NULL.</remarks>")
 	else
 		yield("/// <remarks>Passes NULL for " .. list .. ".</remarks>")
@@ -484,12 +494,14 @@ local function yield_span_overload(func)
 	yield("}")
 end
 
--- Overload that leaves an optional counted buffer out and passes NULL for it. The count
--- still carries meaning: bgfx_get_supported_renderers and bgfx_get_shader_uniforms report
--- how many there are without writing any, and bgfx_set_view_order resets that many views
--- to their default order, which no span can express.
-local function yield_null_buffer_overload(func)
-	local optional = optional_buffers(func)
+-- Overload that leaves the optional arguments out and passes NULL for them. For a counted
+-- buffer the count still carries meaning: bgfx_get_supported_renderers and
+-- bgfx_get_shader_uniforms report how many there are without writing any, and
+-- bgfx_set_view_order resets that many views to their default order, which no span can
+-- express. For a `single` pointer it's NULL without an unsafe context: bgfx_reset leaves
+-- the main window untouched, and must, when bgfx_init created no main window.
+local function yield_null_overload(func)
+	local optional = optional_args(func)
 	local args, call = {}, {}
 
 	if func.this ~= nil then
@@ -791,6 +803,7 @@ function converter.funcs(func)
 	end
 
 	yield_doc(func)
+	yield_optional_remarks(func, "byref")
 	yield_pinvoke(func, convert_func_arg, true)
 
 	-- Overloads. The signature above is the one to reach for, but the pointer form has to
@@ -812,11 +825,11 @@ function converter.funcs(func)
 		yield_span_overload(func)
 	end
 
-	if has_optional_buffer(func) then
+	if has_optional_arg(func) then
 		yield("")
-		yield_doc(func, optional_buffers(func))
+		yield_doc(func, optional_args(func))
 		yield_optional_remarks(func, "null")
-		yield_null_buffer_overload(func)
+		yield_null_overload(func)
 	end
 end
 
