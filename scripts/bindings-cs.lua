@@ -739,13 +739,23 @@ function converter.types(typ)
 	if typ.handle then
 		lastCombinedFlagBlock()
 
-		yield("public struct " .. typ.name .. " {")
-        yield("    public ushort idx;")
-        if typ.tagged then
-        yield("    public ushort type;")
-        end
-        yield("    public bool Valid => idx != UInt16.MaxValue;")
-        yield("}")
+		yield("public partial struct " .. typ.name)
+		yield("{")
+		yield("\tpublic ushort idx;")
+		if typ.tagged then
+			yield("\tpublic ushort type;")
+		end
+		yield("")
+		yield("\t/// <summary>")
+		yield("\t/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.")
+		yield("\t/// </summary>")
+		yield("\tpublic static " .. typ.name .. " Invalid => new " .. typ.name .. " { idx = UInt16.MaxValue };")
+		yield("")
+		yield("\t/// <summary>")
+		yield("\t/// Whether the handle refers to something, that is, isn't <see cref=\"Invalid\"/>.")
+		yield("\t/// </summary>")
+		yield("\tpublic bool IsValid => idx != UInt16.MaxValue;")
+		yield("}")
 	elseif hasSuffix(typ.name, "::Enum") then
 		lastCombinedFlagBlock()
 
@@ -832,10 +842,15 @@ function converter.types(typ)
 	elseif is_opaque(typ.name) then
 		lastCombinedFlagBlock()
 
-		yield("public struct " .. typ.name .. " {")
-        yield("    public IntPtr ptr;")
-        yield("    public bool Valid => ptr != IntPtr.Zero;")
-        yield("}")
+		yield("public partial struct " .. typ.name)
+		yield("{")
+		yield("\tpublic IntPtr ptr;")
+		yield("")
+		yield("\t/// <summary>")
+		yield("\t/// Whether bgfx handed one out. Not when its pool is spent.")
+		yield("\t/// </summary>")
+		yield("\tpublic bool IsValid => ptr != IntPtr.Zero;")
+		yield("}")
 	elseif typ.struct ~= nil then
 
 		local skip = false

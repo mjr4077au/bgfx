@@ -3109,75 +3109,210 @@ namespace Bgfx
 		public fixed ushort attributes[26];
 	}
 
-	public struct Encoder {
-	    public IntPtr ptr;
-	    public bool Valid => ptr != IntPtr.Zero;
+	public partial struct Encoder
+	{
+		public IntPtr ptr;
+
+		/// <summary>
+		/// Whether bgfx handed one out. Not when its pool is spent.
+		/// </summary>
+		public bool IsValid => ptr != IntPtr.Zero;
 	}
 
-	public struct DynamicIndexBufferHandle {
-	    public ushort idx;
-	    public bool Valid => idx != UInt16.MaxValue;
+	public partial struct DynamicIndexBufferHandle
+	{
+		public ushort idx;
+
+		/// <summary>
+		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
+		/// </summary>
+		public static DynamicIndexBufferHandle Invalid => new DynamicIndexBufferHandle { idx = UInt16.MaxValue };
+
+		/// <summary>
+		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
+		/// </summary>
+		public bool IsValid => idx != UInt16.MaxValue;
 	}
 
-	public struct DynamicVertexBufferHandle {
-	    public ushort idx;
-	    public bool Valid => idx != UInt16.MaxValue;
+	public partial struct DynamicVertexBufferHandle
+	{
+		public ushort idx;
+
+		/// <summary>
+		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
+		/// </summary>
+		public static DynamicVertexBufferHandle Invalid => new DynamicVertexBufferHandle { idx = UInt16.MaxValue };
+
+		/// <summary>
+		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
+		/// </summary>
+		public bool IsValid => idx != UInt16.MaxValue;
 	}
 
-	public struct FrameBufferHandle {
-	    public ushort idx;
-	    public bool Valid => idx != UInt16.MaxValue;
+	public partial struct FrameBufferHandle
+	{
+		public ushort idx;
+
+		/// <summary>
+		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
+		/// </summary>
+		public static FrameBufferHandle Invalid => new FrameBufferHandle { idx = UInt16.MaxValue };
+
+		/// <summary>
+		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
+		/// </summary>
+		public bool IsValid => idx != UInt16.MaxValue;
 	}
 
-	public struct IndexBufferHandle {
-	    public ushort idx;
-	    public bool Valid => idx != UInt16.MaxValue;
+	public partial struct IndexBufferHandle
+	{
+		public ushort idx;
+
+		/// <summary>
+		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
+		/// </summary>
+		public static IndexBufferHandle Invalid => new IndexBufferHandle { idx = UInt16.MaxValue };
+
+		/// <summary>
+		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
+		/// </summary>
+		public bool IsValid => idx != UInt16.MaxValue;
 	}
 
-	public struct IndirectBufferHandle {
-	    public ushort idx;
-	    public bool Valid => idx != UInt16.MaxValue;
+	public partial struct IndirectBufferHandle
+	{
+		public ushort idx;
+
+		/// <summary>
+		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
+		/// </summary>
+		public static IndirectBufferHandle Invalid => new IndirectBufferHandle { idx = UInt16.MaxValue };
+
+		/// <summary>
+		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
+		/// </summary>
+		public bool IsValid => idx != UInt16.MaxValue;
 	}
 
-	public struct OcclusionQueryHandle {
-	    public ushort idx;
-	    public bool Valid => idx != UInt16.MaxValue;
+	public partial struct OcclusionQueryHandle
+	{
+		public ushort idx;
+
+		/// <summary>
+		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
+		/// </summary>
+		public static OcclusionQueryHandle Invalid => new OcclusionQueryHandle { idx = UInt16.MaxValue };
+
+		/// <summary>
+		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
+		/// </summary>
+		public bool IsValid => idx != UInt16.MaxValue;
 	}
 
-	public struct ProgramHandle {
-	    public ushort idx;
-	    public bool Valid => idx != UInt16.MaxValue;
+	public partial struct ProgramHandle
+	{
+		public ushort idx;
+
+		/// <summary>
+		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
+		/// </summary>
+		public static ProgramHandle Invalid => new ProgramHandle { idx = UInt16.MaxValue };
+
+		/// <summary>
+		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
+		/// </summary>
+		public bool IsValid => idx != UInt16.MaxValue;
 	}
 
-	public struct ShaderHandle {
-	    public ushort idx;
-	    public bool Valid => idx != UInt16.MaxValue;
+	public partial struct ShaderHandle
+	{
+		public ushort idx;
+
+		/// <summary>
+		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
+		/// </summary>
+		public static ShaderHandle Invalid => new ShaderHandle { idx = UInt16.MaxValue };
+
+		/// <summary>
+		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
+		/// </summary>
+		public bool IsValid => idx != UInt16.MaxValue;
 	}
 
-	public struct TextureHandle {
-	    public ushort idx;
-	    public bool Valid => idx != UInt16.MaxValue;
+	public partial struct TextureHandle
+	{
+		public ushort idx;
+
+		/// <summary>
+		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
+		/// </summary>
+		public static TextureHandle Invalid => new TextureHandle { idx = UInt16.MaxValue };
+
+		/// <summary>
+		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
+		/// </summary>
+		public bool IsValid => idx != UInt16.MaxValue;
 	}
 
-	public struct UniformHandle {
-	    public ushort idx;
-	    public bool Valid => idx != UInt16.MaxValue;
+	public partial struct UniformHandle
+	{
+		public ushort idx;
+
+		/// <summary>
+		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
+		/// </summary>
+		public static UniformHandle Invalid => new UniformHandle { idx = UInt16.MaxValue };
+
+		/// <summary>
+		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
+		/// </summary>
+		public bool IsValid => idx != UInt16.MaxValue;
 	}
 
-	public struct VertexBufferHandle {
-	    public ushort idx;
-	    public bool Valid => idx != UInt16.MaxValue;
+	public partial struct VertexBufferHandle
+	{
+		public ushort idx;
+
+		/// <summary>
+		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
+		/// </summary>
+		public static VertexBufferHandle Invalid => new VertexBufferHandle { idx = UInt16.MaxValue };
+
+		/// <summary>
+		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
+		/// </summary>
+		public bool IsValid => idx != UInt16.MaxValue;
 	}
 
-	public struct VertexLayoutHandle {
-	    public ushort idx;
-	    public bool Valid => idx != UInt16.MaxValue;
+	public partial struct VertexLayoutHandle
+	{
+		public ushort idx;
+
+		/// <summary>
+		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
+		/// </summary>
+		public static VertexLayoutHandle Invalid => new VertexLayoutHandle { idx = UInt16.MaxValue };
+
+		/// <summary>
+		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
+		/// </summary>
+		public bool IsValid => idx != UInt16.MaxValue;
 	}
 
-	public struct BufferHandle {
-	    public ushort idx;
-	    public ushort type;
-	    public bool Valid => idx != UInt16.MaxValue;
+	public partial struct BufferHandle
+	{
+		public ushort idx;
+		public ushort type;
+
+		/// <summary>
+		/// The handle that refers to nothing, `BGFX_INVALID_HANDLE`. Creation returns it on failure.
+		/// </summary>
+		public static BufferHandle Invalid => new BufferHandle { idx = UInt16.MaxValue };
+
+		/// <summary>
+		/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
+		/// </summary>
+		public bool IsValid => idx != UInt16.MaxValue;
 	}
 
 
