@@ -44,6 +44,26 @@ public static partial class bgfx
 	// and these bindings ask for .NET Framework 4.7.2 (see the top of the file).
 	private const UnmanagedType LPUTF8Str = (UnmanagedType)48;
 
+	// A string bgfx returns: UTF-8, NUL terminated, and bgfx's to keep.
+	internal static unsafe string Utf8ToString(IntPtr ptr)
+	{
+		if (ptr == IntPtr.Zero)
+		{
+			return null;
+		}
+
+		byte* str = (byte*)ptr;
+		int len = 0;
+		while (str[len] != 0)
+		{
+			++len;
+		}
+
+		return System.Text.Encoding.UTF8.GetString(str, len);
+	}
+
+	$api
+
 	$funcs
 }
 }
@@ -77,6 +97,12 @@ public static partial class bgfx
 }
 }
 ]]
+
+-- Says what the generator left out of the bindings, where the IDL is something its rules don't
+-- make sense of: stopping would stop `genie idl` generating every other binding too.
+local function warn(message)
+	io.stderr:write("bindings-cs: " .. message .. "\n")
+end
 
 local function hasPrefix(str, prefix)
 	return prefix == "" or str:sub(1, #prefix) == prefix
@@ -921,6 +947,274 @@ function converter.funcs(func)
 		yield_null_overload(func)
 	end
 end
+
+----------------------------------------------------------------------------------------------
+-- The API: the C++ API's names, overloads and defaults, forwarding to the declarations
+-- above, which keep the C API's.
+
+-- Where the declarations are, qualified: a parameter can share a declaration's name, `init`
+-- in `Init(in Init init)`.
+local native = "bgfx."
+
+local function pascal(name)
+	return name:sub(1, 1):upper() .. name:sub(2)
+end
+
+-- codegen.lua's, which it keeps to itself.
+local function to_underscorecase(name)
+	local tmp = {}
+	for v in name:gmatch "[_%u][%l%d]*" do
+		if v:byte() == 95 then -- '_'
+			v = v:sub(2)
+		end
+		tmp[#tmp+1] = v
+	end
+	return table.concat(tmp, "_")
+end
+
+-- The C# spelling of each BGFX_* flag constant, keyed by the macro codegen defines for it:
+-- the enum and member FlagBlock declares for it.
+local flag_exprs
+
+local function flag_expr(macro)
+	if flag_exprs == nil then
+		flag_exprs = {}
+		for _, typ in ipairs(idl.types) do
+			if typ.bits ~= nil and typ.flag ~= nil then
+				local prefix, name = typ.name:match "(%u%l+%u%l+)(.*)"
+				if not combined[prefix] then
+					prefix, name = typ.name:match "(%u%l+)(.*)"
+				end
+				local enum = typ.name .. "Flags"
+				if combined[prefix] then
+					enum = prefix .. "Flags"
+				else
+					name = ""
+				end
+				local cname = "BGFX_" .. (typ.cname or to_underscorecase(typ.name):upper())
+				for _, flag in ipairs(typ.flag) do
+					local macro = cname .. "_" .. (flag.cname or to_underscorecase(flag.name):upper())
+					flag_exprs[macro] = enum .. "." .. name .. flag.name:gsub("_", "")
+				end
+			end
+		end
+	end
+
+	return flag_exprs[macro]
+end
+
+local int_limits = {
+	UINT8_MAX  = "byte.MaxValue",
+	UINT16_MAX = "ushort.MaxValue",
+	UINT32_MAX = "uint.MaxValue",
+	INT32_MAX  = "int.MaxValue",
+}
+
+local function is_handle(arg)
+	local typ = all_types[arg.type]
+	return typ ~= nil and typ.handle ~= nil
+end
+
+-- The default the IDL gives an argument, as a C# constant of the parameter's type, or nil
+-- where C# has none to offer. An optional pointer is left to the overload that leaves it
+-- out, a by-reference parameter can't have one, and BGFX_INVALID_HANDLE isn't a constant.
+local function cs_default(arg)
+	local value = arg.default
+	if value == nil or is_optional(arg) or arg.ref or arg.single or arg.out then
+		return nil
+	end
+
+	value = tostring(value)
+	local ctype = convert_type(arg)
+
+	if value == "NULL" then
+		if ctype:find("%*$") then
+			return "null"
+		elseif ctype == "IntPtr" then
+			return "default"
+		end
+		return nil
+	elseif value == "BGFX_INVALID_HANDLE" then
+		return nil
+	elseif value == "true" or value == "false"
+		or value:match "^%-?%d+$" or value:match "^0x%x+$" or value:match "^%-?%d+%.%d+f$" then
+		return value
+	elseif int_limits[value] then
+		return int_limits[value]
+	elseif value:match "^%u%w*::%u%w*$" then
+		return (value:gsub("::", "."))
+	end
+
+	local terms = {}
+	for macro in value:gmatch "[^|]+" do
+		local expr = flag_expr(macro)
+		if expr == nil then
+			warn("No C# spelling for " .. macro .. ", so " .. arg.name .. " has no default")
+			return nil
+		end
+		terms[#terms+1] = "(" .. ctype .. ")" .. expr
+	end
+	return table.concat(terms, " | ")
+end
+
+-- Each function is offered in the forms the declarations above have: counted buffers as
+-- spans where there are any, otherwise by reference where the IDL allows, and without its
+-- optional arguments where it has some.
+local function api_forms(func)
+	local forms = { has_span_arg(func) and "span" or "primary" }
+	if has_optional_arg(func) then
+		forms[#forms+1] = "null"
+	end
+	return forms
+end
+
+-- The parameters one form declares, and how each is passed on to the declaration of the
+-- same shape.
+local function form_params(func, form)
+	local counts = form == "span" and counted_by(func) or {}
+	local optional = form == "null" and optional_args(func) or {}
+	local params = {}
+
+	for _, arg in ipairs(func.args) do
+		if not counts[arg.name] and not optional[arg.name] then
+			local name = param_name(arg.name)
+			local p = { arg = arg }
+			if form == "span" and is_span_arg(arg) then
+				p.decl = span_type(arg)
+				p.fwd = name
+			elseif arg.default == "BGFX_INVALID_HANDLE" and is_handle(arg) then
+				p.decl = arg.type .. "? " .. name
+				p.fwd = name .. " ?? " .. arg.type .. ".Invalid"
+				p.default = "null"
+			else
+				p.decl = convert_func_arg(arg)
+				p.fwd = arg.ctype == "..." and "args" or forward_arg(arg)
+				p.default = cs_default(arg)
+			end
+			-- marshalling is the declaration's business, a managed method has no use for it
+			p.decl = p.decl:gsub("%[MarshalAs%([^%]]*%)%]%s*", "")
+			params[#params+1] = p
+		end
+	end
+
+	-- A string's length after it, INT32_MAX for one that's NUL terminated, isn't a parameter:
+	-- it counts UTF-8 bytes, where a C# string's Length counts UTF-16 code units, and the
+	-- string is passed on NUL terminated. INT32_MAX is passed on for it.
+	params.omit = {}
+	for ii = #params, 2, -1 do
+		local arg, before = params[ii].arg, params[ii - 1]
+		if arg.ctype == "int32_t" and arg.default == "INT32_MAX" and before.arg.ctype == "const char*" then
+			before.fwd = before.fwd .. ", int.MaxValue"
+			params.omit[arg.name] = true
+			table.remove(params, ii)
+		end
+	end
+
+	-- C# defaults have to come last, so a parameter without one ends the run
+	local trailing = true
+	for ii = #params, 1, -1 do
+		trailing = trailing and params[ii].default ~= nil
+		if not trailing then
+			params[ii].default = nil
+		end
+	end
+
+	return params
+end
+
+local function yield_returns(func)
+	if func.comments ~= nil and func.ret.comment ~= nil then
+		yield("/// <returns>" .. xml_escape(rename_args(func, table.concat(func.ret.comment, " "))) .. "</returns>")
+		yield("///")
+	end
+end
+
+-- One form of a function as a method. `opts`:
+--   static    a static method, rather than an instance one
+--   prefix    how the declarations are reached from where the method is declared
+--   self      what's passed in place of the first argument, which the method is called on
+--   this_fwd  what's passed as `_this`, for a C++ member function
+--   extension a `this ref` extension method returning its receiver: { type, name }
+local function yield_api(func, form, name, opts)
+	local params = form_params(func, form)
+	local prefix = opts.prefix or native
+
+	local omit = params.omit
+	for argname in pairs(form == "span" and counted_by(func) or {}) do
+		omit[argname] = true
+	end
+	for argname in pairs(form == "null" and optional_args(func) or {}) do
+		omit[argname] = true
+	end
+
+	local decls, call = {}, {}
+	if opts.extension then
+		decls[#decls+1] = "this ref " .. opts.extension.type .. " " .. opts.extension.name
+	end
+	if opts.this_fwd then
+		call[#call+1] = opts.this_fwd
+	end
+	for ii, p in ipairs(params) do
+		if ii == 1 and opts.self then
+			omit[p.arg.name] = true
+			call[#call+1] = opts.self
+		else
+			decls[#decls+1] = p.decl .. (p.default and (" = " .. p.default) or "")
+			call[#call+1] = p.fwd
+		end
+	end
+
+	local target = prefix .. func.cname .. "(" .. table.concat(call, ", ") .. ")"
+	local ret = convert_ret_type(func.ret)
+	local body
+	if convert_type(func.ret) == utf8_string then
+		ret = "string"
+		body = "=> " .. (opts.prefix and "bgfx." or "") .. "Utf8ToString(" .. target .. ");"
+	elseif opts.extension then
+		ret = "ref " .. opts.extension.type
+	else
+		body = "=> " .. target .. ";"
+	end
+
+	local signature = ret .. " " .. name .. "(" .. table.concat(decls, ", ") .. ")"
+	local modifiers = "public " .. (opts.static and "static " or "") .. (signature:find("%*") and "unsafe " or "")
+
+	yield_doc(func, omit)
+	yield_returns(func)
+	yield_optional_remarks(func, form == "primary" and "byref" or form)
+
+	if body then
+		yield(modifiers .. signature)
+		yield("\t" .. body)
+	else
+		yield(modifiers .. signature)
+		yield("{")
+		yield("\t" .. target .. ";")
+		yield("\treturn ref " .. opts.extension.name .. ";")
+		yield("}")
+	end
+end
+
+-- A function the IDL declares outside any type, as a static method.
+function converter.api(func)
+	if func.cpponly or (func.cppinline and not func.conly) or func.this ~= nil then
+		return
+	end
+
+	-- a struct's constructor is offered on the struct
+	if func.name:match "Ctor$" then
+		return
+	end
+
+	for ii, form in ipairs(api_forms(func)) do
+		if ii > 1 then
+			yield("")
+		end
+		yield_api(func, form, pascal(func.name), { static = true })
+	end
+end
+
+sections.api = function() return gen_section(idl.funcs, converter.api, "\t") end
 
 -- printtable("idl types", idl.types)
 -- printtable("idl funcs", idl.funcs)

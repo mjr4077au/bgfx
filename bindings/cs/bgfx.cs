@@ -3323,6 +3323,2522 @@ namespace Bgfx
 		// and these bindings ask for .NET Framework 4.7.2 (see the top of the file).
 		private const UnmanagedType LPUTF8Str = (UnmanagedType)48;
 
+		// A string bgfx returns: UTF-8, NUL terminated, and bgfx's to keep.
+		internal static unsafe string Utf8ToString(IntPtr ptr)
+		{
+			if (ptr == IntPtr.Zero)
+			{
+				return null;
+			}
+
+			byte* str = (byte*)ptr;
+			int len = 0;
+			while (str[len] != 0)
+			{
+				++len;
+			}
+
+			return System.Text.Encoding.UTF8.GetString(str, len);
+		}
+
+		/// <summary>
+		/// Pack vertex attribute into vertex stream format.
+		/// </summary>
+		///
+		/// <param name="input">Value to be packed into vertex stream.</param>
+		/// <param name="inputNormalized">`true` if input value is already normalized.</param>
+		/// <param name="attr">Attribute to pack.</param>
+		/// <param name="layout">Vertex stream layout.</param>
+		/// <param name="data">Destination vertex stream where data will be packed.</param>
+		/// <param name="index">Vertex index that will be modified.</param>
+		///
+		public static unsafe void VertexPack(ReadOnlySpan<float> input, bool inputNormalized, Attrib attr, in VertexLayout layout, void* data, uint index = 0)
+			=> bgfx.vertex_pack(input, inputNormalized, attr, in layout, data, index);
+
+		/// <summary>
+		/// Unpack vertex attribute from vertex stream format.
+		/// </summary>
+		///
+		/// <param name="output">Result of unpacking.</param>
+		/// <param name="attr">Attribute to unpack.</param>
+		/// <param name="layout">Vertex stream layout.</param>
+		/// <param name="data">Source vertex stream from where data will be unpacked.</param>
+		/// <param name="index">Vertex index that will be unpacked.</param>
+		///
+		public static unsafe void VertexUnpack(Span<float> output, Attrib attr, in VertexLayout layout, void* data, uint index = 0)
+			=> bgfx.vertex_unpack(output, attr, in layout, data, index);
+
+		/// <summary>
+		/// Converts vertex stream data from one vertex stream format to another.
+		/// </summary>
+		///
+		/// <param name="dstLayout">Destination vertex stream layout.</param>
+		/// <param name="dstData">Destination vertex stream.</param>
+		/// <param name="srcLayout">Source vertex stream layout.</param>
+		/// <param name="srcData">Source vertex stream data.</param>
+		/// <param name="num">Number of vertices to convert from source to destination.</param>
+		///
+		public static unsafe void VertexConvert(in VertexLayout dstLayout, void* dstData, in VertexLayout srcLayout, void* srcData, uint num = 1)
+			=> bgfx.vertex_convert(in dstLayout, dstData, in srcLayout, srcData, num);
+
+		/// <summary>
+		/// Convert index buffer for use with different primitive topologies.
+		/// </summary>
+		///
+		/// <param name="conversion">Conversion type, see `TopologyConvert::Enum`.</param>
+		/// <param name="dst">Destination index buffer. If this argument is NULL function will return number of indices after conversion.</param>
+		/// <param name="dstSize">Destination index buffer in bytes. It must be large enough to contain output indices. If destination size is insufficient index buffer will be truncated.</param>
+		/// <param name="indices">Source indices.</param>
+		/// <param name="numIndices">Number of input indices.</param>
+		/// <param name="index32">Set to `true` if input indices are 32-bit.</param>
+		///
+		/// <returns>Number of output indices after conversion.</returns>
+		///
+		public static unsafe uint TopologyConvert(TopologyConvert conversion, void* dst, uint dstSize, void* indices, uint numIndices, bool index32)
+			=> bgfx.topology_convert(conversion, dst, dstSize, indices, numIndices, index32);
+
+		/// <summary>
+		/// Sort indices.
+		/// </summary>
+		///
+		/// <param name="sort">Sort order, see `TopologySort::Enum`.</param>
+		/// <param name="dst">Destination index buffer.</param>
+		/// <param name="dstSize">Destination index buffer in bytes. It must be large enough to contain output indices. If destination size is insufficient index buffer will be truncated.</param>
+		/// <param name="dir">Direction (vector must be normalized).</param>
+		/// <param name="pos">Position.</param>
+		/// <param name="vertices">Pointer to first vertex represented as float x, y, z. Must contain at least number of vertices referencende by index buffer.</param>
+		/// <param name="stride">Vertex stride.</param>
+		/// <param name="indices">Source indices.</param>
+		/// <param name="numIndices">Number of input indices.</param>
+		/// <param name="index32">Set to `true` if input indices are 32-bit.</param>
+		///
+		public static unsafe void TopologySortTriList(TopologySort sort, void* dst, uint dstSize, ReadOnlySpan<float> dir, ReadOnlySpan<float> pos, void* vertices, uint stride, void* indices, uint numIndices, bool index32)
+			=> bgfx.topology_sort_tri_list(sort, dst, dstSize, dir, pos, vertices, stride, indices, numIndices, index32);
+
+		/// <summary>
+		/// Returns supported backend API renderers.
+		/// </summary>
+		///
+		/// <param name="enum">Array where supported renderers will be written.</param>
+		///
+		/// <returns>Number of supported renderers.</returns>
+		///
+		/// <remarks>The span's length supplies the count, and always passes a buffer. Use the overload without <c>enum</c> to pass NULL.</remarks>
+		///
+		public static byte GetSupportedRenderers(Span<RendererType> @enum)
+			=> bgfx.get_supported_renderers(@enum);
+
+		/// <summary>
+		/// Returns supported backend API renderers.
+		/// </summary>
+		///
+		/// <param name="max">Maximum number of elements in enum array.</param>
+		///
+		/// <returns>Number of supported renderers.</returns>
+		///
+		/// <remarks>Passes NULL for <c>enum</c>.</remarks>
+		///
+		public static byte GetSupportedRenderers(byte max = 0)
+			=> bgfx.get_supported_renderers(max);
+
+		/// <summary>
+		/// Returns name of renderer.
+		/// </summary>
+		///
+		/// <param name="type">Renderer backend type. See: `bgfx::RendererType`</param>
+		///
+		/// <returns>Name of renderer.</returns>
+		///
+		public static string GetRendererName(RendererType type)
+			=> Utf8ToString(bgfx.get_renderer_name(type));
+
+		/// <summary>
+		/// Initialize the bgfx library.
+		/// </summary>
+		///
+		/// <param name="init">Initialization parameters. See: `bgfx::Init` for more info.</param>
+		///
+		/// <returns>`true` if initialization was successful.</returns>
+		///
+		public static bool Init(in Init init)
+			=> bgfx.init(in init);
+
+		/// <summary>
+		/// Shutdown bgfx library.
+		/// </summary>
+		///
+		public static void Shutdown()
+			=> bgfx.shutdown();
+
+		/// <summary>
+		/// Reset graphic settings and back-buffer size.
+		///
+		/// @attention This call doesn’t change the window size, it just resizes
+		///   the back-buffer. Your windowing code controls the window size.
+		///
+		/// </summary>
+		///
+		/// <param name="flags">See: `BGFX_RESET_*` for more info.   - `BGFX_RESET_NONE` - No reset flags.   - `BGFX_RESET_VSYNC` - Enable V-Sync.   - `BGFX_RESET_MAXANISOTROPY` - Turn on/off max anisotropy.   - `BGFX_RESET_CAPTURE` - Begin screen capture.   - `BGFX_RESET_FLUSH_AFTER_RENDER` - Flush rendering after submitting to GPU.   - `BGFX_RESET_FLIP_AFTER_RENDER` - This flag  specifies where flip     occurs. Default behaviour is that flip occurs before rendering new     frame. This flag only has effect when `BGFX_CONFIG_MULTITHREADED=0`.   - `BGFX_RESET_LOW_LATENCY_ON` - Enable low latency mode (NVIDIA Reflex).     Availability depends on: `BGFX_CAPS_LOW_LATENCY`.   - `BGFX_RESET_LOW_LATENCY_BOOST` - Enable low latency mode, and keep GPU     clocks high even when GPU is mostly idle. Availability depends on:     `BGFX_CAPS_LOW_LATENCY`. Set either `BGFX_RESET_LOW_LATENCY_ON` or     `BGFX_RESET_LOW_LATENCY_BOOST`, not both. Per-surface settings are not here. `BGFX_SWAP_CHAIN_*` flags belong on `SwapChain::flags`, and are ignored if passed here.</param>
+		/// <param name="swapChain">Main window swap chain. When `NULL` the main window is left untouched and only the device and frame globals above are applied, which is what an application driving its own swap chains wants. Otherwise the main window takes on this description: resize it, change its format, or change its per-surface flags. Fields left neutral keep their current value. A new `nwh` moves the main window to another native window: the renderer recreates the main swap chain for it and keeps the device, context and every GPU resource. `ndt` must stay what `bgfx::init` received. Must be `NULL` when `bgfx::init` created no main window.</param>
+		///
+		/// <remarks>Never passes NULL for <c>swapChain</c>. Use the overload without <c>swapChain</c> to pass NULL.</remarks>
+		///
+		public static void Reset(uint flags, in SwapChain swapChain)
+			=> bgfx.reset(flags, in swapChain);
+
+		/// <summary>
+		/// Reset graphic settings and back-buffer size.
+		///
+		/// @attention This call doesn’t change the window size, it just resizes
+		///   the back-buffer. Your windowing code controls the window size.
+		///
+		/// </summary>
+		///
+		/// <param name="flags">See: `BGFX_RESET_*` for more info.   - `BGFX_RESET_NONE` - No reset flags.   - `BGFX_RESET_VSYNC` - Enable V-Sync.   - `BGFX_RESET_MAXANISOTROPY` - Turn on/off max anisotropy.   - `BGFX_RESET_CAPTURE` - Begin screen capture.   - `BGFX_RESET_FLUSH_AFTER_RENDER` - Flush rendering after submitting to GPU.   - `BGFX_RESET_FLIP_AFTER_RENDER` - This flag  specifies where flip     occurs. Default behaviour is that flip occurs before rendering new     frame. This flag only has effect when `BGFX_CONFIG_MULTITHREADED=0`.   - `BGFX_RESET_LOW_LATENCY_ON` - Enable low latency mode (NVIDIA Reflex).     Availability depends on: `BGFX_CAPS_LOW_LATENCY`.   - `BGFX_RESET_LOW_LATENCY_BOOST` - Enable low latency mode, and keep GPU     clocks high even when GPU is mostly idle. Availability depends on:     `BGFX_CAPS_LOW_LATENCY`. Set either `BGFX_RESET_LOW_LATENCY_ON` or     `BGFX_RESET_LOW_LATENCY_BOOST`, not both. Per-surface settings are not here. `BGFX_SWAP_CHAIN_*` flags belong on `SwapChain::flags`, and are ignored if passed here.</param>
+		///
+		/// <remarks>Passes NULL for <c>swapChain</c>.</remarks>
+		///
+		public static void Reset(uint flags = (uint)ResetFlags.None)
+			=> bgfx.reset(flags);
+
+		/// <summary>
+		/// Advance to next frame. This is the main frame-advancement call on the
+		/// API thread (the thread from which `bgfx::init` was called).
+		///
+		/// **Multithreaded renderer** (`BGFX_CONFIG_MULTITHREADED=1`, default):
+		/// This call waits for the render thread to finish processing the previous
+		/// frame, then swaps internal submit/render buffers, signals the render
+		/// thread to begin processing the new frame via `bgfx::renderFrame`, and
+		/// returns immediately. The render thread and API thread then run in
+		/// parallel: the API thread builds the next frame while the render thread
+		/// executes GPU commands for the current frame.
+		///
+		/// **Single-threaded renderer** (`BGFX_CONFIG_MULTITHREADED=0`, or when
+		/// `bgfx::renderFrame` and `bgfx::init` are called from the same thread):
+		/// This call swaps internal buffers and performs frame rendering inline
+		/// (internally calls `bgfx::renderFrame`), then returns.
+		///
+		/// @remarks
+		///   Must be called from the API thread (the thread that called
+		///   `bgfx::init`). In multithreaded mode, this call synchronizes with
+		///   `bgfx::renderFrame` running on the render thread via semaphores:
+		///   `bgfx::frame` waits for the render thread to finish, then posts a
+		///   signal that `bgfx::renderFrame` waits on to begin the next frame.
+		///   See also: `bgfx::renderFrame`.
+		///
+		/// </summary>
+		///
+		/// <param name="flags">Frame flags. See: `BGFX_FRAME_*` for more info.   - `BGFX_FRAME_NONE` - No frame flag.   - `BGFX_FRAME_DEBUG_CAPTURE` - Capture frame with graphics debugger.   - `BGFX_FRAME_DISCARD` - Discard all draw calls.   - `BGFX_FRAME_FLUSH` - Execute all rendering commands     without presenting the backbuffer.</param>
+		///
+		/// <returns>Current frame number. This might be used in conjunction with double/multi buffering data outside the library and passing it to library via `bgfx::makeRef` calls.</returns>
+		///
+		public static uint Frame(byte flags = (byte)FrameFlags.None)
+			=> bgfx.frame(flags);
+
+		/// <summary>
+		/// Returns current renderer backend API type.
+		///
+		/// @remarks
+		///   Library must be initialized.
+		///
+		/// </summary>
+		///
+		/// <returns>Renderer backend type. See: `bgfx::RendererType`</returns>
+		///
+		public static RendererType GetRendererType()
+			=> bgfx.get_renderer_type();
+
+		/// <summary>
+		/// Returns renderer capabilities.
+		///
+		/// @remarks
+		///   Library must be initialized.
+		///
+		/// </summary>
+		///
+		/// <returns>Pointer to static `bgfx::Caps` structure.</returns>
+		///
+		public static unsafe Caps* GetCaps()
+			=> bgfx.get_caps();
+
+		/// <summary>
+		/// Returns performance counters.
+		///
+		/// @attention Pointer returned is valid until `bgfx::frame` is called.
+		///
+		/// </summary>
+		///
+		/// <returns>Performance counters.</returns>
+		///
+		public static unsafe Stats* GetStats()
+			=> bgfx.get_stats();
+
+		/// <summary>
+		/// Allocate buffer to pass to bgfx calls. Data will be freed inside bgfx.
+		/// </summary>
+		///
+		/// <param name="size">Size to allocate.</param>
+		///
+		/// <returns>Allocated memory.</returns>
+		///
+		public static unsafe Memory* Alloc(uint size)
+			=> bgfx.alloc(size);
+
+		/// <summary>
+		/// Allocate buffer and copy data into it. Data will be freed inside bgfx.
+		/// </summary>
+		///
+		/// <param name="data">Pointer to data to be copied.</param>
+		///
+		/// <returns>Allocated memory.</returns>
+		///
+		public static unsafe Memory* Copy(ReadOnlySpan<byte> data)
+			=> bgfx.copy(data);
+
+		/// <summary>
+		/// Make reference to data to pass to bgfx. Unlike `bgfx::alloc`, this call
+		/// doesn't allocate memory for data. It just copies the data pointer. You
+		/// can pass `ReleaseFn` function pointer to release this memory after it's
+		/// consumed, otherwise you must make sure data is available for at least 2
+		/// `bgfx::frame` calls. `ReleaseFn` function must be able to be called
+		/// from any thread.
+		///
+		/// @attention Data passed must be available for at least 2 `bgfx::frame` calls.
+		///
+		/// </summary>
+		///
+		/// <param name="data">Pointer to data.</param>
+		/// <param name="size">Size of data.</param>
+		///
+		/// <returns>Referenced memory.</returns>
+		///
+		public static unsafe Memory* MakeRef(void* data, uint size)
+			=> bgfx.make_ref(data, size);
+
+		/// <summary>
+		/// Make reference to data to pass to bgfx. Unlike `bgfx::alloc`, this call
+		/// doesn't allocate memory for data. It just copies the data pointer. You
+		/// can pass `ReleaseFn` function pointer to release this memory after it's
+		/// consumed, otherwise you must make sure data is available for at least 2
+		/// `bgfx::frame` calls. `ReleaseFn` function must be able to be called
+		/// from any thread.
+		///
+		/// @attention Data passed must be available for at least 2 `bgfx::frame` calls.
+		///
+		/// </summary>
+		///
+		/// <param name="data">Pointer to data.</param>
+		/// <param name="size">Size of data.</param>
+		/// <param name="releaseFn">Callback function to release memory after use.</param>
+		/// <param name="userData">User data to be passed to callback function.</param>
+		///
+		/// <returns>Referenced memory.</returns>
+		///
+		public static unsafe Memory* MakeRef(void* data, uint size, IntPtr releaseFn = default, void* userData = null)
+			=> bgfx.make_ref_release(data, size, releaseFn, userData);
+
+		/// <summary>
+		/// Set debug flags.
+		/// </summary>
+		///
+		/// <param name="debug">Available flags:   - `BGFX_DEBUG_IFH` - Infinitely fast hardware. When this flag is set     all rendering calls will be skipped. This is useful when profiling     to quickly assess potential bottlenecks between CPU and GPU.   - `BGFX_DEBUG_PROFILER` - Enable profiler.   - `BGFX_DEBUG_STATS` - Display internal statistics.   - `BGFX_DEBUG_TEXT` - Display debug text.   - `BGFX_DEBUG_WIREFRAME` - Wireframe rendering. All rendering     primitives will be rendered as lines.</param>
+		/// <param name="handle">Frame buffer the debug text and statistics are drawn on. Invalid handle selects the window bgfx was initialized with.</param>
+		/// <param name="scale">Debug text scale factor. 0 is the same as 1.</param>
+		///
+		public static void SetDebug(uint debug, FrameBufferHandle? handle = null, byte scale = 0)
+			=> bgfx.set_debug(debug, handle ?? FrameBufferHandle.Invalid, scale);
+
+		/// <summary>
+		/// Clear internal debug text buffer.
+		/// </summary>
+		///
+		/// <param name="attr">Background color.</param>
+		/// <param name="small">Default 8x16 or 8x8 font.</param>
+		///
+		public static void DbgTextClear(byte attr = 0, bool small = false)
+			=> bgfx.dbg_text_clear(attr, small);
+
+		/// <summary>
+		/// Print formatted data to internal debug text character-buffer (VGA-compatible text mode).
+		/// </summary>
+		///
+		/// <param name="x">Position x from the left corner of the window.</param>
+		/// <param name="y">Position y from the top corner of the window.</param>
+		/// <param name="attr">Color palette. Where top 4-bits represent index of background, and bottom 4-bits represent foreground color from standard VGA text palette (ANSI escape codes).</param>
+		/// <param name="format">`printf` style format.</param>
+		///
+		public static void DbgTextPrintf(ushort x, ushort y, byte attr, string format, string args)
+			=> bgfx.dbg_text_printf(x, y, attr, format, args);
+
+		/// <summary>
+		/// Print formatted data from variable argument list to internal debug text character-buffer (VGA-compatible text mode).
+		/// </summary>
+		///
+		/// <param name="x">Position x from the left corner of the window.</param>
+		/// <param name="y">Position y from the top corner of the window.</param>
+		/// <param name="attr">Color palette. Where top 4-bits represent index of background, and bottom 4-bits represent foreground color from standard VGA text palette (ANSI escape codes).</param>
+		/// <param name="format">`printf` style format.</param>
+		/// <param name="argList">Variable arguments list for format string.</param>
+		///
+		public static void DbgTextPrintfVargs(ushort x, ushort y, byte attr, string format, IntPtr argList)
+			=> bgfx.dbg_text_vprintf(x, y, attr, format, argList);
+
+		/// <summary>
+		/// Draw image into internal debug text buffer.
+		/// </summary>
+		///
+		/// <param name="x">Position x from the left corner of the window.</param>
+		/// <param name="y">Position y from the top corner of the window.</param>
+		/// <param name="width">Image width.</param>
+		/// <param name="height">Image height.</param>
+		/// <param name="data">Raw image data (character/attribute raw encoding).</param>
+		/// <param name="pitch">Image pitch in bytes.</param>
+		///
+		public static unsafe void DbgTextImage(ushort x, ushort y, ushort width, ushort height, void* data, ushort pitch)
+			=> bgfx.dbg_text_image(x, y, width, height, data, pitch);
+
+		/// <summary>
+		/// Create static index buffer.
+		/// </summary>
+		///
+		/// <param name="mem">Index buffer data.</param>
+		/// <param name="flags">Buffer creation flags.   - `BGFX_BUFFER_NONE` - No flags.   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.   - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.   - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of       data is passed. If this flag is not specified, and more data is passed on update, the buffer       will be trimmed to fit the existing buffer size. This flag has effect only on dynamic       buffers.   - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on       index buffers.</param>
+		///
+		public static unsafe IndexBufferHandle CreateIndexBuffer(Memory* mem, ushort flags = (ushort)BufferFlags.None)
+			=> bgfx.create_index_buffer(mem, flags);
+
+		/// <summary>
+		/// Read back contents of buffer.
+		///
+		/// @remarks
+		///   Read back is asynchronous, and the result is available at the returned frame.
+		///   A zero `size` reads the rest of the buffer. `rowPitch` and `slicePitch` are
+		///   unused.
+		///
+		///   Read back is intended for reading GPU written (compute, or draw indirect) buffers
+		///   back to the CPU. It's not intended to be used in the main render loop, since it
+		///   stalls the GPU.
+		///
+		/// @attention Buffer must be created with one of `BGFX_BUFFER_COMPUTE_*`, or
+		///   `BGFX_BUFFER_DRAW_INDIRECT` flags.
+		///
+		/// </summary>
+		///
+		/// <param name="src">Source buffer region.</param>
+		/// <param name="data">Destination buffer.</param>
+		///
+		/// <returns>Frame number when the result will be available. See: `bgfx::frame`. If the device is lost before then, `bgfx::CallbackI::fatal` reports `Fatal::DeviceLost` in that frame, and `data` is left untouched.</returns>
+		///
+		public static unsafe uint Read(in BufferRegion src, void* data)
+			=> bgfx.read_buffer(in src, data);
+
+		/// <summary>
+		/// Set static index buffer debug name.
+		/// </summary>
+		///
+		/// <param name="handle">Static index buffer handle.</param>
+		/// <param name="name">Static index buffer name.</param>
+		///
+		public static void SetName(IndexBufferHandle handle, string name)
+			=> bgfx.set_index_buffer_name(handle, name, int.MaxValue);
+
+		/// <summary>
+		/// Destroy static index buffer.
+		/// </summary>
+		///
+		/// <param name="handle">Static index buffer handle.</param>
+		///
+		public static void Destroy(IndexBufferHandle handle)
+			=> bgfx.destroy_index_buffer(handle);
+
+		/// <summary>
+		/// Create vertex layout. Vertex layouts are used to describe the format of vertex data.
+		/// </summary>
+		///
+		/// <param name="layout">Vertex layout.</param>
+		///
+		public static VertexLayoutHandle CreateVertexLayout(in VertexLayout layout)
+			=> bgfx.create_vertex_layout(in layout);
+
+		/// <summary>
+		/// Destroy vertex layout.
+		/// </summary>
+		///
+		/// <param name="layoutHandle">Vertex layout handle.</param>
+		///
+		public static void Destroy(VertexLayoutHandle layoutHandle)
+			=> bgfx.destroy_vertex_layout(layoutHandle);
+
+		/// <summary>
+		/// Create static vertex buffer.
+		/// </summary>
+		///
+		/// <param name="mem">Vertex buffer data.</param>
+		/// <param name="layout">Vertex layout.</param>
+		/// <param name="flags">Buffer creation flags.  - `BGFX_BUFFER_NONE` - No flags.  - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.  - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer      is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.  - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.  - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of      data is passed. If this flag is not specified, and more data is passed on update, the buffer      will be trimmed to fit the existing buffer size. This flag has effect only on dynamic buffers.  - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on index buffers.</param>
+		///
+		/// <returns>Static vertex buffer handle.</returns>
+		///
+		public static unsafe VertexBufferHandle CreateVertexBuffer(Memory* mem, in VertexLayout layout, ushort flags = (ushort)BufferFlags.None)
+			=> bgfx.create_vertex_buffer(mem, in layout, flags);
+
+		/// <summary>
+		/// Set static vertex buffer debug name.
+		/// </summary>
+		///
+		/// <param name="handle">Static vertex buffer handle.</param>
+		/// <param name="name">Static vertex buffer name.</param>
+		///
+		public static void SetName(VertexBufferHandle handle, string name)
+			=> bgfx.set_vertex_buffer_name(handle, name, int.MaxValue);
+
+		/// <summary>
+		/// Destroy static vertex buffer.
+		/// </summary>
+		///
+		/// <param name="handle">Static vertex buffer handle.</param>
+		///
+		public static void Destroy(VertexBufferHandle handle)
+			=> bgfx.destroy_vertex_buffer(handle);
+
+		/// <summary>
+		/// Create empty dynamic index buffer.
+		/// </summary>
+		///
+		/// <param name="num">Number of indices.</param>
+		/// <param name="flags">Buffer creation flags.   - `BGFX_BUFFER_NONE` - No flags.   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.   - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.   - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of       data is passed. If this flag is not specified, and more data is passed on update, the buffer       will be trimmed to fit the existing buffer size. This flag has effect only on dynamic       buffers.   - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on       index buffers.</param>
+		///
+		/// <returns>Dynamic index buffer handle.</returns>
+		///
+		public static DynamicIndexBufferHandle CreateDynamicIndexBuffer(uint num, ushort flags = (ushort)BufferFlags.None)
+			=> bgfx.create_dynamic_index_buffer(num, flags);
+
+		/// <summary>
+		/// Create a dynamic index buffer and initialize it.
+		/// </summary>
+		///
+		/// <param name="mem">Index buffer data.</param>
+		/// <param name="flags">Buffer creation flags.   - `BGFX_BUFFER_NONE` - No flags.   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.   - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.   - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of       data is passed. If this flag is not specified, and more data is passed on update, the buffer       will be trimmed to fit the existing buffer size. This flag has effect only on dynamic       buffers.   - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on       index buffers.</param>
+		///
+		/// <returns>Dynamic index buffer handle.</returns>
+		///
+		public static unsafe DynamicIndexBufferHandle CreateDynamicIndexBuffer(Memory* mem, ushort flags = (ushort)BufferFlags.None)
+			=> bgfx.create_dynamic_index_buffer_mem(mem, flags);
+
+		/// <summary>
+		/// Update dynamic index buffer.
+		/// </summary>
+		///
+		/// <param name="handle">Dynamic index buffer handle.</param>
+		/// <param name="startIndex">Start index.</param>
+		/// <param name="mem">Index buffer data.</param>
+		///
+		public static unsafe void Update(DynamicIndexBufferHandle handle, uint startIndex, Memory* mem)
+			=> bgfx.update_dynamic_index_buffer(handle, startIndex, mem);
+
+		/// <summary>
+		/// Destroy dynamic index buffer.
+		/// </summary>
+		///
+		/// <param name="handle">Dynamic index buffer handle.</param>
+		///
+		public static void Destroy(DynamicIndexBufferHandle handle)
+			=> bgfx.destroy_dynamic_index_buffer(handle);
+
+		/// <summary>
+		/// Create empty dynamic vertex buffer.
+		/// </summary>
+		///
+		/// <param name="num">Number of vertices.</param>
+		/// <param name="layout">Vertex layout.</param>
+		/// <param name="flags">Buffer creation flags.   - `BGFX_BUFFER_NONE` - No flags.   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.   - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.   - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of       data is passed. If this flag is not specified, and more data is passed on update, the buffer       will be trimmed to fit the existing buffer size. This flag has effect only on dynamic       buffers.   - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on       index buffers.</param>
+		///
+		/// <returns>Dynamic vertex buffer handle.</returns>
+		///
+		public static DynamicVertexBufferHandle CreateDynamicVertexBuffer(uint num, in VertexLayout layout, ushort flags = (ushort)BufferFlags.None)
+			=> bgfx.create_dynamic_vertex_buffer(num, in layout, flags);
+
+		/// <summary>
+		/// Create dynamic vertex buffer and initialize it.
+		/// </summary>
+		///
+		/// <param name="mem">Vertex buffer data.</param>
+		/// <param name="layout">Vertex layout.</param>
+		/// <param name="flags">Buffer creation flags.   - `BGFX_BUFFER_NONE` - No flags.   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.   - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.   - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of       data is passed. If this flag is not specified, and more data is passed on update, the buffer       will be trimmed to fit the existing buffer size. This flag has effect only on dynamic       buffers.   - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on       index buffers.</param>
+		///
+		/// <returns>Dynamic vertex buffer handle.</returns>
+		///
+		public static unsafe DynamicVertexBufferHandle CreateDynamicVertexBuffer(Memory* mem, in VertexLayout layout, ushort flags = (ushort)BufferFlags.None)
+			=> bgfx.create_dynamic_vertex_buffer_mem(mem, in layout, flags);
+
+		/// <summary>
+		/// Update dynamic vertex buffer.
+		/// </summary>
+		///
+		/// <param name="handle">Dynamic vertex buffer handle.</param>
+		/// <param name="startVertex">Start vertex.</param>
+		/// <param name="mem">Vertex buffer data.</param>
+		///
+		public static unsafe void Update(DynamicVertexBufferHandle handle, uint startVertex, Memory* mem)
+			=> bgfx.update_dynamic_vertex_buffer(handle, startVertex, mem);
+
+		/// <summary>
+		/// Destroy dynamic vertex buffer.
+		/// </summary>
+		///
+		/// <param name="handle">Dynamic vertex buffer handle.</param>
+		///
+		public static void Destroy(DynamicVertexBufferHandle handle)
+			=> bgfx.destroy_dynamic_vertex_buffer(handle);
+
+		/// <summary>
+		/// Returns number of requested or maximum available indices.
+		/// </summary>
+		///
+		/// <param name="num">Number of required indices.</param>
+		/// <param name="index32">Set to `true` if input indices will be 32-bit.</param>
+		///
+		/// <returns>Number of requested or maximum available indices.</returns>
+		///
+		public static uint GetAvailTransientIndexBuffer(uint num, bool index32 = false)
+			=> bgfx.get_avail_transient_index_buffer(num, index32);
+
+		/// <summary>
+		/// Returns number of requested or maximum available vertices.
+		/// </summary>
+		///
+		/// <param name="num">Number of required vertices.</param>
+		/// <param name="layout">Vertex layout.</param>
+		///
+		/// <returns>Number of requested or maximum available vertices.</returns>
+		///
+		public static uint GetAvailTransientVertexBuffer(uint num, in VertexLayout layout)
+			=> bgfx.get_avail_transient_vertex_buffer(num, in layout);
+
+		/// <summary>
+		/// Returns number of requested or maximum available instance buffer slots.
+		/// </summary>
+		///
+		/// <param name="num">Number of required instances.</param>
+		/// <param name="stride">Stride per instance.</param>
+		///
+		/// <returns>Number of requested or maximum available instance buffer slots.</returns>
+		///
+		public static uint GetAvailInstanceDataBuffer(uint num, ushort stride)
+			=> bgfx.get_avail_instance_data_buffer(num, stride);
+
+		/// <summary>
+		/// Allocate transient index buffer.
+		///
+		/// </summary>
+		///
+		/// <param name="tib">TransientIndexBuffer structure will be filled, and will be valid for the duration of frame, and can be reused for multiple draw calls.</param>
+		/// <param name="num">Number of indices to allocate.</param>
+		/// <param name="index32">Set to `true` if input indices will be 32-bit.</param>
+		///
+		public static void AllocTransientIndexBuffer(out TransientIndexBuffer tib, uint num, bool index32 = false)
+			=> bgfx.alloc_transient_index_buffer(out tib, num, index32);
+
+		/// <summary>
+		/// Allocate transient vertex buffer.
+		/// </summary>
+		///
+		/// <param name="tvb">TransientVertexBuffer structure will be filled, and will be valid for the duration of frame, and can be reused for multiple draw calls.</param>
+		/// <param name="num">Number of vertices to allocate.</param>
+		/// <param name="layout">Vertex layout.</param>
+		///
+		public static void AllocTransientVertexBuffer(out TransientVertexBuffer tvb, uint num, in VertexLayout layout)
+			=> bgfx.alloc_transient_vertex_buffer(out tvb, num, in layout);
+
+		/// <summary>
+		/// Check for required space and allocate transient vertex and index
+		/// buffers. If both space requirements are satisfied function returns
+		/// true.
+		///
+		/// </summary>
+		///
+		/// <param name="tvb">TransientVertexBuffer structure will be filled, and will be valid for the duration of frame, and can be reused for multiple draw calls.</param>
+		/// <param name="layout">Vertex layout.</param>
+		/// <param name="numVertices">Number of vertices to allocate.</param>
+		/// <param name="tib">TransientIndexBuffer structure will be filled, and will be valid for the duration of frame, and can be reused for multiple draw calls.</param>
+		/// <param name="numIndices">Number of indices to allocate.</param>
+		/// <param name="index32">Set to `true` if input indices will be 32-bit.</param>
+		///
+		public static bool AllocTransientBuffers(out TransientVertexBuffer tvb, in VertexLayout layout, uint numVertices, out TransientIndexBuffer tib, uint numIndices, bool index32 = false)
+			=> bgfx.alloc_transient_buffers(out tvb, in layout, numVertices, out tib, numIndices, index32);
+
+		/// <summary>
+		/// Allocate instance data buffer.
+		/// </summary>
+		///
+		/// <param name="idb">InstanceDataBuffer structure will be filled, and will be valid for duration of frame, and can be reused for multiple draw calls.</param>
+		/// <param name="num">Number of instances.</param>
+		/// <param name="stride">Instance stride. Must be multiple of 16.</param>
+		///
+		public static void AllocInstanceDataBuffer(out InstanceDataBuffer idb, uint num, ushort stride)
+			=> bgfx.alloc_instance_data_buffer(out idb, num, stride);
+
+		/// <summary>
+		/// Create draw indirect buffer.
+		/// </summary>
+		///
+		/// <param name="num">Number of indirect calls.</param>
+		///
+		/// <returns>Indirect buffer handle.</returns>
+		///
+		public static IndirectBufferHandle CreateIndirectBuffer(uint num)
+			=> bgfx.create_indirect_buffer(num);
+
+		/// <summary>
+		/// Destroy draw indirect buffer.
+		/// </summary>
+		///
+		/// <param name="handle">Indirect buffer handle.</param>
+		///
+		public static void Destroy(IndirectBufferHandle handle)
+			=> bgfx.destroy_indirect_buffer(handle);
+
+		/// <summary>
+		/// Create shader from memory buffer.
+		///
+		/// @remarks
+		///   Shader binary is obtained by compiling shader offline with shaderc command line tool.
+		///
+		/// </summary>
+		///
+		/// <param name="mem">Shader binary.</param>
+		///
+		/// <returns>Shader handle.</returns>
+		///
+		public static unsafe ShaderHandle CreateShader(Memory* mem)
+			=> bgfx.create_shader(mem);
+
+		/// <summary>
+		/// Returns the number of uniforms and uniform handles used inside a shader.
+		///
+		/// @remarks
+		///   Only non-predefined uniforms are returned.
+		///
+		/// </summary>
+		///
+		/// <param name="handle">Shader handle.</param>
+		/// <param name="uniforms">UniformHandle array where data will be stored.</param>
+		///
+		/// <returns>Number of uniforms used by shader.</returns>
+		///
+		/// <remarks>The span's length supplies the count, and always passes a buffer. Use the overload without <c>uniforms</c> to pass NULL.</remarks>
+		///
+		public static ushort GetShaderUniforms(ShaderHandle handle, Span<UniformHandle> uniforms)
+			=> bgfx.get_shader_uniforms(handle, uniforms);
+
+		/// <summary>
+		/// Returns the number of uniforms and uniform handles used inside a shader.
+		///
+		/// @remarks
+		///   Only non-predefined uniforms are returned.
+		///
+		/// </summary>
+		///
+		/// <param name="handle">Shader handle.</param>
+		/// <param name="max">Maximum capacity of array.</param>
+		///
+		/// <returns>Number of uniforms used by shader.</returns>
+		///
+		/// <remarks>Passes NULL for <c>uniforms</c>.</remarks>
+		///
+		public static ushort GetShaderUniforms(ShaderHandle handle, ushort max = 0)
+			=> bgfx.get_shader_uniforms(handle, max);
+
+		/// <summary>
+		/// Set shader debug name.
+		/// </summary>
+		///
+		/// <param name="handle">Shader handle.</param>
+		/// <param name="name">Shader name.</param>
+		///
+		public static void SetName(ShaderHandle handle, string name)
+			=> bgfx.set_shader_name(handle, name, int.MaxValue);
+
+		/// <summary>
+		/// Destroy shader.
+		///
+		/// @remark Once a shader program is created with handle,
+		///   it is safe to destroy that shader.
+		///
+		/// </summary>
+		///
+		/// <param name="handle">Shader handle.</param>
+		///
+		public static void Destroy(ShaderHandle handle)
+			=> bgfx.destroy_shader(handle);
+
+		/// <summary>
+		/// Create program with vertex and fragment shaders.
+		/// </summary>
+		///
+		/// <param name="vsh">Vertex shader.</param>
+		/// <param name="fsh">Fragment shader.</param>
+		/// <param name="destroyShaders">If true, shaders will be destroyed when program is destroyed.</param>
+		///
+		/// <returns>Program handle if vertex shader output and fragment shader input are matching, otherwise returns invalid program handle.</returns>
+		///
+		public static ProgramHandle CreateProgram(ShaderHandle vsh, ShaderHandle fsh, bool destroyShaders = false)
+			=> bgfx.create_program(vsh, fsh, destroyShaders);
+
+		/// <summary>
+		/// Create program with compute shader.
+		/// </summary>
+		///
+		/// <param name="csh">Compute shader.</param>
+		/// <param name="destroyShaders">If true, shaders will be destroyed when program is destroyed.</param>
+		///
+		/// <returns>Program handle.</returns>
+		///
+		public static ProgramHandle CreateProgram(ShaderHandle csh, bool destroyShaders = false)
+			=> bgfx.create_compute_program(csh, destroyShaders);
+
+		/// <summary>
+		/// Destroy program.
+		/// </summary>
+		///
+		/// <param name="handle">Program handle.</param>
+		///
+		public static void Destroy(ProgramHandle handle)
+			=> bgfx.destroy_program(handle);
+
+		/// <summary>
+		/// Validate texture parameters.
+		/// </summary>
+		///
+		/// <param name="depth">Depth dimension of volume texture.</param>
+		/// <param name="cubeMap">Indicates that texture contains cubemap.</param>
+		/// <param name="numLayers">Number of layers in texture array.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="flags">Texture flags. See `BGFX_TEXTURE_*`.</param>
+		///
+		/// <returns>True if a texture with the same parameters can be created.</returns>
+		///
+		public static bool IsTextureValid(ushort depth, bool cubeMap, ushort numLayers, TextureFormat format, ulong flags)
+			=> bgfx.is_texture_valid(depth, cubeMap, numLayers, format, flags);
+
+		/// <summary>
+		/// Validate video codec parameters. Use to check whether the requested
+		/// combination of codec / bit depth / chroma / dimensions / DPB layout can
+		/// be hardware decoded on the current device. Coarse capability discovery
+		/// is `Caps::supported &amp; BGFX_CAPS_VIDEO_DECODE` and `Caps::codecs[]`.
+		/// </summary>
+		///
+		/// <param name="codec">Video codec. See: `VideoCodec::Enum`.</param>
+		/// <param name="chroma">Chroma subsampling. 0 = 4:2:0, 2 = 4:2:2, 4 = 4:4:4.</param>
+		/// <param name="bitDepth">Bit depth per component. 8, 10 or 12.</param>
+		/// <param name="codedWidth">Coded picture width (macroblock / CTU / superblock aligned).</param>
+		/// <param name="codedHeight">Coded picture height.</param>
+		/// <param name="maxDpbSlots">Maximum decoded picture buffer slot count.</param>
+		/// <param name="maxActiveReferences">Maximum number of reference frames active at once.</param>
+		///
+		/// <returns>True if a video decoder with the same parameters can be created.</returns>
+		///
+		public static bool IsVideoCodecValid(VideoCodec codec, byte chroma, byte bitDepth, ushort codedWidth, ushort codedHeight, byte maxDpbSlots, byte maxActiveReferences)
+			=> bgfx.is_video_codec_valid(codec, chroma, bitDepth, codedWidth, codedHeight, maxDpbSlots, maxActiveReferences);
+
+		/// <summary>
+		/// Validate frame buffer parameters.
+		/// </summary>
+		///
+		/// <param name="attachment">Attachment texture info. See: `bgfx::Attachment`.</param>
+		///
+		/// <returns>True if a frame buffer with the same parameters can be created.</returns>
+		///
+		public static bool IsFrameBufferValid(ReadOnlySpan<Attachment> attachment)
+			=> bgfx.is_frame_buffer_valid(attachment);
+
+		/// <summary>
+		/// Calculate amount of memory required for texture.
+		/// </summary>
+		///
+		/// <param name="info">Resulting texture info structure. See: `TextureInfo`.</param>
+		/// <param name="width">Width.</param>
+		/// <param name="height">Height.</param>
+		/// <param name="depth">Depth dimension of volume texture.</param>
+		/// <param name="cubeMap">Indicates that texture contains cubemap.</param>
+		/// <param name="hasMips">Indicates that texture contains full mip-map chain.</param>
+		/// <param name="numLayers">Number of layers in texture array.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		///
+		public static void CalcTextureSize(out TextureInfo info, ushort width, ushort height, ushort depth, bool cubeMap, bool hasMips, ushort numLayers, TextureFormat format)
+			=> bgfx.calc_texture_size(out info, width, height, depth, cubeMap, hasMips, numLayers, format);
+
+		/// <summary>
+		/// Create texture from memory buffer.
+		/// </summary>
+		///
+		/// <param name="mem">DDS, KTX or PVR texture binary data.</param>
+		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="skip">Skip top level mips when parsing texture.</param>
+		/// <param name="info">When non-`NULL` is specified it returns parsed texture information.</param>
+		///
+		/// <returns>Texture handle.</returns>
+		///
+		/// <remarks>Never passes NULL for <c>info</c>. Use the overload without <c>info</c> to pass NULL.</remarks>
+		///
+		public static unsafe TextureHandle CreateTexture(Memory* mem, ulong flags, byte skip, out TextureInfo info)
+			=> bgfx.create_texture(mem, flags, skip, out info);
+
+		/// <summary>
+		/// Create texture from memory buffer.
+		/// </summary>
+		///
+		/// <param name="mem">DDS, KTX or PVR texture binary data.</param>
+		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="skip">Skip top level mips when parsing texture.</param>
+		///
+		/// <returns>Texture handle.</returns>
+		///
+		/// <remarks>Passes NULL for <c>info</c>.</remarks>
+		///
+		public static unsafe TextureHandle CreateTexture(Memory* mem, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None, byte skip = 0)
+			=> bgfx.create_texture(mem, flags, skip);
+
+		/// <summary>
+		/// Create 2D texture.
+		/// </summary>
+		///
+		/// <param name="width">Width.</param>
+		/// <param name="height">Height.</param>
+		/// <param name="hasMips">Indicates that texture contains full mip-map chain. Ignored when `BGFX_TEXTURE_MIP_COUNT` is set in flags.</param>
+		/// <param name="numLayers">Number of layers in texture array.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="mem">Texture data. If `mem` is non-NULL, created texture will be immutable. If `mem` is NULL content of the texture is uninitialized. When `numLayers` is more than 1, expected memory layout is texture and all mips together for each array element.</param>
+		/// <param name="external">Native API pointer to texture.</param>
+		///
+		/// <returns>Texture handle.</returns>
+		///
+		public static unsafe TextureHandle CreateTexture2D(ushort width, ushort height, bool hasMips, ushort numLayers, TextureFormat format, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None, Memory* mem = null, ulong external = 0)
+			=> bgfx.create_texture_2d(width, height, hasMips, numLayers, format, flags, mem, external);
+
+		/// <summary>
+		/// Create texture with size based on back-buffer ratio. Texture will maintain ratio
+		/// if back buffer resolution changes.
+		/// </summary>
+		///
+		/// <param name="ratio">Texture size in respect to back-buffer size. See: `BackbufferRatio::Enum`.</param>
+		/// <param name="hasMips">Indicates that texture contains full mip-map chain. Ignored when `BGFX_TEXTURE_MIP_COUNT` is set in flags.</param>
+		/// <param name="numLayers">Number of layers in texture array.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		///
+		/// <returns>Texture handle.</returns>
+		///
+		public static TextureHandle CreateTexture2D(BackbufferRatio ratio, bool hasMips, ushort numLayers, TextureFormat format, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None)
+			=> bgfx.create_texture_2d_scaled(ratio, hasMips, numLayers, format, flags);
+
+		/// <summary>
+		/// Allocate transient 2D texture. It's valid until `bgfx::frame` is called, and freed by
+		/// bgfx (never destroyed). Its content is undefined: the frame's first use must write all
+		/// of it (clear, blit, compute write).
+		/// </summary>
+		///
+		/// <param name="width">Width.</param>
+		/// <param name="height">Height.</param>
+		/// <param name="hasMips">Indicates that texture contains full mip-map chain.</param>
+		/// <param name="numLayers">Number of layers in texture array.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST` is required, `BGFX_TEXTURE_READ_BACK` is not allowed.</param>
+		///
+		/// <returns>Texture handle, or invalid handle when no texture handle is available.</returns>
+		///
+		public static TextureHandle AllocTransientTexture2D(ushort width, ushort height, bool hasMips, ushort numLayers, TextureFormat format, ulong flags)
+			=> bgfx.alloc_transient_texture_2d(width, height, hasMips, numLayers, format, flags);
+
+		/// <summary>
+		/// Create 3D texture.
+		/// </summary>
+		///
+		/// <param name="width">Width.</param>
+		/// <param name="height">Height.</param>
+		/// <param name="depth">Depth.</param>
+		/// <param name="hasMips">Indicates that texture contains full mip-map chain. Ignored when `BGFX_TEXTURE_MIP_COUNT` is set in flags.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="mem">Texture data. If `mem` is non-NULL, created texture will be immutable. If `mem` is NULL content of the texture is uninitialized. When `_numLayers` is more than 1, expected memory layout is texture and all mips together for each array element.</param>
+		/// <param name="external">Native API pointer to texture.</param>
+		///
+		/// <returns>Texture handle.</returns>
+		///
+		public static unsafe TextureHandle CreateTexture3D(ushort width, ushort height, ushort depth, bool hasMips, TextureFormat format, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None, Memory* mem = null, ulong external = 0)
+			=> bgfx.create_texture_3d(width, height, depth, hasMips, format, flags, mem, external);
+
+		/// <summary>
+		/// Allocate transient 3D texture. It's valid until `bgfx::frame` is called, and freed by
+		/// bgfx (never destroyed). Its content is undefined: the frame's first use must write all
+		/// of it (clear, blit, compute write).
+		/// </summary>
+		///
+		/// <param name="width">Width.</param>
+		/// <param name="height">Height.</param>
+		/// <param name="depth">Depth.</param>
+		/// <param name="hasMips">Indicates that texture contains full mip-map chain.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST` is required, `BGFX_TEXTURE_READ_BACK` is not allowed.</param>
+		///
+		/// <returns>Texture handle, or invalid handle when no texture handle is available.</returns>
+		///
+		public static TextureHandle AllocTransientTexture3D(ushort width, ushort height, ushort depth, bool hasMips, TextureFormat format, ulong flags)
+			=> bgfx.alloc_transient_texture_3d(width, height, depth, hasMips, format, flags);
+
+		/// <summary>
+		/// Create Cube texture.
+		/// </summary>
+		///
+		/// <param name="size">Cube side size.</param>
+		/// <param name="hasMips">Indicates that texture contains full mip-map chain. Ignored when `BGFX_TEXTURE_MIP_COUNT` is set in flags.</param>
+		/// <param name="numLayers">Number of layers in texture array.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="mem">Texture data. If `mem` is non-NULL, created texture will be immutable. If `mem` is NULL content of the texture is uninitialized. When `numLayers` is more than</param>
+		/// <param name="external">Native API pointer to texture.</param>
+		///
+		/// <returns>Texture handle.</returns>
+		///
+		public static unsafe TextureHandle CreateTextureCube(ushort size, bool hasMips, ushort numLayers, TextureFormat format, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None, Memory* mem = null, ulong external = 0)
+			=> bgfx.create_texture_cube(size, hasMips, numLayers, format, flags, mem, external);
+
+		/// <summary>
+		/// Allocate transient cube texture. It's valid until `bgfx::frame` is called, and freed by
+		/// bgfx (never destroyed). Its content is undefined: the frame's first use must write all
+		/// of it (clear, blit, compute write).
+		/// </summary>
+		///
+		/// <param name="size">Cube side size.</param>
+		/// <param name="hasMips">Indicates that texture contains full mip-map chain.</param>
+		/// <param name="numLayers">Number of layers in texture array.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST` is required, `BGFX_TEXTURE_READ_BACK` is not allowed.</param>
+		///
+		/// <returns>Texture handle, or invalid handle when no texture handle is available.</returns>
+		///
+		public static TextureHandle AllocTransientTextureCube(ushort size, bool hasMips, ushort numLayers, TextureFormat format, ulong flags)
+			=> bgfx.alloc_transient_texture_cube(size, hasMips, numLayers, format, flags);
+
+		/// <summary>
+		/// Update 2D texture.
+		///
+		/// @attention It's valid to update only mutable texture. See `bgfx::createTexture2D` for more info.
+		///
+		/// </summary>
+		///
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="layer">Layer in texture array.</param>
+		/// <param name="mip">Mip level.</param>
+		/// <param name="x">X offset in texture.</param>
+		/// <param name="y">Y offset in texture.</param>
+		/// <param name="width">Width of texture block.</param>
+		/// <param name="height">Height of texture block.</param>
+		/// <param name="mem">Texture update data.</param>
+		/// <param name="pitch">Pitch of input image (bytes). When pitch is set to UINT16_MAX, it will be calculated internally based on width.</param>
+		///
+		public static unsafe void UpdateTexture2D(TextureHandle handle, ushort layer, byte mip, ushort x, ushort y, ushort width, ushort height, Memory* mem, ushort pitch = ushort.MaxValue)
+			=> bgfx.update_texture_2d(handle, layer, mip, x, y, width, height, mem, pitch);
+
+		/// <summary>
+		/// Update 3D texture.
+		///
+		/// @attention It's valid to update only mutable texture. See `bgfx::createTexture3D` for more info.
+		///
+		/// </summary>
+		///
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="mip">Mip level.</param>
+		/// <param name="x">X offset in texture.</param>
+		/// <param name="y">Y offset in texture.</param>
+		/// <param name="z">Z offset in texture.</param>
+		/// <param name="width">Width of texture block.</param>
+		/// <param name="height">Height of texture block.</param>
+		/// <param name="depth">Depth of texture block.</param>
+		/// <param name="mem">Texture update data.</param>
+		///
+		public static unsafe void UpdateTexture3D(TextureHandle handle, byte mip, ushort x, ushort y, ushort z, ushort width, ushort height, ushort depth, Memory* mem)
+			=> bgfx.update_texture_3d(handle, mip, x, y, z, width, height, depth, mem);
+
+		/// <summary>
+		/// Update Cube texture.
+		///
+		/// @attention It's valid to update only mutable texture. See `bgfx::createTextureCube` for more info.
+		///
+		/// </summary>
+		///
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="layer">Layer in texture array.</param>
+		/// <param name="side">Cubemap side `BGFX_CUBE_MAP_&lt;POSITIVE or NEGATIVE&gt;_&lt;X, Y or Z&gt;`,   where 0 is +X, 1 is -X, 2 is +Y, 3 is -Y, 4 is +Z, and 5 is -Z.                  +----------+                  |-z       2|                  | ^  +y    |                  | |        |    Unfolded cube:                  | +----&gt;+x |       +----------+----------+----------+----------+       |+y       1|+y       4|+y       0|+y       5|       | ^  -x    | ^  +z    | ^  +x    | ^  -z    |       | |        | |        | |        | |        |       | +----&gt;+z | +----&gt;+x | +----&gt;-z | +----&gt;-x |       +----------+----------+----------+----------+                  |+z       3|                  | ^  -y    |                  | |        |                  | +----&gt;+x |                  +----------+</param>
+		/// <param name="mip">Mip level.</param>
+		/// <param name="x">X offset in texture.</param>
+		/// <param name="y">Y offset in texture.</param>
+		/// <param name="width">Width of texture block.</param>
+		/// <param name="height">Height of texture block.</param>
+		/// <param name="mem">Texture update data.</param>
+		/// <param name="pitch">Pitch of input image (bytes). When pitch is set to UINT16_MAX, it will be calculated internally based on width.</param>
+		///
+		public static unsafe void UpdateTextureCube(TextureHandle handle, ushort layer, byte side, byte mip, ushort x, ushort y, ushort width, ushort height, Memory* mem, ushort pitch = ushort.MaxValue)
+			=> bgfx.update_texture_cube(handle, layer, side, mip, x, y, width, height, mem, pitch);
+
+		/// <summary>
+		/// Clear a texture subresource range to zero.
+		///
+		/// </summary>
+		///
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="mip">First mip level.</param>
+		/// <param name="numMips">Number of mip levels.</param>
+		/// <param name="layer">First array layer (or 3D depth slice base).</param>
+		/// <param name="numLayers">Number of layers.</param>
+		///
+		public static void Clear(TextureHandle handle, byte mip = 0, byte numMips = byte.MaxValue, ushort layer = 0, ushort numLayers = ushort.MaxValue)
+			=> bgfx.clear_texture(handle, mip, numMips, layer, numLayers);
+
+		/// <summary>
+		/// Read back texture content.
+		///
+		/// @remarks
+		///   Read back is asynchronous, and the result is available at the returned frame.
+		///   `TextureRegion::z` selects cube face, 3D slice, or array layer. The region must
+		///   cover the whole mip.
+		///
+		///   Read back is not intended to be used in the main render loop, since it stalls
+		///   the GPU.
+		///
+		/// @attention Texture must be created with `BGFX_TEXTURE_READ_BACK` flag.
+		///            It's a texture for CPU readback, and can't be a GPU resource
+		///            at the same time. See `examples/30-picking`.
+		///
+		/// </summary>
+		///
+		/// <param name="src">Source texture region.</param>
+		/// <param name="data">Destination buffer.</param>
+		///
+		/// <returns>Frame number when the result will be available. See: `bgfx::frame`. If the device is lost before then, `bgfx::CallbackI::fatal` reports `Fatal::DeviceLost` in that frame, and `data` is left untouched.</returns>
+		///
+		public static unsafe uint Read(in TextureRegion src, void* data)
+			=> bgfx.read_texture(in src, data);
+
+		/// <summary>
+		/// Set texture debug name.
+		/// </summary>
+		///
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="name">Texture name.</param>
+		///
+		public static void SetName(TextureHandle handle, string name)
+			=> bgfx.set_texture_name(handle, name, int.MaxValue);
+
+		/// <summary>
+		/// Returns texture direct access pointer.
+		///
+		/// @attention Availability depends on: `BGFX_CAPS_TEXTURE_DIRECT_ACCESS`. This feature
+		///   is available on GPUs that have unified memory architecture (UMA) support.
+		///
+		/// </summary>
+		///
+		/// <param name="handle">Texture handle.</param>
+		///
+		/// <returns>Pointer to texture memory. If returned pointer is `NULL` direct access is not available for this texture. If pointer is `UINTPTR_MAX` sentinel value it means texture is pending creation. Pointer returned can be cached and it will be valid until texture is destroyed.</returns>
+		///
+		public static unsafe void* GetDirectAccessPtr(TextureHandle handle)
+			=> bgfx.get_direct_access_ptr(handle);
+
+		/// <summary>
+		/// Destroy texture.
+		/// </summary>
+		///
+		/// <param name="handle">Texture handle.</param>
+		///
+		public static void Destroy(TextureHandle handle)
+			=> bgfx.destroy_texture(handle);
+
+		/// <summary>
+		/// Create frame buffer (simple).
+		/// </summary>
+		///
+		/// <param name="width">Texture width.</param>
+		/// <param name="height">Texture height.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="textureFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		///
+		/// <returns>Frame buffer handle.</returns>
+		///
+		public static FrameBufferHandle CreateFrameBuffer(ushort width, ushort height, TextureFormat format, ulong textureFlags = (ulong)SamplerFlags.UClamp | (ulong)SamplerFlags.VClamp)
+			=> bgfx.create_frame_buffer(width, height, format, textureFlags);
+
+		/// <summary>
+		/// Create frame buffer with size based on back-buffer ratio. Frame buffer will maintain ratio
+		/// if back buffer resolution changes.
+		/// </summary>
+		///
+		/// <param name="ratio">Frame buffer size in respect to back-buffer size. See: `BackbufferRatio::Enum`.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="textureFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		///
+		/// <returns>Frame buffer handle.</returns>
+		///
+		public static FrameBufferHandle CreateFrameBuffer(BackbufferRatio ratio, TextureFormat format, ulong textureFlags = (ulong)SamplerFlags.UClamp | (ulong)SamplerFlags.VClamp)
+			=> bgfx.create_frame_buffer_scaled(ratio, format, textureFlags);
+
+		/// <summary>
+		/// Create MRT frame buffer from texture handles (simple).
+		/// </summary>
+		///
+		/// <param name="handles">Texture attachments.</param>
+		/// <param name="destroyTexture">If true, textures will be destroyed when frame buffer is destroyed.</param>
+		///
+		/// <returns>Frame buffer handle.</returns>
+		///
+		public static FrameBufferHandle CreateFrameBuffer(ReadOnlySpan<TextureHandle> handles, bool destroyTexture = false)
+			=> bgfx.create_frame_buffer_from_handles(handles, destroyTexture);
+
+		/// <summary>
+		/// Create MRT frame buffer from texture handles with specific layer and
+		/// mip level.
+		/// </summary>
+		///
+		/// <param name="attachment">Attachment texture info. See: `bgfx::Attachment`.</param>
+		/// <param name="destroyTexture">If true, textures will be destroyed when frame buffer is destroyed.</param>
+		///
+		/// <returns>Frame buffer handle.</returns>
+		///
+		public static FrameBufferHandle CreateFrameBuffer(ReadOnlySpan<Attachment> attachment, bool destroyTexture = false)
+			=> bgfx.create_frame_buffer_from_attachment(attachment, destroyTexture);
+
+		/// <summary>
+		/// Allocate transient MRT frame buffer from texture handles (simple). It's valid until
+		/// `bgfx::frame` is called, and freed by bgfx (never destroyed). Attachments can be
+		/// transient textures (`bgfx::allocTransientTexture2D`) allocated this frame, or textures;
+		/// textures are never destroyed with it.
+		/// </summary>
+		///
+		/// <param name="handles">Texture attachments.</param>
+		///
+		/// <returns>Frame buffer handle, or invalid handle when no frame buffer handle is available.</returns>
+		///
+		public static FrameBufferHandle AllocTransientFrameBuffer(ReadOnlySpan<TextureHandle> handles)
+			=> bgfx.alloc_transient_frame_buffer_from_handles(handles);
+
+		/// <summary>
+		/// Allocate transient MRT frame buffer from texture handles with specific layer and mip
+		/// level. It's valid until `bgfx::frame` is called, and freed by bgfx (never destroyed).
+		/// Attachments can be transient textures (`bgfx::allocTransientTexture2D`) allocated this
+		/// frame, or textures; textures are never destroyed with it.
+		/// </summary>
+		///
+		/// <param name="attachment">Attachment texture info. See: `bgfx::Attachment`.</param>
+		///
+		/// <returns>Frame buffer handle, or invalid handle when no frame buffer handle is available.</returns>
+		///
+		public static FrameBufferHandle AllocTransientFrameBuffer(ReadOnlySpan<Attachment> attachment)
+			=> bgfx.alloc_transient_frame_buffer_from_attachment(attachment);
+
+		/// <summary>
+		/// Create a frame buffer for a window, from a full swap chain description.
+		///
+		/// @remarks
+		///   Frame buffer cannot be used for sampling.
+		///
+		/// @attention Availability depends on: `BGFX_CAPS_SWAP_CHAIN`.
+		///
+		/// </summary>
+		///
+		/// <param name="desc">Swap chain description. See: `bgfx::SwapChain`.</param>
+		///
+		/// <returns>Frame buffer handle.</returns>
+		///
+		public static FrameBufferHandle CreateFrameBuffer(in SwapChain desc)
+			=> bgfx.create_frame_buffer_from_swap_chain(in desc);
+
+		/// <summary>
+		/// Change a swap chain's size, format or per-surface flags, in place.
+		///
+		/// The frame buffer handle stays valid, so nothing that refers to it has to be
+		/// rebuilt. Pass `BGFX_INVALID_HANDLE` to address the window bgfx was
+		/// initialized with.
+		///
+		/// @attention Availability depends on: `BGFX_CAPS_SWAP_CHAIN`.
+		///
+		/// </summary>
+		///
+		/// <param name="handle">Window frame buffer handle. The window bgfx was initialized with is not addressed here; it is `bgfx::reset`'s swap chain.</param>
+		/// <param name="desc">Swap chain description. See: `bgfx::SwapChain`.</param>
+		///
+		public static void UpdateSwapChain(FrameBufferHandle handle, in SwapChain desc)
+			=> bgfx.update_swap_chain(handle, in desc);
+
+		/// <summary>
+		/// Set frame buffer debug name.
+		/// </summary>
+		///
+		/// <param name="handle">Frame buffer handle.</param>
+		/// <param name="name">Frame buffer name.</param>
+		///
+		public static void SetName(FrameBufferHandle handle, string name)
+			=> bgfx.set_frame_buffer_name(handle, name, int.MaxValue);
+
+		/// <summary>
+		/// Obtain texture handle of frame buffer attachment.
+		/// </summary>
+		///
+		/// <param name="handle">Frame buffer handle.</param>
+		///
+		public static TextureHandle GetTexture(FrameBufferHandle handle, byte attachment = 0)
+			=> bgfx.get_texture(handle, attachment);
+
+		/// <summary>
+		/// Destroy frame buffer.
+		/// </summary>
+		///
+		/// <param name="handle">Frame buffer handle.</param>
+		///
+		public static void Destroy(FrameBufferHandle handle)
+			=> bgfx.destroy_frame_buffer(handle);
+
+		/// <summary>
+		/// Create shader uniform parameter.
+		///
+		/// @remarks
+		///   1. Uniform names are unique. It's valid to call `bgfx::createUniform`
+		///      multiple times with the same uniform name. The library will always
+		///      return the same handle, but the handle reference count will be
+		///      incremented. This means that the same number of `bgfx::destroyUniform`
+		///      must be called to properly destroy the uniform.
+		///
+		///   2. Predefined uniforms (declared in `bgfx_shader.sh`):
+		///      - `u_viewRect vec4(x, y, width, height)` - view rectangle for current
+		///        view, in pixels.
+		///      - `u_viewTexel vec4(1.0/width, 1.0/height, undef, undef)` - inverse
+		///        width and height
+		///      - `u_view mat4` - view matrix
+		///      - `u_invView mat4` - inverted view matrix
+		///      - `u_proj mat4` - projection matrix
+		///      - `u_invProj mat4` - inverted projection matrix
+		///      - `u_viewProj mat4` - concatenated view projection matrix
+		///      - `u_invViewProj mat4` - concatenated inverted view projection matrix
+		///      - `u_model mat4[BGFX_CONFIG_MAX_BONES]` - array of model matrices.
+		///      - `u_modelView mat4` - concatenated model view matrix, only first
+		///        model matrix from array is used.
+		///      - `u_invModelView mat4` - inverted concatenated model view matrix.
+		///      - `u_modelViewProj mat4` - concatenated model view projection matrix.
+		///      - `u_alphaRef float` - alpha reference value for alpha test.
+		///
+		/// </summary>
+		///
+		/// <param name="name">Uniform name in shader.</param>
+		/// <param name="type">Type of uniform (See: `bgfx::UniformType`).</param>
+		/// <param name="num">Number of elements in array.</param>
+		///
+		/// <returns>Handle to uniform object.</returns>
+		///
+		public static UniformHandle CreateUniform(string name, UniformType type, ushort num = 1)
+			=> bgfx.create_uniform(name, type, num);
+
+		/// <summary>
+		/// Create shader uniform parameter.
+		///
+		/// @remarks
+		///   1. Uniform names are unique. It's valid to call `bgfx::createUniform`
+		///      multiple times with the same uniform name. The library will always
+		///      return the same handle, but the handle reference count will be
+		///      incremented. This means that the same number of `bgfx::destroyUniform`
+		///      must be called to properly destroy the uniform.
+		///
+		///   2. Predefined uniforms (declared in `bgfx_shader.sh`):
+		///      - `u_viewRect vec4(x, y, width, height)` - view rectangle for current
+		///        view, in pixels.
+		///      - `u_viewTexel vec4(1.0/width, 1.0/height, undef, undef)` - inverse
+		///        width and height
+		///      - `u_view mat4` - view matrix
+		///      - `u_invView mat4` - inverted view matrix
+		///      - `u_proj mat4` - projection matrix
+		///      - `u_invProj mat4` - inverted projection matrix
+		///      - `u_viewProj mat4` - concatenated view projection matrix
+		///      - `u_invViewProj mat4` - concatenated inverted view projection matrix
+		///      - `u_model mat4[BGFX_CONFIG_MAX_BONES]` - array of model matrices.
+		///      - `u_modelView mat4` - concatenated model view matrix, only first
+		///        model matrix from array is used.
+		///      - `u_invModelView mat4` - inverted concatenated model view matrix.
+		///      - `u_modelViewProj mat4` - concatenated model view projection matrix.
+		///      - `u_alphaRef float` - alpha reference value for alpha test.
+		///
+		/// </summary>
+		///
+		/// <param name="name">Uniform name in shader.</param>
+		/// <param name="freq">Uniform change frequency (See: `bgfx::UniformFreq`).</param>
+		/// <param name="type">Type of uniform (See: `bgfx::UniformType`).</param>
+		/// <param name="num">Number of elements in array.</param>
+		///
+		/// <returns>Handle to uniform object.</returns>
+		///
+		public static UniformHandle CreateUniform(string name, UniformFreq freq, UniformType type, ushort num = 1)
+			=> bgfx.create_uniform_with_freq(name, freq, type, num);
+
+		/// <summary>
+		/// Retrieve uniform info.
+		/// </summary>
+		///
+		/// <param name="handle">Handle to uniform object.</param>
+		/// <param name="info">Uniform info.</param>
+		///
+		public static void GetUniformInfo(UniformHandle handle, out UniformInfo info)
+			=> bgfx.get_uniform_info(handle, out info);
+
+		/// <summary>
+		/// Destroy shader uniform parameter.
+		/// </summary>
+		///
+		/// <param name="handle">Handle to uniform object.</param>
+		///
+		public static void Destroy(UniformHandle handle)
+			=> bgfx.destroy_uniform(handle);
+
+		/// <summary>
+		/// Create occlusion query. Occlusion queries allow the GPU to determine
+		/// if any pixels passed the depth test.
+		/// </summary>
+		///
+		/// <returns>Handle to occlusion query object.</returns>
+		///
+		public static OcclusionQueryHandle CreateOcclusionQuery()
+			=> bgfx.create_occlusion_query();
+
+		/// <summary>
+		/// Retrieve occlusion query result from previous frame.
+		/// </summary>
+		///
+		/// <param name="handle">Handle to occlusion query object.</param>
+		/// <param name="result">Number of pixels that passed test. This argument can be `NULL` if result of occlusion query is not needed.</param>
+		///
+		/// <returns>Occlusion query result.</returns>
+		///
+		/// <remarks>Never passes NULL for <c>result</c>. Use the overload without <c>result</c> to pass NULL.</remarks>
+		///
+		public static OcclusionQueryResult GetResult(OcclusionQueryHandle handle, out int result)
+			=> bgfx.get_result(handle, out result);
+
+		/// <summary>
+		/// Retrieve occlusion query result from previous frame.
+		/// </summary>
+		///
+		/// <param name="handle">Handle to occlusion query object.</param>
+		///
+		/// <returns>Occlusion query result.</returns>
+		///
+		/// <remarks>Passes NULL for <c>result</c>.</remarks>
+		///
+		public static OcclusionQueryResult GetResult(OcclusionQueryHandle handle)
+			=> bgfx.get_result(handle);
+
+		/// <summary>
+		/// Destroy occlusion query.
+		/// </summary>
+		///
+		/// <param name="handle">Handle to occlusion query object.</param>
+		///
+		public static void Destroy(OcclusionQueryHandle handle)
+			=> bgfx.destroy_occlusion_query(handle);
+
+		/// <summary>
+		/// Set palette color value.
+		/// </summary>
+		///
+		/// <param name="index">Index into palette.</param>
+		/// <param name="rgba">RGBA floating point values.</param>
+		///
+		public static void SetPaletteColor(byte index, ReadOnlySpan<float> rgba)
+			=> bgfx.set_palette_color(index, rgba);
+
+		/// <summary>
+		/// Set palette color value.
+		/// </summary>
+		///
+		/// <param name="index">Index into palette.</param>
+		/// <param name="r">Red value (RGBA floating point values)</param>
+		/// <param name="g">Green value (RGBA floating point values)</param>
+		/// <param name="b">Blue value (RGBA floating point values)</param>
+		/// <param name="a">Alpha value (RGBA floating point values)</param>
+		///
+		public static void SetPaletteColor(byte index, float r, float g, float b, float a)
+			=> bgfx.set_palette_color_rgba32f(index, r, g, b, a);
+
+		/// <summary>
+		/// Set palette color value.
+		/// </summary>
+		///
+		/// <param name="index">Index into palette.</param>
+		/// <param name="rgba">Packed 32-bit RGBA value.</param>
+		///
+		public static void SetPaletteColor(byte index, uint rgba)
+			=> bgfx.set_palette_color_rgba8(index, rgba);
+
+		/// <summary>
+		/// Set view name.
+		///
+		/// @remarks
+		///   This is debug only feature.
+		///
+		///   In graphics debugger view name will appear as:
+		///
+		///       "nnnnc &lt;view name&gt;"
+		///        ^   ^ ^
+		///        |   +--- compute (C)
+		///        +------- view id
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="name">View name.</param>
+		///
+		public static void SetViewName(ushort id, string name)
+			=> bgfx.set_view_name(id, name, int.MaxValue);
+
+		/// <summary>
+		/// Set view rectangle. Draw primitive outside view will be clipped.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="x">Position x from the left corner of the window. Can be negative to place view origin outside of the window.</param>
+		/// <param name="y">Position y from the top corner of the window. Can be negative to place view origin outside of the window.</param>
+		/// <param name="width">Width of view port region.</param>
+		/// <param name="height">Height of view port region.</param>
+		/// <param name="minDepth">Viewport minimum depth (maps clip-space z=0).</param>
+		/// <param name="maxDepth">Viewport maximum depth (maps clip-space z=1).</param>
+		///
+		public static void SetViewRect(ushort id, short x, short y, ushort width, ushort height, float minDepth = 0.0f, float maxDepth = 1.0f)
+			=> bgfx.set_view_rect(id, x, y, width, height, minDepth, maxDepth);
+
+		/// <summary>
+		/// Set view rectangle. Draw primitive outside view will be clipped.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="x">Position x from the left corner of the window. Can be negative to place view origin outside of the window.</param>
+		/// <param name="y">Position y from the top corner of the window. Can be negative to place view origin outside of the window.</param>
+		/// <param name="ratio">Width and height will be set in respect to back-buffer size. See: `BackbufferRatio::Enum`.</param>
+		///
+		public static void SetViewRect(ushort id, short x, short y, BackbufferRatio ratio)
+			=> bgfx.set_view_rect_ratio(id, x, y, ratio);
+
+		/// <summary>
+		/// Set view scissor. Draw primitive outside view will be clipped. When
+		/// x, y, width and height are set to 0, scissor will be disabled.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="x">Position x from the left corner of the window.</param>
+		/// <param name="y">Position y from the top corner of the window.</param>
+		/// <param name="width">Width of view scissor region.</param>
+		/// <param name="height">Height of view scissor region.</param>
+		///
+		public static void SetViewScissor(ushort id, ushort x = 0, ushort y = 0, ushort width = 0, ushort height = 0)
+			=> bgfx.set_view_scissor(id, x, y, width, height);
+
+		/// <summary>
+		/// Set view depth bias. Applies to all draws in the view unless overridden per-draw
+		/// with `bgfx::setDepthControl`.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="constant">Constant depth bias.</param>
+		/// <param name="slopeScale">Slope-scaled depth bias.</param>
+		/// <param name="clamp">Depth bias clamp.</param>
+		///
+		public static void SetViewDepthBias(ushort id, int constant = 0, float slopeScale = 0.0f, float clamp = 0.0f)
+			=> bgfx.set_view_depth_bias(id, constant, slopeScale, clamp);
+
+		/// <summary>
+		/// Set view multisample coverage mask. Combined with the per-draw mask set by
+		/// `bgfx::setSampleMask`, so a draw can narrow the view's mask but not widen it.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="mask">Sample coverage mask.</param>
+		///
+		public static void SetViewSampleMask(ushort id, uint mask = uint.MaxValue)
+			=> bgfx.set_view_sample_mask(id, mask);
+
+		/// <summary>
+		/// Set view clear flags.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="flags">Clear flags. Use `BGFX_CLEAR_NONE` to remove any clear operation. See: `BGFX_CLEAR_*`.</param>
+		/// <param name="rgba">Color clear value.</param>
+		/// <param name="depth">Depth clear value.</param>
+		/// <param name="stencil">Stencil clear value.</param>
+		///
+		public static void SetViewClear(ushort id, ushort flags, uint rgba = 0x000000ff, float depth = 1.0f, byte stencil = 0)
+			=> bgfx.set_view_clear(id, flags, rgba, depth, stencil);
+
+		/// <summary>
+		/// Set view clear flags with different clear color for each
+		/// frame buffer texture. `bgfx::setPaletteColor` must be used to set up a
+		/// clear color palette. Frame buffer attachment with palette index set to
+		/// `UINT8_MAX` is not cleared.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="flags">Clear flags. Use `BGFX_CLEAR_NONE` to remove any clear operation. See: `BGFX_CLEAR_*`.</param>
+		/// <param name="depth">Depth clear value.</param>
+		/// <param name="stencil">Stencil clear value.</param>
+		/// <param name="c0">Palette index for frame buffer attachment 0.</param>
+		/// <param name="c1">Palette index for frame buffer attachment 1.</param>
+		/// <param name="c2">Palette index for frame buffer attachment 2.</param>
+		/// <param name="c3">Palette index for frame buffer attachment 3.</param>
+		/// <param name="c4">Palette index for frame buffer attachment 4.</param>
+		/// <param name="c5">Palette index for frame buffer attachment 5.</param>
+		/// <param name="c6">Palette index for frame buffer attachment 6.</param>
+		/// <param name="c7">Palette index for frame buffer attachment 7.</param>
+		///
+		public static void SetViewClear(ushort id, ushort flags, float depth, byte stencil, byte c0 = byte.MaxValue, byte c1 = byte.MaxValue, byte c2 = byte.MaxValue, byte c3 = byte.MaxValue, byte c4 = byte.MaxValue, byte c5 = byte.MaxValue, byte c6 = byte.MaxValue, byte c7 = byte.MaxValue)
+			=> bgfx.set_view_clear_mrt(id, flags, depth, stencil, c0, c1, c2, c3, c4, c5, c6, c7);
+
+		/// <summary>
+		/// Set view sorting mode.
+		///
+		/// @remarks
+		///   View mode must be set prior calling `bgfx::submit` for the view.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="mode">View sort mode. See `ViewMode::Enum`.</param>
+		///
+		public static void SetViewMode(ushort id, ViewMode mode = ViewMode.Default)
+			=> bgfx.set_view_mode(id, mode);
+
+		/// <summary>
+		/// Set view frame buffer.
+		///
+		/// @remarks
+		///   Not persistent after `bgfx::reset` call.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="handle">Frame buffer handle. Passing `BGFX_INVALID_HANDLE` as frame buffer handle will draw primitives from this view into default back buffer.</param>
+		///
+		public static void SetViewFrameBuffer(ushort id, FrameBufferHandle handle)
+			=> bgfx.set_view_frame_buffer(id, handle);
+
+		/// <summary>
+		/// Set view's view matrix and projection matrix,
+		/// all draw primitives in this view will use these two matrices.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="view">View matrix.</param>
+		/// <param name="proj">Projection matrix.</param>
+		///
+		public static unsafe void SetViewTransform(ushort id, void* view, void* proj)
+			=> bgfx.set_view_transform(id, view, proj);
+
+		/// <summary>
+		/// Post submit view reordering. A view in `order` that currently renders
+		/// outside the remapped range swaps places with the view it displaces, so the
+		/// order stays a permutation of all view ids.
+		/// </summary>
+		///
+		/// <param name="id">First view id.</param>
+		/// <param name="order">View remap id table. Passing `NULL` will reset view ids to default state.</param>
+		///
+		/// <remarks>The span's length supplies the count, and always passes a buffer. Use the overload without <c>order</c> to pass NULL.</remarks>
+		///
+		public static void SetViewOrder(ushort id, ReadOnlySpan<ushort> order)
+			=> bgfx.set_view_order(id, order);
+
+		/// <summary>
+		/// Post submit view reordering. A view in `order` that currently renders
+		/// outside the remapped range swaps places with the view it displaces, so the
+		/// order stays a permutation of all view ids.
+		/// </summary>
+		///
+		/// <param name="id">First view id.</param>
+		/// <param name="num">Number of views to remap.</param>
+		///
+		/// <remarks>Passes NULL for <c>order</c>.</remarks>
+		///
+		public static void SetViewOrder(ushort id = 0, ushort num = ushort.MaxValue)
+			=> bgfx.set_view_order(id, num);
+
+		/// <summary>
+		/// Set view shading rate.
+		///
+		/// @attention Availability depends on: `BGFX_CAPS_VARIABLE_RATE_SHADING`.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="shadingRate">Shading rate.</param>
+		///
+		public static void SetViewShadingRate(ushort id, ShadingRate shadingRate = ShadingRate.Rate1x1)
+			=> bgfx.set_view_shading_rate(id, shadingRate);
+
+		/// <summary>
+		/// Reset all view settings to default, including the view name.
+		/// </summary>
+		///
+		/// <param name="id">id View id.</param>
+		///
+		public static void ResetView(ushort id)
+			=> bgfx.reset_view(id);
+
+		/// <summary>
+		/// Begin submitting draw calls from thread. Obtains an encoder that can be
+		/// used to submit draw calls, compute dispatches, and state changes.
+		///
+		/// In multithreaded mode (`BGFX_CONFIG_MULTITHREADED=1`), multiple threads
+		/// can each obtain their own encoder and submit draw calls in parallel.
+		/// Each encoder writes into its own uniform buffer, so there is no
+		/// contention between threads. The maximum number of simultaneous encoders
+		/// is configured via `Limits.maxEncoders` in `bgfx::Init` (default: 8).
+		///
+		/// When called from the API thread (the thread that called `bgfx::init`)
+		/// with `forceNewEncoder` set to `false`, the default internal encoder
+		/// (encoder 0) is returned. This is the same encoder used by the legacy
+		/// non-encoder API (`bgfx::setState`, `bgfx::submit`, etc.). When called
+		/// from a worker thread (or with `forceNewEncoder` set to `true`), a new
+		/// encoder is allocated from the encoder pool.
+		///
+		/// @remarks
+		///   The returned `Encoder` pointer is valid until `bgfx::end` is called
+		///   with it. All encoders must be ended before `bgfx::frame` is called.
+		///   If `bgfx::frame` is called while encoders are still active, it will
+		///   wait for them to finish. Returns `NULL` if no encoder slots are
+		///   available (all `maxEncoders` slots are in use).
+		///   See also: `bgfx::end`, `bgfx::frame`.
+		///
+		/// </summary>
+		///
+		/// <param name="forceNewEncoder">Force allocation of a new encoder from the pool, even when called from the API thread.</param>
+		///
+		/// <returns>Encoder.</returns>
+		///
+		public static Encoder Begin(bool forceNewEncoder = false)
+			=> bgfx.encoder_begin(forceNewEncoder);
+
+		/// <summary>
+		/// End submitting draw calls from thread. Returns the encoder obtained from
+		/// `bgfx::begin` back to the encoder pool.
+		///
+		/// After this call the `Encoder` pointer is no longer valid and must not
+		/// be used. The encoder's recorded draw calls and state changes are finalized
+		/// and will be included in the next frame when `bgfx::frame` is called.
+		///
+		/// @remarks
+		///   Must be called from the same thread that called `bgfx::begin` for
+		///   this encoder. All encoders must be ended before `bgfx::frame` is
+		///   called. The default encoder (encoder 0, used by the legacy API) is
+		///   managed internally and does not need to be passed to `bgfx::end`;
+		///   passing it is harmless but has no effect.
+		///   See also: `bgfx::begin`, `bgfx::frame`.
+		///
+		/// </summary>
+		///
+		/// <param name="encoder">Encoder.</param>
+		///
+		public static void End(Encoder encoder)
+			=> bgfx.encoder_end(encoder);
+
+		/// <summary>
+		/// Set shader uniform parameter for view.
+		///
+		/// @attention Uniform must be created with `bgfx::UniformFreq::View` argument.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="handle">Uniform.</param>
+		/// <param name="value">Pointer to uniform data.</param>
+		/// <param name="num">Number of elements. Passing `UINT16_MAX` will use the num passed on uniform creation.</param>
+		///
+		public static unsafe void SetViewUniform(ushort id, UniformHandle handle, void* value, ushort num = 1)
+			=> bgfx.set_view_uniform(id, handle, value, num);
+
+		/// <summary>
+		/// Set shader uniform parameter for frame.
+		///
+		/// @attention Uniform must be created with `bgfx::UniformFreq::Frame` argument.
+		///
+		/// </summary>
+		///
+		/// <param name="handle">Uniform.</param>
+		/// <param name="value">Pointer to uniform data.</param>
+		/// <param name="num">Number of elements. Passing `UINT16_MAX` will use the num passed on uniform creation.</param>
+		///
+		public static unsafe void SetFrameUniform(UniformHandle handle, void* value, ushort num = 1)
+			=> bgfx.set_frame_uniform(handle, value, num);
+
+		/// <summary>
+		/// Request screen shot of window back buffer.
+		///
+		/// @remarks
+		///   `bgfx::CallbackI::screenShot` must be implemented.
+		/// @attention Frame buffer handle must be created with OS' target native window handle.
+		///
+		/// </summary>
+		///
+		/// <param name="handle">Frame buffer handle. If handle is `BGFX_INVALID_HANDLE` request will be made for main window back buffer.</param>
+		/// <param name="filePath">Will be passed to `bgfx::CallbackI::screenShot` callback. If the device is lost before the screenshot is taken, `bgfx::CallbackI::fatal` reports `Fatal::DeviceLost` in that frame and `screenShot` is not called for this request.</param>
+		///
+		public static void RequestScreenShot(FrameBufferHandle handle, string filePath)
+			=> bgfx.request_screen_shot(handle, filePath);
+
+		/// <summary>
+		/// Render frame. Executes the actual GPU rendering work for one frame.
+		///
+		/// In the default **multithreaded** configuration, `bgfx::renderFrame` runs
+		/// on the **render thread** while `bgfx::frame` runs on the **API thread**.
+		/// Their interaction is as follows:
+		///
+		///   1. The render thread calls `bgfx::renderFrame`, which blocks waiting
+		///      for the API thread to signal that a new frame is ready.
+		///   2. On the API thread, `bgfx::frame` finishes building the frame,
+		///      swaps internal submit/render buffers, and signals the render thread.
+		///   3. `bgfx::renderFrame` wakes up, executes pre-render commands,
+		///      submits GPU draw calls, executes post-render commands, flips the
+		///      back buffer, then signals back to the API thread that rendering
+		///      is complete.
+		///   4. The API thread's next `bgfx::frame` call waits for this completion
+		///      signal before swapping buffers again.
+		///
+		/// This double-buffered semaphore handshake allows the API thread and
+		/// render thread to run in parallel, overlapping CPU frame building with
+		/// GPU rendering.
+		///
+		/// @attention `bgfx::renderFrame` is a blocking call. It waits for
+		///   `bgfx::frame` to be called from the API thread to process the frame.
+		///   If a timeout value is passed, the call will return
+		///   `RenderFrame::Timeout` even if `bgfx::frame` has not been called.
+		///   A value of -1 (default) means wait indefinitely (up to
+		///   `BGFX_CONFIG_API_SEMAPHORE_TIMEOUT`).
+		///
+		/// @warning This call should only be used on platforms that don't allow
+		///   creating a separate rendering thread. If it is called before
+		///   `bgfx::init`, the internal render thread won't be created by the
+		///   `bgfx::init` call, and the user is responsible for calling
+		///   `bgfx::renderFrame` on the render thread each frame. If both
+		///   `bgfx::renderFrame` and `bgfx::init` are called from the same
+		///   thread, bgfx operates in single-threaded mode and `bgfx::frame`
+		///   will internally invoke `bgfx::renderFrame` automatically.
+		///   See also: `bgfx::frame`.
+		///
+		/// </summary>
+		///
+		/// <param name="msecs">Timeout in milliseconds.</param>
+		///
+		/// <returns>Current renderer context state. See: `bgfx::RenderFrame`.</returns>
+		///
+		public static RenderFrame RenderFrame(int msecs = -1)
+			=> bgfx.render_frame(msecs);
+
+		/// <summary>
+		/// Get internal data for interop.
+		///
+		/// @attention It's expected you understand some bgfx internals before you
+		///   use this call.
+		///
+		/// @warning Must be called only on render thread.
+		///
+		/// </summary>
+		///
+		/// <returns>Internal data.</returns>
+		///
+		public static unsafe InternalData* GetInternalData()
+			=> bgfx.get_internal_data();
+
+		/// <summary>
+		/// Sets a debug marker. This allows you to group graphics calls together for easy browsing in
+		/// graphics debugging tools.
+		/// </summary>
+		///
+		/// <param name="name">Marker name.</param>
+		///
+		public static void SetMarker(string name)
+			=> bgfx.set_marker(name, int.MaxValue);
+
+		/// <summary>
+		/// Set render states for draw primitive.
+		///
+		/// @remarks
+		///   1. To set up more complex states use:
+		///      `BGFX_STATE_ALPHA_REF(_ref)`,
+		///      `BGFX_STATE_POINT_SIZE(_size)`,
+		///      `BGFX_STATE_BLEND_FUNC(_src, _dst)`,
+		///      `BGFX_STATE_BLEND_FUNC_SEPARATE(_srcRGB, _dstRGB, _srcA, _dstA)`,
+		///      `BGFX_STATE_BLEND_EQUATION(_equation)`,
+		///      `BGFX_STATE_BLEND_EQUATION_SEPARATE(_equationRGB, _equationA)`
+		///   2. `BGFX_STATE_BLEND_EQUATION_ADD` is set when no other blend
+		///      equation is specified.
+		///
+		/// </summary>
+		///
+		/// <param name="state">State flags. Default state for primitive type is   triangles. See: `BGFX_STATE_DEFAULT`.   - `BGFX_STATE_DEPTH_TEST_*` - Depth test function.   - `BGFX_STATE_BLEND_*` - See remark 1 about BGFX_STATE_BLEND_FUNC.   - `BGFX_STATE_BLEND_EQUATION_*` - See remark 2.   - `BGFX_STATE_CULL_*` - Backface culling mode.   - `BGFX_STATE_WRITE_*` - Enable R, G, B, A or Z write.   - `BGFX_STATE_MSAA` - Enable hardware multisample antialiasing.   - `BGFX_STATE_PT_[TRISTRIP/LINES/POINTS]` - Primitive type.</param>
+		/// <param name="rgba">Sets blend factor used by `BGFX_STATE_BLEND_FACTOR` and   `BGFX_STATE_BLEND_INV_FACTOR` blend modes.</param>
+		///
+		public static void SetState(ulong state, uint rgba = 0)
+			=> bgfx.set_state(state, rgba);
+
+		/// <summary>
+		/// Set condition for rendering.
+		/// </summary>
+		///
+		/// <param name="handle">Occlusion query handle.</param>
+		/// <param name="visible">Render if occlusion query is visible.</param>
+		///
+		public static void SetCondition(OcclusionQueryHandle handle, bool visible)
+			=> bgfx.set_condition(handle, visible);
+
+		/// <summary>
+		/// Set stencil test state.
+		/// </summary>
+		///
+		/// <param name="fstencil">Front stencil state.</param>
+		/// <param name="bstencil">Back stencil state. If back is set to `BGFX_STENCIL_NONE` fstencil is applied to both front and back facing primitives.</param>
+		///
+		public static void SetStencil(uint fstencil, uint bstencil = (uint)StencilFlags.None)
+			=> bgfx.set_stencil(fstencil, bstencil);
+
+		/// <summary>
+		/// Set multisample coverage mask for draw primitive. Samples whose bit is clear
+		/// in the mask are never written, regardless of the coverage the rasterizer
+		/// computes. Only has an effect when rendering to a multisampled target.
+		/// </summary>
+		///
+		/// <param name="mask">Sample coverage mask.</param>
+		///
+		public static void SetSampleMask(uint mask = uint.MaxValue)
+			=> bgfx.set_sample_mask(mask);
+
+		/// <summary>
+		/// Set scissor for draw primitive.
+		///
+		/// @remark
+		///   To scissor for all primitives in view see `bgfx::setViewScissor`.
+		///
+		/// </summary>
+		///
+		/// <param name="x">Position x from the left corner of the window.</param>
+		/// <param name="y">Position y from the top corner of the window.</param>
+		/// <param name="width">Width of view scissor region.</param>
+		/// <param name="height">Height of view scissor region.</param>
+		///
+		/// <returns>Scissor cache index.</returns>
+		///
+		public static ushort SetScissor(ushort x, ushort y, ushort width, ushort height)
+			=> bgfx.set_scissor(x, y, width, height);
+
+		/// <summary>
+		/// Set scissor from cache for draw primitive.
+		///
+		/// @remark
+		///   To scissor for all primitives in view see `bgfx::setViewScissor`.
+		///
+		/// </summary>
+		///
+		/// <param name="cache">Index in scissor cache.</param>
+		///
+		public static void SetScissor(ushort cache = ushort.MaxValue)
+			=> bgfx.set_scissor_cached(cache);
+
+		/// <summary>
+		/// Set depth control (depth bias and depth clip) for draw primitive. Overrides the
+		/// view depth bias for this draw.
+		/// </summary>
+		///
+		/// <param name="constant">Constant depth bias.</param>
+		/// <param name="slopeScale">Slope-scaled depth bias.</param>
+		/// <param name="clamp">Depth bias clamp.</param>
+		/// <param name="depthClamp">Disable depth clipping and clamp NDC depth to the [0,1] range instead.</param>
+		///
+		/// <returns>Depth control cache index.</returns>
+		///
+		public static ushort SetDepthControl(int constant, float slopeScale, float clamp = 0.0f, bool depthClamp = false)
+			=> bgfx.set_depth_control(constant, slopeScale, clamp, depthClamp);
+
+		/// <summary>
+		/// Set depth control from depth-control cache for draw primitive.
+		/// </summary>
+		///
+		/// <param name="cache">Index in depth control cache.</param>
+		///
+		public static void SetDepthControl(ushort cache = ushort.MaxValue)
+			=> bgfx.set_depth_control_cached(cache);
+
+		/// <summary>
+		/// Set model matrix for draw primitive. If it is not called,
+		/// the model will be rendered with an identity model matrix.
+		/// </summary>
+		///
+		/// <param name="mtx">Pointer to first matrix in array.</param>
+		/// <param name="num">Number of matrices in array.</param>
+		///
+		/// <returns>Index into matrix cache in case the same model matrix has to be used for other draw primitive call.</returns>
+		///
+		public static unsafe uint SetTransform(void* mtx, ushort num = 1)
+			=> bgfx.set_transform(mtx, num);
+
+		/// <summary>
+		///  Set model matrix from matrix cache for draw primitive.
+		/// </summary>
+		///
+		/// <param name="cache">Index in matrix cache.</param>
+		/// <param name="num">Number of matrices from cache.</param>
+		///
+		public static void SetTransform(uint cache, ushort num = 1)
+			=> bgfx.set_transform_cached(cache, num);
+
+		/// <summary>
+		/// Reserve matrices in internal matrix cache.
+		///
+		/// @attention Pointer returned can be modified until `bgfx::frame` is called.
+		///
+		/// </summary>
+		///
+		/// <param name="transform">Pointer to `Transform` structure.</param>
+		/// <param name="num">Number of matrices.</param>
+		///
+		/// <returns>Index in matrix cache.</returns>
+		///
+		public static uint AllocTransform(out Transform transform, ushort num)
+			=> bgfx.alloc_transform(out transform, num);
+
+		/// <summary>
+		/// Set shader uniform parameter for draw primitive.
+		/// </summary>
+		///
+		/// <param name="handle">Uniform.</param>
+		/// <param name="value">Pointer to uniform data.</param>
+		/// <param name="num">Number of elements. Passing `UINT16_MAX` will use the num passed on uniform creation.</param>
+		///
+		public static unsafe void SetUniform(UniformHandle handle, void* value, ushort num = 1)
+			=> bgfx.set_uniform(handle, value, num);
+
+		/// <summary>
+		/// Set shader uniform parameter by reference. Unlike `bgfx::setUniform`, the data
+		/// is not copied immediately; the renderer reads it from `value` at frame render
+		/// time. The pointer must remain valid and unchanged until the frame is rendered
+		/// (up to two `bgfx::frame` calls with multithreaded submission).
+		/// </summary>
+		///
+		/// <param name="handle">Uniform.</param>
+		/// <param name="value">Pointer to uniform data. Must stay valid until the frame is rendered.</param>
+		/// <param name="num">Number of elements. Passing `UINT16_MAX` will use the num passed on uniform creation.</param>
+		///
+		public static unsafe void SetUniformRef(UniformHandle handle, void* value, ushort num = ushort.MaxValue)
+			=> bgfx.set_uniform_ref(handle, value, num);
+
+		/// <summary>
+		/// Set index buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="handle">Index buffer.</param>
+		/// <param name="firstIndex">First index to render.</param>
+		/// <param name="numIndices">Number of indices to render.</param>
+		///
+		public static void SetIndexBuffer(IndexBufferHandle handle, uint firstIndex, uint numIndices)
+			=> bgfx.set_index_buffer(handle, firstIndex, numIndices);
+
+		/// <summary>
+		/// Set index buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="handle">Dynamic index buffer.</param>
+		/// <param name="firstIndex">First index to render.</param>
+		/// <param name="numIndices">Number of indices to render.</param>
+		///
+		public static void SetIndexBuffer(DynamicIndexBufferHandle handle, uint firstIndex, uint numIndices)
+			=> bgfx.set_dynamic_index_buffer(handle, firstIndex, numIndices);
+
+		/// <summary>
+		/// Set index buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="tib">Transient index buffer.</param>
+		/// <param name="firstIndex">First index to render.</param>
+		/// <param name="numIndices">Number of indices to render.</param>
+		///
+		public static void SetIndexBuffer(in TransientIndexBuffer tib, uint firstIndex, uint numIndices)
+			=> bgfx.set_transient_index_buffer(in tib, firstIndex, numIndices);
+
+		/// <summary>
+		/// Set vertex buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="stream">Vertex stream.</param>
+		/// <param name="handle">Vertex buffer.</param>
+		/// <param name="startVertex">First vertex to render.</param>
+		/// <param name="numVertices">Number of vertices to render.</param>
+		///
+		public static void SetVertexBuffer(byte stream, VertexBufferHandle handle, uint startVertex, uint numVertices)
+			=> bgfx.set_vertex_buffer(stream, handle, startVertex, numVertices);
+
+		/// <summary>
+		/// Set vertex buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="stream">Vertex stream.</param>
+		/// <param name="handle">Vertex buffer.</param>
+		/// <param name="startVertex">First vertex to render.</param>
+		/// <param name="numVertices">Number of vertices to render.</param>
+		/// <param name="layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
+		///
+		public static void SetVertexBuffer(byte stream, VertexBufferHandle handle, uint startVertex, uint numVertices, VertexLayoutHandle? layoutHandle = null)
+			=> bgfx.set_vertex_buffer_with_layout(stream, handle, startVertex, numVertices, layoutHandle ?? VertexLayoutHandle.Invalid);
+
+		/// <summary>
+		/// Set vertex buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="stream">Vertex stream.</param>
+		/// <param name="handle">Dynamic vertex buffer.</param>
+		/// <param name="startVertex">First vertex to render.</param>
+		/// <param name="numVertices">Number of vertices to render.</param>
+		///
+		public static void SetVertexBuffer(byte stream, DynamicVertexBufferHandle handle, uint startVertex, uint numVertices)
+			=> bgfx.set_dynamic_vertex_buffer(stream, handle, startVertex, numVertices);
+
+		/// <summary>
+		/// Set vertex buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="stream">Vertex stream.</param>
+		/// <param name="handle">Dynamic vertex buffer.</param>
+		/// <param name="startVertex">First vertex to render.</param>
+		/// <param name="numVertices">Number of vertices to render.</param>
+		/// <param name="layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
+		///
+		public static void SetVertexBuffer(byte stream, DynamicVertexBufferHandle handle, uint startVertex, uint numVertices, VertexLayoutHandle? layoutHandle = null)
+			=> bgfx.set_dynamic_vertex_buffer_with_layout(stream, handle, startVertex, numVertices, layoutHandle ?? VertexLayoutHandle.Invalid);
+
+		/// <summary>
+		/// Set vertex buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="stream">Vertex stream.</param>
+		/// <param name="tvb">Transient vertex buffer.</param>
+		/// <param name="startVertex">First vertex to render.</param>
+		/// <param name="numVertices">Number of vertices to render.</param>
+		///
+		public static void SetVertexBuffer(byte stream, in TransientVertexBuffer tvb, uint startVertex, uint numVertices)
+			=> bgfx.set_transient_vertex_buffer(stream, in tvb, startVertex, numVertices);
+
+		/// <summary>
+		/// Set vertex buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="stream">Vertex stream.</param>
+		/// <param name="tvb">Transient vertex buffer.</param>
+		/// <param name="startVertex">First vertex to render.</param>
+		/// <param name="numVertices">Number of vertices to render.</param>
+		/// <param name="layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
+		///
+		public static void SetVertexBuffer(byte stream, in TransientVertexBuffer tvb, uint startVertex, uint numVertices, VertexLayoutHandle? layoutHandle = null)
+			=> bgfx.set_transient_vertex_buffer_with_layout(stream, in tvb, startVertex, numVertices, layoutHandle ?? VertexLayoutHandle.Invalid);
+
+		/// <summary>
+		/// Set number of vertices for auto generated vertices use in conjunction
+		/// with gl_VertexID.
+		///
+		///
+		/// </summary>
+		///
+		/// <param name="numVertices">Number of vertices.</param>
+		///
+		public static void SetVertexCount(uint numVertices)
+			=> bgfx.set_vertex_count(numVertices);
+
+		/// <summary>
+		/// Set instance data buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="idb">Transient instance data buffer.</param>
+		/// <param name="start">First instance data.</param>
+		/// <param name="num">Number of data instances.</param>
+		///
+		public static void SetInstanceDataBuffer(in InstanceDataBuffer idb, uint start, uint num)
+			=> bgfx.set_instance_data_buffer(in idb, start, num);
+
+		/// <summary>
+		/// Set instance data buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="handle">Vertex buffer.</param>
+		/// <param name="startVertex">First instance data.</param>
+		/// <param name="num">Number of data instances.</param>
+		///
+		public static void SetInstanceDataBuffer(VertexBufferHandle handle, uint startVertex, uint num)
+			=> bgfx.set_instance_data_from_vertex_buffer(handle, startVertex, num);
+
+		/// <summary>
+		/// Set instance data buffer for draw primitive.
+		/// </summary>
+		///
+		/// <param name="handle">Dynamic vertex buffer.</param>
+		/// <param name="startVertex">First instance data.</param>
+		/// <param name="num">Number of data instances.</param>
+		///
+		public static void SetInstanceDataBuffer(DynamicVertexBufferHandle handle, uint startVertex, uint num)
+			=> bgfx.set_instance_data_from_dynamic_vertex_buffer(handle, startVertex, num);
+
+		/// <summary>
+		/// Set number of instances for auto generated instances use in conjunction
+		/// with gl_InstanceID.
+		///
+		///
+		/// </summary>
+		///
+		/// <param name="numInstances">Number of instances.</param>
+		///
+		public static void SetInstanceCount(uint numInstances)
+			=> bgfx.set_instance_count(numInstances);
+
+		/// <summary>
+		/// Set texture stage for draw primitive.
+		/// </summary>
+		///
+		/// <param name="stage">Texture unit.</param>
+		/// <param name="sampler">Program sampler.</param>
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="flags">Texture sampling mode. Default value UINT32_MAX uses   texture sampling settings from the texture.   - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap     mode.   - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic     sampling.</param>
+		///
+		public static void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, uint flags = uint.MaxValue)
+			=> bgfx.set_texture(stage, sampler, handle, flags);
+
+		/// <summary>
+		/// Set texture stage for draw primitive, selecting a sub-range of the
+		/// texture's array layers and mip levels.
+		/// </summary>
+		///
+		/// <param name="stage">Texture unit.</param>
+		/// <param name="sampler">Program sampler.</param>
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="firstLayer">First array layer.</param>
+		/// <param name="numLayers">Number of array layers.</param>
+		/// <param name="firstMip">First (most detailed) mip level.</param>
+		/// <param name="numMips">Number of mip levels.</param>
+		/// <param name="flags">Texture sampling mode. Default value UINT32_MAX uses   texture sampling settings from the texture.   - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap     mode.   - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic     sampling.</param>
+		/// <param name="lodMin">Lowest (most detailed) level of detail the sampler may use, in quarter-mip steps, relative to `firstMip`.</param>
+		/// <param name="lodMax">Highest (least detailed) level of detail the sampler may use, in quarter-mip steps, relative to `firstMip`. `UINT8_MAX` leaves it unclamped.</param>
+		///
+		public static void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, ushort firstLayer, ushort numLayers, byte firstMip, byte numMips, uint flags = uint.MaxValue, byte lodMin = 0, byte lodMax = byte.MaxValue)
+			=> bgfx.set_texture_view(stage, sampler, handle, firstLayer, numLayers, firstMip, numMips, flags, lodMin, lodMax);
+
+		/// <summary>
+		/// Submit an empty primitive for rendering. Uniforms and draw state
+		/// will be applied but no geometry will be submitted.
+		///
+		/// @remark
+		///   These empty draw calls will sort before ordinary draw calls.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		///
+		public static void Touch(ushort id)
+			=> bgfx.touch(id);
+
+		/// <summary>
+		/// Submit primitive for rendering.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="program">Program.</param>
+		/// <param name="depth">Depth for sorting.</param>
+		/// <param name="flags">Which states to discard for next draw. See `BGFX_DISCARD_*`.</param>
+		///
+		public static void Submit(ushort id, ProgramHandle program, uint depth = 0, byte flags = (byte)DiscardFlags.All)
+			=> bgfx.submit(id, program, depth, flags);
+
+		/// <summary>
+		/// Submit primitive with occlusion query for rendering.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="program">Program.</param>
+		/// <param name="occlusionQuery">Occlusion query.</param>
+		/// <param name="depth">Depth for sorting.</param>
+		/// <param name="flags">Which states to discard for next draw. See `BGFX_DISCARD_*`.</param>
+		///
+		public static void Submit(ushort id, ProgramHandle program, OcclusionQueryHandle occlusionQuery, uint depth = 0, byte flags = (byte)DiscardFlags.All)
+			=> bgfx.submit_occlusion_query(id, program, occlusionQuery, depth, flags);
+
+		/// <summary>
+		/// Submit primitive for rendering with index and instance data info from
+		/// indirect buffer.
+		///
+		/// @attention Availability depends on: `BGFX_CAPS_DRAW_INDIRECT`.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="program">Program.</param>
+		/// <param name="indirectHandle">Indirect buffer.</param>
+		/// <param name="start">First element in indirect buffer.</param>
+		/// <param name="num">Number of draws.</param>
+		/// <param name="depth">Depth for sorting.</param>
+		/// <param name="flags">Which states to discard for next draw. See `BGFX_DISCARD_*`.</param>
+		///
+		public static void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, uint depth = 0, byte flags = (byte)DiscardFlags.All)
+			=> bgfx.submit_indirect(id, program, indirectHandle, start, num, depth, flags);
+
+		/// <summary>
+		/// Submit primitive for rendering with index and instance data info and
+		/// draw count from indirect buffers.
+		///
+		/// @attention Availability depends on: `BGFX_CAPS_DRAW_INDIRECT_COUNT`.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="program">Program.</param>
+		/// <param name="indirectHandle">Indirect buffer.</param>
+		/// <param name="start">First element in indirect buffer.</param>
+		/// <param name="numHandle">Buffer for number of draws. Must be   created with `BGFX_BUFFER_INDEX32` and `BGFX_BUFFER_DRAW_INDIRECT`.</param>
+		/// <param name="numIndex">Element in number buffer.</param>
+		/// <param name="numMax">Max number of draws.</param>
+		/// <param name="depth">Depth for sorting.</param>
+		/// <param name="flags">Which states to discard for next draw. See `BGFX_DISCARD_*`.</param>
+		///
+		public static void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start, IndexBufferHandle numHandle, uint numIndex = 0, uint numMax = uint.MaxValue, uint depth = 0, byte flags = (byte)DiscardFlags.All)
+			=> bgfx.submit_indirect_count(id, program, indirectHandle, start, numHandle, numIndex, numMax, depth, flags);
+
+		/// <summary>
+		/// Set compute index buffer.
+		/// </summary>
+		///
+		/// <param name="stage">Compute stage.</param>
+		/// <param name="handle">Index buffer handle.</param>
+		/// <param name="access">Buffer access. See `Access::Enum`.</param>
+		/// <param name="offset">Byte offset the shader's view of the buffer starts at. Must be a multiple of 256 bytes.</param>
+		/// <param name="size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
+		///
+		public static void SetBuffer(byte stage, IndexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
+			=> bgfx.set_compute_index_buffer(stage, handle, access, offset, size);
+
+		/// <summary>
+		/// Set compute vertex buffer.
+		/// </summary>
+		///
+		/// <param name="stage">Compute stage.</param>
+		/// <param name="handle">Vertex buffer handle.</param>
+		/// <param name="access">Buffer access. See `Access::Enum`.</param>
+		/// <param name="offset">Byte offset the shader's view of the buffer starts at. Must be a multiple of 256 bytes.</param>
+		/// <param name="size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
+		///
+		public static void SetBuffer(byte stage, VertexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
+			=> bgfx.set_compute_vertex_buffer(stage, handle, access, offset, size);
+
+		/// <summary>
+		/// Set compute dynamic index buffer.
+		/// </summary>
+		///
+		/// <param name="stage">Compute stage.</param>
+		/// <param name="handle">Dynamic index buffer handle.</param>
+		/// <param name="access">Buffer access. See `Access::Enum`.</param>
+		/// <param name="offset">Byte offset the shader's view of the buffer starts at. Must be a multiple of 256 bytes.</param>
+		/// <param name="size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
+		///
+		public static void SetBuffer(byte stage, DynamicIndexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
+			=> bgfx.set_compute_dynamic_index_buffer(stage, handle, access, offset, size);
+
+		/// <summary>
+		/// Set compute dynamic vertex buffer.
+		/// </summary>
+		///
+		/// <param name="stage">Compute stage.</param>
+		/// <param name="handle">Dynamic vertex buffer handle.</param>
+		/// <param name="access">Buffer access. See `Access::Enum`.</param>
+		/// <param name="offset">Byte offset the shader's view of the buffer starts at. Must be a multiple of 256 bytes.</param>
+		/// <param name="size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
+		///
+		public static void SetBuffer(byte stage, DynamicVertexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
+			=> bgfx.set_compute_dynamic_vertex_buffer(stage, handle, access, offset, size);
+
+		/// <summary>
+		/// Set compute indirect buffer.
+		/// </summary>
+		///
+		/// <param name="stage">Compute stage.</param>
+		/// <param name="handle">Indirect buffer handle.</param>
+		/// <param name="access">Buffer access. See `Access::Enum`.</param>
+		///
+		public static void SetBuffer(byte stage, IndirectBufferHandle handle, Access access)
+			=> bgfx.set_compute_indirect_buffer(stage, handle, access);
+
+		/// <summary>
+		/// Set compute image from texture.
+		/// </summary>
+		///
+		/// <param name="stage">Compute stage.</param>
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="mip">Mip level.</param>
+		/// <param name="access">Image access. See `Access::Enum`.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		///
+		public static void SetImage(byte stage, TextureHandle handle, byte mip, Access access, TextureFormat format = TextureFormat.Count)
+			=> bgfx.set_image(stage, handle, mip, access, format);
+
+		/// <summary>
+		/// Set compute image stage for draw primitive, selecting a sub-range of the
+		/// texture's array layers and mip levels.
+		/// </summary>
+		///
+		/// <param name="stage">Compute stage.</param>
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="firstLayer">First array layer.</param>
+		/// <param name="numLayers">Number of array layers.</param>
+		/// <param name="mip">Mip level.</param>
+		/// <param name="access">Image access. See `Access::Enum`.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		///
+		public static void SetImage(byte stage, TextureHandle handle, ushort firstLayer, ushort numLayers, byte mip, Access access, TextureFormat format = TextureFormat.Count)
+			=> bgfx.set_image_view(stage, handle, firstLayer, numLayers, mip, access, format);
+
+		/// <summary>
+		/// Dispatch compute.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="program">Compute program.</param>
+		/// <param name="numX">Number of groups X.</param>
+		/// <param name="numY">Number of groups Y.</param>
+		/// <param name="numZ">Number of groups Z.</param>
+		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
+		///
+		public static void Dispatch(ushort id, ProgramHandle program, uint numX = 1, uint numY = 1, uint numZ = 1, byte flags = (byte)DiscardFlags.All)
+			=> bgfx.dispatch(id, program, numX, numY, numZ, flags);
+
+		/// <summary>
+		/// Dispatch compute indirect.
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="program">Compute program.</param>
+		/// <param name="indirectHandle">Indirect buffer.</param>
+		/// <param name="start">First element in indirect buffer.</param>
+		/// <param name="num">Number of dispatches.</param>
+		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
+		///
+		public static void Dispatch(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, byte flags = (byte)DiscardFlags.All)
+			=> bgfx.dispatch_indirect(id, program, indirectHandle, start, num, flags);
+
+		/// <summary>
+		/// Discard previously set state for draw or compute call.
+		/// </summary>
+		///
+		/// <param name="flags">Draw/compute states to discard.</param>
+		///
+		public static void Discard(byte flags = (byte)DiscardFlags.All)
+			=> bgfx.discard(flags);
+
+		/// <summary>
+		/// Blit texture region between two textures.
+		///
+		/// @remarks
+		///   The copy covers the region the two sides have in common: each side gives
+		///   the origin it starts at, and the size is the smaller of the two extents.
+		///   A zero `width`, `height` or `depth` extends to the rest of that mip.
+		///
+		///   Blit is performed on GPU, and it is ordered within the view. In views, all
+		///   draw commands are executed after blit and compute commands.
+		///
+		/// @attention Destination texture must be created with `BGFX_TEXTURE_BLIT_DST` flag.
+		///
+		/// @attention A depth texture, or one created with `BGFX_TEXTURE_MSAA_SAMPLE`, can only
+		///   be blitted whole: both sides start at the origin of mips of the same size, and
+		///   the copy covers the whole mip.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="dst">Destination texture region.</param>
+		/// <param name="src">Source texture region.</param>
+		///
+		public static void Blit(ushort id, in TextureRegion dst, in TextureRegion src)
+			=> bgfx.blit(id, in dst, in src);
+
+		/// <summary>
+		/// Blit buffer region between two buffers.
+		///
+		/// @remarks
+		///   The source region gives the number of bytes copied, and the destination
+		///   region gives only the offset they land at. A zero `size` copies the rest of
+		///   the source buffer. `rowPitch` and `slicePitch` are unused.
+		///
+		///   Buffer blit is performed on GPU, and it is ordered within the view, same as
+		///   texture blit. In views, all draw commands are executed after blit and compute
+		///   commands.
+		///
+		/// @attention Source buffer must be created with one of `BGFX_BUFFER_COMPUTE_*`, or
+		///   `BGFX_BUFFER_DRAW_INDIRECT` flags.
+		/// @attention Destination buffer must be created with `BGFX_BUFFER_COMPUTE_WRITE`, or
+		///   `BGFX_BUFFER_DRAW_INDIRECT` flag.
+		/// @attention Source and destination buffer must be different.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="dst">Destination buffer region.</param>
+		/// <param name="src">Source buffer region.</param>
+		///
+		public static void Blit(ushort id, in BufferRegion dst, in BufferRegion src)
+			=> bgfx.blit_buffer(id, in dst, in src);
+
+		/// <summary>
+		/// Blit texture region into buffer.
+		///
+		/// @remarks
+		///   The texture region gives the size of the copy. `BufferRegion::rowPitch` and
+		///   `slicePitch` choose how the texels are laid out in the buffer, and 0 packs
+		///   them tightly. `BufferRegion::init` fills in the layout the backend copies
+		///   fastest, and bgfx repacks internally for any other layout.
+		///
+		///   Blit is performed on GPU, and it is ordered within the view, same as texture
+		///   blit. In views, all draw commands are executed after blit and compute commands.
+		///
+		/// @attention Destination buffer must be created with `BGFX_BUFFER_COMPUTE_WRITE`, or
+		///   `BGFX_BUFFER_DRAW_INDIRECT` flag.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="dst">Destination buffer region.</param>
+		/// <param name="src">Source texture region.</param>
+		///
+		public static void Blit(ushort id, in BufferRegion dst, in TextureRegion src)
+			=> bgfx.blit_to_buffer(id, in dst, in src);
+
+		/// <summary>
+		/// Blit buffer contents into texture region.
+		///
+		/// @remarks
+		///   The texture region gives the size of the copy. `BufferRegion::rowPitch` and
+		///   `slicePitch` describe how the texels are laid out in the buffer, and 0 reads
+		///   them tightly packed. `BufferRegion::init` fills in the layout the backend
+		///   copies fastest, and bgfx repacks internally for any other layout.
+		///
+		///   Blit is performed on GPU, and it is ordered within the view, same as texture
+		///   blit. In views, all draw commands are executed after blit and compute commands.
+		///
+		/// @attention Source buffer must be created with one of `BGFX_BUFFER_COMPUTE_*`, or
+		///   `BGFX_BUFFER_DRAW_INDIRECT` flags.
+		/// @attention Destination texture must be created with `BGFX_TEXTURE_BLIT_DST` flag.
+		///
+		/// </summary>
+		///
+		/// <param name="id">View id.</param>
+		/// <param name="dst">Destination texture region.</param>
+		/// <param name="src">Source buffer region.</param>
+		///
+		public static void Blit(ushort id, in TextureRegion dst, in BufferRegion src)
+			=> bgfx.blit_from_buffer(id, in dst, in src);
+
+
 		/// <summary>
 		/// Fill in the region of a plain 2D texture. `mip`, `z` and `depth` are left
 		/// at zero, which addresses mip 0 of the only slice a 2D texture has.
