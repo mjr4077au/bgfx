@@ -18,6 +18,9 @@ using System.Runtime.InteropServices;
 
 namespace Bgfx
 {
+	/// <summary>
+	/// `BGFX_STATE_*` flags.
+	/// </summary>
 	[Flags]
 	public enum StateFlags : ulong
 	{
@@ -95,7 +98,15 @@ namespace Bgfx
 		/// Enable depth test, always.
 		/// </summary>
 		DepthTestAlways        = 0x0000000000000080,
+
+		/// <summary>
+		/// Depth test state bit shift.
+		/// </summary>
 		DepthTestShift         = 4,
+
+		/// <summary>
+		/// Depth test state bit mask.
+		/// </summary>
 		DepthTestMask          = 0x00000000000000f0,
 
 		/// <summary>
@@ -162,7 +173,15 @@ namespace Bgfx
 		/// 1-Blend factor
 		/// </summary>
 		BlendInvFactor         = 0x000000000000d000,
+
+		/// <summary>
+		/// Blend state bit shift.
+		/// </summary>
 		BlendShift             = 12,
+
+		/// <summary>
+		/// Blend state bit mask.
+		/// </summary>
 		BlendMask              = 0x000000000ffff000,
 
 		/// <summary>
@@ -189,7 +208,15 @@ namespace Bgfx
 		/// Blend max: max(src, dst).
 		/// </summary>
 		BlendEquationMax       = 0x0000000040000000,
+
+		/// <summary>
+		/// Blend equation bit shift.
+		/// </summary>
 		BlendEquationShift     = 28,
+
+		/// <summary>
+		/// Blend equation bit mask.
+		/// </summary>
 		BlendEquationMask      = 0x00000003f0000000,
 
 		/// <summary>
@@ -201,9 +228,25 @@ namespace Bgfx
 		/// Cull counter-clockwise triangles.
 		/// </summary>
 		CullCcw                = 0x0000002000000000,
+
+		/// <summary>
+		/// Culling mode bit shift.
+		/// </summary>
 		CullShift              = 36,
+
+		/// <summary>
+		/// Culling mode bit mask.
+		/// </summary>
 		CullMask               = 0x0000003000000000,
+
+		/// <summary>
+		/// Alpha reference bit shift.
+		/// </summary>
 		AlphaRefShift          = 40,
+
+		/// <summary>
+		/// Alpha reference bit mask.
+		/// </summary>
 		AlphaRefMask           = 0x0000ff0000000000,
 
 		/// <summary>
@@ -225,9 +268,25 @@ namespace Bgfx
 		/// Points.
 		/// </summary>
 		PtPoints               = 0x0004000000000000,
+
+		/// <summary>
+		/// Primitive type bit shift.
+		/// </summary>
 		PtShift                = 48,
+
+		/// <summary>
+		/// Primitive type bit mask.
+		/// </summary>
 		PtMask                 = 0x0007000000000000,
+
+		/// <summary>
+		/// Point size bit shift.
+		/// </summary>
 		PointSizeShift         = 52,
+
+		/// <summary>
+		/// Point size bit mask.
+		/// </summary>
 		PointSizeMask          = 0x00f0000000000000,
 
 		/// <summary>
@@ -270,17 +329,47 @@ namespace Bgfx
 		/// culling and MSAA (when writing into MSAA frame buffer, otherwise this flag is ignored).
 		/// </summary>
 		Default                = 0x010000500000001f,
+
+		/// <summary>
+		/// State bit mask.
+		/// </summary>
 		Mask                   = 0xffffffffffffffff,
+
+		/// <summary>
+		/// `BGFX_STATE_RESERVED_SHIFT`
+		/// </summary>
 		ReservedShift          = 61,
+
+		/// <summary>
+		/// `BGFX_STATE_RESERVED_MASK`
+		/// </summary>
 		ReservedMask           = 0xe000000000000000,
 	}
 
+	/// <summary>
+	/// `BGFX_STENCIL_*` flags.
+	/// </summary>
 	[Flags]
 	public enum StencilFlags : uint
 	{
+		/// <summary>
+		/// `BGFX_STENCIL_FUNC_REF_SHIFT`
+		/// </summary>
 		FuncRefShift           = 0,
+
+		/// <summary>
+		/// `BGFX_STENCIL_FUNC_REF_MASK`
+		/// </summary>
 		FuncRefMask            = 0x000000ff,
+
+		/// <summary>
+		/// `BGFX_STENCIL_FUNC_RMASK_SHIFT`
+		/// </summary>
 		FuncRmaskShift         = 8,
+
+		/// <summary>
+		/// `BGFX_STENCIL_FUNC_RMASK_MASK`
+		/// </summary>
 		FuncRmaskMask          = 0x0000ff00,
 
 		/// <summary>
@@ -332,7 +421,15 @@ namespace Bgfx
 		/// Enable stencil test, always.
 		/// </summary>
 		TestAlways             = 0x00080000,
+
+		/// <summary>
+		/// Stencil test bit shift.
+		/// </summary>
 		TestShift              = 16,
+
+		/// <summary>
+		/// Stencil test bit mask.
+		/// </summary>
 		TestMask               = 0x000f0000,
 
 		/// <summary>
@@ -374,7 +471,15 @@ namespace Bgfx
 		/// Invert.
 		/// </summary>
 		OpFailSInvert          = 0x00700000,
+
+		/// <summary>
+		/// Stencil operation fail bit shift.
+		/// </summary>
 		OpFailSShift           = 20,
+
+		/// <summary>
+		/// Stencil operation fail bit mask.
+		/// </summary>
 		OpFailSMask            = 0x00f00000,
 
 		/// <summary>
@@ -416,7 +521,15 @@ namespace Bgfx
 		/// Invert.
 		/// </summary>
 		OpFailZInvert          = 0x07000000,
+
+		/// <summary>
+		/// Stencil operation depth fail bit shift.
+		/// </summary>
 		OpFailZShift           = 24,
+
+		/// <summary>
+		/// Stencil operation depth fail bit mask.
+		/// </summary>
 		OpFailZMask            = 0x0f000000,
 
 		/// <summary>
@@ -458,10 +571,21 @@ namespace Bgfx
 		/// Invert.
 		/// </summary>
 		OpPassZInvert          = 0x70000000,
+
+		/// <summary>
+		/// Stencil operation depth pass bit shift.
+		/// </summary>
 		OpPassZShift           = 28,
+
+		/// <summary>
+		/// Stencil operation depth pass bit mask.
+		/// </summary>
 		OpPassZMask            = 0xf0000000,
 	}
 
+	/// <summary>
+	/// `BGFX_CLEAR_*` flags.
+	/// </summary>
 	[Flags]
 	public enum ClearFlags : ushort
 	{
@@ -534,10 +658,22 @@ namespace Bgfx
 		/// Discard frame buffer stencil attachment.
 		/// </summary>
 		DiscardStencil         = 0x1000,
+
+		/// <summary>
+		/// `BGFX_CLEAR_DISCARD_COLOR_MASK`
+		/// </summary>
 		DiscardColorMask       = 0x07f8,
+
+		/// <summary>
+		/// `BGFX_CLEAR_DISCARD_MASK`
+		/// </summary>
 		DiscardMask            = 0x1ff8,
 	}
 
+	/// <summary>
+	/// Rendering state discard. When state is preserved in submit, rendering states can be discarded
+	/// on a finer grain.
+	/// </summary>
 	[Flags]
 	public enum DiscardFlags : byte
 	{
@@ -582,6 +718,9 @@ namespace Bgfx
 		All                    = 0xff,
 	}
 
+	/// <summary>
+	/// `BGFX_DEBUG_*` flags.
+	/// </summary>
 	[Flags]
 	public enum DebugFlags : uint
 	{
@@ -617,6 +756,9 @@ namespace Bgfx
 		Profiler               = 0x00000010,
 	}
 
+	/// <summary>
+	/// `BGFX_DIAGNOSTIC_*` flags.
+	/// </summary>
 	[Flags]
 	public enum DiagnosticFlags : uint
 	{
@@ -656,9 +798,15 @@ namespace Bgfx
 		DrawValidation         = 0x00000010,
 	}
 
+	/// <summary>
+	/// `BGFX_BUFFER_*` flags.
+	/// </summary>
 	[Flags]
 	public enum BufferFlags : ushort
 	{
+		/// <summary>
+		/// `BGFX_BUFFER_NONE`
+		/// </summary>
 		None                   = 0x0000,
 
 		/// <summary>
@@ -685,12 +833,22 @@ namespace Bgfx
 		/// Index buffer contains 32-bit indices.
 		/// </summary>
 		Index32                = 0x1000,
+
+		/// <summary>
+		/// `BGFX_BUFFER_COMPUTE_READ_WRITE`
+		/// </summary>
 		ComputeReadWrite       = 0x0300,
 	}
 
+	/// <summary>
+	/// `BGFX_TEXTURE_*` flags.
+	/// </summary>
 	[Flags]
 	public enum TextureFlags : ulong
 	{
+		/// <summary>
+		/// `BGFX_TEXTURE_NONE`
+		/// </summary>
 		None                   = 0x0000000000000000,
 
 		/// <summary>
@@ -744,7 +902,15 @@ namespace Bgfx
 		/// hardware.
 		/// </summary>
 		SrgbMutable            = 0x0040000000000000,
+
+		/// <summary>
+		/// `BGFX_TEXTURE_RESERVED_SHIFT`
+		/// </summary>
 		ReservedShift          = 60,
+
+		/// <summary>
+		/// `BGFX_TEXTURE_RESERVED_MASK`
+		/// </summary>
 		ReservedMask           = 0xf000000000000000,
 
 		/// <summary>
@@ -766,19 +932,46 @@ namespace Bgfx
 		/// Render target MSAAx16 mode.
 		/// </summary>
 		RtMsaaX16              = 0x0000005000000000,
+
+		/// <summary>
+		/// `BGFX_TEXTURE_RT_MSAA_SHIFT`
+		/// </summary>
 		RtMsaaShift            = 36,
+
+		/// <summary>
+		/// `BGFX_TEXTURE_RT_MSAA_MASK`
+		/// </summary>
 		RtMsaaMask             = 0x0000007000000000,
 
 		/// <summary>
 		/// Render target will be used for writing
 		/// </summary>
 		RtWriteOnly            = 0x0000008000000000,
+
+		/// <summary>
+		/// `BGFX_TEXTURE_RT_SHIFT`
+		/// </summary>
 		RtShift                = 36,
+
+		/// <summary>
+		/// `BGFX_TEXTURE_RT_MASK`
+		/// </summary>
 		RtMask                 = 0x000000f000000000,
+
+		/// <summary>
+		/// Mip level count bit shift.
+		/// </summary>
 		MipCountShift          = 49,
+
+		/// <summary>
+		/// Mip level count bit mask.
+		/// </summary>
 		MipCountMask           = 0x003e000000000000,
 	}
 
+	/// <summary>
+	/// `BGFX_SAMPLER_*` flags.
+	/// </summary>
 	[Flags]
 	public enum SamplerFlags : uint
 	{
@@ -796,7 +989,15 @@ namespace Bgfx
 		/// Wrap U mode: Border
 		/// </summary>
 		UBorder                = 0x00000003,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_U_SHIFT`
+		/// </summary>
 		UShift                 = 0,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_U_MASK`
+		/// </summary>
 		UMask                  = 0x00000003,
 
 		/// <summary>
@@ -813,7 +1014,15 @@ namespace Bgfx
 		/// Wrap V mode: Border
 		/// </summary>
 		VBorder                = 0x0000000c,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_V_SHIFT`
+		/// </summary>
 		VShift                 = 2,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_V_MASK`
+		/// </summary>
 		VMask                  = 0x0000000c,
 
 		/// <summary>
@@ -830,7 +1039,15 @@ namespace Bgfx
 		/// Wrap W mode: Border
 		/// </summary>
 		WBorder                = 0x00000030,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_W_SHIFT`
+		/// </summary>
 		WShift                 = 4,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_W_MASK`
+		/// </summary>
 		WMask                  = 0x00000030,
 
 		/// <summary>
@@ -842,7 +1059,15 @@ namespace Bgfx
 		/// Min sampling mode: Anisotropic
 		/// </summary>
 		MinAnisotropic         = 0x00000080,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_MIN_SHIFT`
+		/// </summary>
 		MinShift               = 6,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_MIN_MASK`
+		/// </summary>
 		MinMask                = 0x000000c0,
 
 		/// <summary>
@@ -854,14 +1079,30 @@ namespace Bgfx
 		/// Mag sampling mode: Anisotropic
 		/// </summary>
 		MagAnisotropic         = 0x00000200,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_MAG_SHIFT`
+		/// </summary>
 		MagShift               = 8,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_MAG_MASK`
+		/// </summary>
 		MagMask                = 0x00000300,
 
 		/// <summary>
 		/// Mip sampling mode: Point
 		/// </summary>
 		MipPoint               = 0x00000400,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_MIP_SHIFT`
+		/// </summary>
 		MipShift               = 10,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_MIP_MASK`
+		/// </summary>
 		MipMask                = 0x00000400,
 
 		/// <summary>
@@ -903,12 +1144,40 @@ namespace Bgfx
 		/// Compare when sampling depth texture: always.
 		/// </summary>
 		CompareAlways          = 0x00080000,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_COMPARE_SHIFT`
+		/// </summary>
 		CompareShift           = 16,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_COMPARE_MASK`
+		/// </summary>
 		CompareMask            = 0x000f0000,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_BORDER_COLOR_SHIFT`
+		/// </summary>
 		BorderColorShift       = 24,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_BORDER_COLOR_MASK`
+		/// </summary>
 		BorderColorMask        = 0x0f000000,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_RESERVED_SHIFT`
+		/// </summary>
 		ReservedShift          = 28,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_RESERVED_MASK`
+		/// </summary>
 		ReservedMask           = 0xf0000000,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_NONE`
+		/// </summary>
 		None                   = 0x00000000,
 
 		/// <summary>
@@ -923,13 +1192,36 @@ namespace Bgfx
 		/// explicitly on every bind; ignored for any other texture.
 		/// </summary>
 		Srgb                   = 0x00200000,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_POINT`
+		/// </summary>
 		Point                  = 0x00000540,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_UVW_MIRROR`
+		/// </summary>
 		UvwMirror              = 0x00000015,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_UVW_CLAMP`
+		/// </summary>
 		UvwClamp               = 0x0000002a,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_UVW_BORDER`
+		/// </summary>
 		UvwBorder              = 0x0000003f,
+
+		/// <summary>
+		/// `BGFX_SAMPLER_BITS_MASK`
+		/// </summary>
 		BitsMask               = 0x000f07ff,
 	}
 
+	/// <summary>
+	/// `BGFX_RESET_*` flags.
+	/// </summary>
 	[Flags]
 	public enum ResetFlags : uint
 	{
@@ -952,7 +1244,15 @@ namespace Bgfx
 		/// Enable 16x MSAA.
 		/// </summary>
 		MsaaX16                = 0x00000040,
+
+		/// <summary>
+		/// `BGFX_RESET_MSAA_SHIFT`
+		/// </summary>
 		MsaaShift              = 4,
+
+		/// <summary>
+		/// `BGFX_RESET_MSAA_MASK`
+		/// </summary>
 		MsaaMask               = 0x00000070,
 
 		/// <summary>
@@ -1025,14 +1325,41 @@ namespace Bgfx
 		/// Enable low latency mode, and keep GPU clocks high even when GPU is mostly idle. Availability depends on: `BGFX_CAPS_LOW_LATENCY`.
 		/// </summary>
 		LowLatencyBoost        = 0x00000800,
+
+		/// <summary>
+		/// Low latency mode bit shift.
+		/// </summary>
 		LowLatencyShift        = 10,
+
+		/// <summary>
+		/// Low latency mode bit mask.
+		/// </summary>
 		LowLatencyMask         = 0x00000c00,
+
+		/// <summary>
+		/// `BGFX_RESET_FULLSCREEN_SHIFT`
+		/// </summary>
 		FullscreenShift        = 0,
+
+		/// <summary>
+		/// `BGFX_RESET_FULLSCREEN_MASK`
+		/// </summary>
 		FullscreenMask         = 0x00000001,
+
+		/// <summary>
+		/// Internal bit shift.
+		/// </summary>
 		ReservedShift          = 31,
+
+		/// <summary>
+		/// Internal bit mask.
+		/// </summary>
 		ReservedMask           = 0x80000000,
 	}
 
+	/// <summary>
+	/// `BGFX_SWAP_CHAIN_*` flags.
+	/// </summary>
 	[Flags]
 	public enum SwapChainFlags : uint
 	{
@@ -1055,7 +1382,15 @@ namespace Bgfx
 		/// Enable 16x MSAA.
 		/// </summary>
 		MsaaX16                = 0x00000040,
+
+		/// <summary>
+		/// `BGFX_SWAP_CHAIN_MSAA_SHIFT`
+		/// </summary>
 		MsaaShift              = 4,
+
+		/// <summary>
+		/// `BGFX_SWAP_CHAIN_MSAA_MASK`
+		/// </summary>
 		MsaaMask               = 0x00000070,
 
 		/// <summary>
@@ -1087,10 +1422,21 @@ namespace Bgfx
 		/// Transparent backbuffer. Availability depends on: `BGFX_CAPS_TRANSPARENT_BACKBUFFER`.
 		/// </summary>
 		TransparentBackbuffer  = 0x00100000,
+
+		/// <summary>
+		/// `BGFX_SWAP_CHAIN_FULLSCREEN_SHIFT`
+		/// </summary>
 		FullscreenShift        = 0,
+
+		/// <summary>
+		/// `BGFX_SWAP_CHAIN_FULLSCREEN_MASK`
+		/// </summary>
 		FullscreenMask         = 0x00000001,
 	}
 
+	/// <summary>
+	/// `BGFX_CAPS_*` flags.
+	/// </summary>
 	[Flags]
 	public enum CapsFlags : ulong
 	{
@@ -1220,6 +1566,9 @@ namespace Bgfx
 		ViewportLayerArray     = 0x0000000001000000,
 	}
 
+	/// <summary>
+	/// `BGFX_CAPS_FORMAT_*` flags.
+	/// </summary>
 	[Flags]
 	public enum CapsFormatFlags : uint
 	{
@@ -1339,6 +1688,9 @@ namespace Bgfx
 		TextureFramebufferMsaa = 0x001e0000,
 	}
 
+	/// <summary>
+	/// `BGFX_CAPS_VIDEO_CODEC_*` flags.
+	/// </summary>
 	[Flags]
 	public enum CapsVideoCodecFlags : uint
 	{
@@ -1378,6 +1730,9 @@ namespace Bgfx
 		Chroma444              = 0x00000020,
 	}
 
+	/// <summary>
+	/// Video decoder lifetime flags (per `VideoDecoderInit::flags`).
+	/// </summary>
 	[Flags]
 	public enum VideoDecoderInitFlags : byte
 	{
@@ -1396,6 +1751,9 @@ namespace Bgfx
 		Retain                 = 0x01,
 	}
 
+	/// <summary>
+	/// Video decoder per-frame submission flags (per `VideoDecoderFrame::flags`).
+	/// </summary>
 	[Flags]
 	public enum VideoDecodeFrameFlags : byte
 	{
@@ -1432,6 +1790,9 @@ namespace Bgfx
 		Loop                   = 0x08,
 	}
 
+	/// <summary>
+	/// `BGFX_ATTACHMENT_*` flags.
+	/// </summary>
 	[Flags]
 	public enum AttachmentFlags : byte
 	{
@@ -1465,6 +1826,9 @@ namespace Bgfx
 		Srgb                   = 0x08,
 	}
 
+	/// <summary>
+	/// `BGFX_PCI_ID_*` values.
+	/// </summary>
 	public enum PciId : ushort
 	{
 		/// <summary>
@@ -1523,6 +1887,9 @@ namespace Bgfx
 		Qualcomm               = 0x5143,
 	}
 
+	/// <summary>
+	/// `BGFX_CUBE_MAP_*` values.
+	/// </summary>
 	public enum CubeMap : byte
 	{
 		/// <summary>
@@ -1556,6 +1923,9 @@ namespace Bgfx
 		NegativeZ              = 0x05,
 	}
 
+	/// <summary>
+	/// `BGFX_FRAME_*` flags.
+	/// </summary>
 	[Flags]
 	public enum FrameFlags : byte
 	{
@@ -1580,17 +1950,45 @@ namespace Bgfx
 		Flush                  = 0x04,
 	}
 
+	/// <summary>
+	/// Fatal error enum.
+	/// </summary>
 	public enum Fatal
 	{
+		/// <summary>
+		/// `BGFX_FATAL_DEBUG_CHECK`
+		/// </summary>
 		DebugCheck,
+
+		/// <summary>
+		/// `BGFX_FATAL_INVALID_SHADER`
+		/// </summary>
 		InvalidShader,
+
+		/// <summary>
+		/// `BGFX_FATAL_UNABLE_TO_INITIALIZE`
+		/// </summary>
 		UnableToInitialize,
+
+		/// <summary>
+		/// `BGFX_FATAL_UNABLE_TO_CREATE_TEXTURE`
+		/// </summary>
 		UnableToCreateTexture,
+
+		/// <summary>
+		/// `BGFX_FATAL_DEVICE_LOST`
+		/// </summary>
 		DeviceLost,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Renderer backend type enum.
+	/// </summary>
 	public enum RendererType
 	{
 		/// <summary>
@@ -1648,9 +2046,15 @@ namespace Bgfx
 		/// </summary>
 		WebGPU,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Access mode enum.
+	/// </summary>
 	public enum Access
 	{
 		/// <summary>
@@ -1668,9 +2072,15 @@ namespace Bgfx
 		/// </summary>
 		ReadWrite,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Vertex attribute enum.
+	/// </summary>
 	public enum Attrib
 	{
 		/// <summary>
@@ -1803,9 +2213,15 @@ namespace Bgfx
 		/// </summary>
 		TexCoord15,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Vertex attribute type enum.
+	/// </summary>
 	public enum AttribType
 	{
 		/// <summary>
@@ -1853,9 +2269,29 @@ namespace Bgfx
 		/// </summary>
 		Uint32,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Texture format enum.
+	///
+	/// Notation:
+	///
+	///       RGBA16S
+	///       ^   ^ ^
+	///       |   | +-- [ ]Unorm
+	///       |   |     [F]loat
+	///       |   |     [S]norm
+	///       |   |     [I]nt
+	///       |   |     [U]int
+	///       |   +---- Number of bits per component
+	///       +-------- Components
+	///
+	/// @attention Availability depends on Caps (see: formats).
+	/// </summary>
 	public enum TextureFormat
 	{
 		/// <summary>
@@ -2383,9 +2819,15 @@ namespace Bgfx
 		/// </summary>
 		D0S8,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Uniform type enum.
+	/// </summary>
 	public enum UniformType
 	{
 		/// <summary>
@@ -2413,9 +2855,15 @@ namespace Bgfx
 		/// </summary>
 		Mat4,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Uniform frequency enum.
+	/// </summary>
 	public enum UniformFreq
 	{
 		/// <summary>
@@ -2433,9 +2881,17 @@ namespace Bgfx
 		/// </summary>
 		Frame,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Swap chain color space: the primaries and the transfer function the color
+	/// buffer's values are presented as. The compositor takes them from there to the
+	/// display. See: `SwapChain::colorSpace`, `Caps::colorSpace`.
+	/// </summary>
 	public enum ColorSpace
 	{
 		/// <summary>
@@ -2467,9 +2923,21 @@ namespace Bgfx
 		/// </summary>
 		Bt2100Hlg,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Backbuffer ratio enum.
+	///
+	/// The ratio is always relative to the window bgfx was initialized with, and is
+	/// re-resolved by `bgfx::reset`. It is not relative to whichever window a texture
+	/// happens to be rendered to, so on a second window a ratio texture is not
+	/// meaningfully sized. For that reason a ratio texture cannot be used as
+	/// `SwapChain::depth`.
+	/// </summary>
 	public enum BackbufferRatio
 	{
 		/// <summary>
@@ -2502,9 +2970,15 @@ namespace Bgfx
 		/// </summary>
 		Double,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Occlusion query result.
+	/// </summary>
 	public enum OcclusionQueryResult
 	{
 		/// <summary>
@@ -2522,9 +2996,15 @@ namespace Bgfx
 		/// </summary>
 		NoResult,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Video codec enum.
+	/// </summary>
 	public enum VideoCodec
 	{
 		/// <summary>
@@ -2542,9 +3022,15 @@ namespace Bgfx
 		/// </summary>
 		AV1,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Primitive topology.
+	/// </summary>
 	public enum Topology
 	{
 		/// <summary>
@@ -2572,9 +3058,15 @@ namespace Bgfx
 		/// </summary>
 		PointList,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Topology conversion function.
+	/// </summary>
 	public enum TopologyConvert
 	{
 		/// <summary>
@@ -2602,27 +3094,86 @@ namespace Bgfx
 		/// </summary>
 		LineStripToLineList,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Topology sort order.
+	/// </summary>
 	public enum TopologySort
 	{
+		/// <summary>
+		/// `BGFX_TOPOLOGY_SORT_DIRECTION_FRONT_TO_BACK_MIN`
+		/// </summary>
 		DirectionFrontToBackMin,
+
+		/// <summary>
+		/// `BGFX_TOPOLOGY_SORT_DIRECTION_FRONT_TO_BACK_AVG`
+		/// </summary>
 		DirectionFrontToBackAvg,
+
+		/// <summary>
+		/// `BGFX_TOPOLOGY_SORT_DIRECTION_FRONT_TO_BACK_MAX`
+		/// </summary>
 		DirectionFrontToBackMax,
+
+		/// <summary>
+		/// `BGFX_TOPOLOGY_SORT_DIRECTION_BACK_TO_FRONT_MIN`
+		/// </summary>
 		DirectionBackToFrontMin,
+
+		/// <summary>
+		/// `BGFX_TOPOLOGY_SORT_DIRECTION_BACK_TO_FRONT_AVG`
+		/// </summary>
 		DirectionBackToFrontAvg,
+
+		/// <summary>
+		/// `BGFX_TOPOLOGY_SORT_DIRECTION_BACK_TO_FRONT_MAX`
+		/// </summary>
 		DirectionBackToFrontMax,
+
+		/// <summary>
+		/// `BGFX_TOPOLOGY_SORT_DISTANCE_FRONT_TO_BACK_MIN`
+		/// </summary>
 		DistanceFrontToBackMin,
+
+		/// <summary>
+		/// `BGFX_TOPOLOGY_SORT_DISTANCE_FRONT_TO_BACK_AVG`
+		/// </summary>
 		DistanceFrontToBackAvg,
+
+		/// <summary>
+		/// `BGFX_TOPOLOGY_SORT_DISTANCE_FRONT_TO_BACK_MAX`
+		/// </summary>
 		DistanceFrontToBackMax,
+
+		/// <summary>
+		/// `BGFX_TOPOLOGY_SORT_DISTANCE_BACK_TO_FRONT_MIN`
+		/// </summary>
 		DistanceBackToFrontMin,
+
+		/// <summary>
+		/// `BGFX_TOPOLOGY_SORT_DISTANCE_BACK_TO_FRONT_AVG`
+		/// </summary>
 		DistanceBackToFrontAvg,
+
+		/// <summary>
+		/// `BGFX_TOPOLOGY_SORT_DISTANCE_BACK_TO_FRONT_MAX`
+		/// </summary>
 		DistanceBackToFrontMax,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// View mode sets draw call sort order.
+	/// </summary>
 	public enum ViewMode
 	{
 		/// <summary>
@@ -2645,9 +3196,15 @@ namespace Bgfx
 		/// </summary>
 		DepthDescending,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// View stats type.
+	/// </summary>
 	public enum ViewStatsType
 	{
 		/// <summary>
@@ -2665,9 +3222,15 @@ namespace Bgfx
 		/// </summary>
 		Draw,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// GPU memory types (`Stats::memoryUsed`):
+	/// </summary>
 	public enum MemoryType
 	{
 		/// <summary>
@@ -2705,9 +3268,15 @@ namespace Bgfx
 		/// </summary>
 		Internal,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Shading Rate.
+	/// </summary>
 	public enum ShadingRate
 	{
 		/// <summary>
@@ -2745,9 +3314,15 @@ namespace Bgfx
 		/// </summary>
 		Rate4x4,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Native window handle type.
+	/// </summary>
 	public enum NativeWindowHandleType
 	{
 		/// <summary>
@@ -2760,9 +3335,15 @@ namespace Bgfx
 		/// </summary>
 		Wayland,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// Render frame enum.
+	/// </summary>
 	public enum RenderFrame
 	{
 		/// <summary>
@@ -2785,330 +3366,1431 @@ namespace Bgfx
 		/// </summary>
 		Exiting,
 
+		/// <summary>
+		/// The number of values, and not one itself.
+		/// </summary>
 		Count
 	}
 
+	/// <summary>
+	/// GPU info.
+	/// </summary>
 	public unsafe partial struct GpuCaps
 	{
+		/// <summary>
+		/// Vendor PCI id. See `BGFX_PCI_ID_*`.
+		/// </summary>
 		public PciId VendorId;
+
+		/// <summary>
+		/// Device id.
+		/// </summary>
 		public ushort DeviceId;
 	}
 
+	/// <summary>
+	/// Renderer runtime limits.
+	/// </summary>
 	public unsafe partial struct LimitsCaps
 	{
+		/// <summary>
+		/// Maximum number of draw calls.
+		/// </summary>
 		public uint MaxDrawCalls;
+
+		/// <summary>
+		/// Maximum number of blit calls.
+		/// </summary>
 		public uint MaxBlits;
+
+		/// <summary>
+		/// Maximum texture size.
+		/// </summary>
 		public uint MaxTextureSize;
+
+		/// <summary>
+		/// Maximum texture layers.
+		/// </summary>
 		public uint MaxTextureLayers;
+
+		/// <summary>
+		/// Maximum number of views.
+		/// </summary>
 		public uint MaxViews;
+
+		/// <summary>
+		/// Maximum number of frame buffer handles.
+		/// </summary>
 		public uint MaxFrameBuffers;
+
+		/// <summary>
+		/// Maximum number of frame buffer attachments.
+		/// </summary>
 		public uint MaxFBAttachments;
+
+		/// <summary>
+		/// Maximum number of program handles.
+		/// </summary>
 		public uint MaxPrograms;
+
+		/// <summary>
+		/// Maximum number of shader handles.
+		/// </summary>
 		public uint MaxShaders;
+
+		/// <summary>
+		/// Maximum number of texture handles.
+		/// </summary>
 		public uint MaxTextures;
+
+		/// <summary>
+		/// Maximum number of texture samplers.
+		/// </summary>
 		public uint MaxTextureSamplers;
+
+		/// <summary>
+		/// Maximum number of compute bindings.
+		/// </summary>
 		public uint MaxComputeBindings;
+
+		/// <summary>
+		/// Maximum number of vertex format layouts.
+		/// </summary>
 		public uint MaxVertexLayouts;
+
+		/// <summary>
+		/// Maximum number of vertex streams.
+		/// </summary>
 		public uint MaxVertexStreams;
+
+		/// <summary>
+		/// Maximum number of vertex attributes.
+		/// </summary>
 		public uint MaxVertexAttributes;
+
+		/// <summary>
+		/// Maximum number of instance data slots.
+		/// </summary>
 		public uint MaxInstanceData;
+
+		/// <summary>
+		/// Maximum number of index buffer handles.
+		/// </summary>
 		public uint MaxIndexBuffers;
+
+		/// <summary>
+		/// Maximum number of vertex buffer handles.
+		/// </summary>
 		public uint MaxVertexBuffers;
+
+		/// <summary>
+		/// Maximum number of dynamic index buffer handles.
+		/// </summary>
 		public uint MaxDynamicIndexBuffers;
+
+		/// <summary>
+		/// Maximum number of dynamic vertex buffer handles.
+		/// </summary>
 		public uint MaxDynamicVertexBuffers;
+
+		/// <summary>
+		/// Maximum number of uniform handles.
+		/// </summary>
 		public uint MaxUniforms;
+
+		/// <summary>
+		/// Maximum number of occlusion query handles.
+		/// </summary>
 		public uint MaxOcclusionQueries;
+
+		/// <summary>
+		/// Maximum number of encoder threads.
+		/// </summary>
 		public uint MaxEncoders;
+
+		/// <summary>
+		/// Minimum resource command buffer size.
+		/// </summary>
 		public uint MinResourceCbSize;
+
+		/// <summary>
+		/// Minimum transient vertex buffer size, it grows on demand.
+		/// </summary>
 		public uint MinTransientVbSize;
+
+		/// <summary>
+		/// Minimum transient index buffer size, it grows on demand.
+		/// </summary>
 		public uint MinTransientIbSize;
+
+		/// <summary>
+		/// Mimimum uniform buffer size.
+		/// </summary>
 		public uint MinUniformBufferSize;
+
+		/// <summary>
+		/// Minimum view and frame uniform cache size.
+		/// </summary>
 		public uint MinUniformCacheSize;
+
+		/// <summary>
+		/// Row pitch alignment, in bytes, that buffer to texture blit copies
+		/// natively. Any other `BufferRegion::rowPitch` is repacked internally.
+		/// </summary>
 		public uint BlitRowPitchAlign;
+
+		/// <summary>
+		/// Offset alignment, in bytes, that buffer to texture blit copies
+		/// natively. Any other `BufferRegion::offset` is repacked internally.
+		/// </summary>
 		public uint BlitOffsetAlign;
 	}
 
+	/// <summary>
+	/// Renderer capabilities.
+	/// </summary>
 	public unsafe partial struct Caps
 	{
+		/// <summary>
+		/// Renderer backend type. See: `bgfx::RendererType`
+		/// </summary>
 		public RendererType RendererType;
+
+		/// <summary>
+		/// Supported functionality.
+		///   @attention See `BGFX_CAPS_*` flags at https://bkaradzic.github.io/bgfx/bgfx.html#available-caps
+		/// </summary>
 		public CapsFlags Supported;
+
+		/// <summary>
+		/// Selected GPU vendor PCI id.
+		/// </summary>
 		public PciId VendorId;
+
+		/// <summary>
+		/// Selected GPU device id.
+		/// </summary>
 		public ushort DeviceId;
+
+		/// <summary>
+		/// True when NDC depth is in [-1, 1] range, otherwise its [0, 1].
+		/// </summary>
 		public byte HomogeneousDepth;
+
+		/// <summary>
+		/// True when NDC origin is at bottom left.
+		/// </summary>
 		public byte OriginBottomLeft;
+
+		/// <summary>
+		/// Number of enumerated GPUs.
+		/// </summary>
 		public byte NumGPUs;
+
+		/// <summary>
+		/// Enumerated GPUs.
+		/// </summary>
 		public fixed uint Gpu[4];
+
+		/// <summary>
+		/// Renderer runtime limits.
+		/// </summary>
 		public LimitsCaps Limits;
+
+		/// <summary>
+		/// Swap chain color spaces the window bgfx was initialized with can be
+		/// presented in: true for each `ColorSpace::Enum` it can. `ColorSpace::Srgb`
+		/// always is. See: `SwapChain::colorSpace`.
+		/// </summary>
 		public fixed byte ColorSpace[5];
+
+		/// <summary>
+		/// Supported texture format capabilities flags:
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_NONE` - Texture format is not supported.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_2D` - Texture format is supported.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_2D_SRGB` - Texture as sRGB format is supported.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_2D_EMULATED` - Texture format is emulated.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_3D` - Texture format is supported.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_3D_SRGB` - Texture as sRGB format is supported.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_3D_EMULATED` - Texture format is emulated.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_CUBE` - Texture format is supported.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_CUBE_SRGB` - Texture as sRGB format is supported.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_CUBE_EMULATED` - Texture format is emulated.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_VERTEX` - Texture format can be used from vertex shader.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_IMAGE_READ` - Texture format can be used as image
+		///     and read from.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_IMAGE_WRITE` - Texture format can be used as image
+		///     and written to.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_FRAMEBUFFER` - Texture format can be used as frame
+		///     buffer.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_FRAMEBUFFER_MSAA_X2`, `_X4`, `_X8`, `_X16` - Texture
+		///     format can be used as MSAA frame buffer with that many samples. A
+		///     `BGFX_TEXTURE_RT_MSAA_X*` request is clamped to the highest one set.
+		///     `BGFX_CAPS_FORMAT_TEXTURE_FRAMEBUFFER_MSAA` is the mask of all of them.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_MSAA` - Texture can be sampled as MSAA.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_MIP_AUTOGEN` - Texture format supports auto-generated
+		///     mips.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_BACKBUFFER` - Texture format can be used as back buffer format.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_VIDEO_DECODE_DST` - Texture format can be used as video
+		///     decode destination.
+		/// </summary>
 		public fixed uint Formats[105];
+
+		/// <summary>
+		/// Supported video codec capabilities flags. A non-zero entry means the codec is
+		/// supported for hardware decode; bits describe sample depths and chroma
+		/// subsamplings:
+		///   - `BGFX_CAPS_VIDEO_CODEC_NONE` - Video codec is not supported.
+		///   - `BGFX_CAPS_VIDEO_CODEC_BIT_8` - 8-bit sample depth is supported.
+		///   - `BGFX_CAPS_VIDEO_CODEC_BIT_10` - 10-bit sample depth is supported.
+		///   - `BGFX_CAPS_VIDEO_CODEC_BIT_12` - 12-bit sample depth is supported.
+		///   - `BGFX_CAPS_VIDEO_CODEC_CHROMA_420` - 4:2:0 chroma subsampling is supported.
+		///   - `BGFX_CAPS_VIDEO_CODEC_CHROMA_422` - 4:2:2 chroma subsampling is supported.
+		///   - `BGFX_CAPS_VIDEO_CODEC_CHROMA_444` - 4:4:4 chroma subsampling is supported.
+		/// </summary>
 		public fixed uint Codecs[3];
 	}
 
+	/// <summary>
+	/// Internal data.
+	/// </summary>
 	public unsafe partial struct InternalData
 	{
+		/// <summary>
+		/// Renderer capabilities.
+		/// </summary>
 		public Caps* Caps;
+
+		/// <summary>
+		/// GL context, or D3D device.
+		/// </summary>
 		public void* Context;
+
+		/// <summary>
+		/// D3D12 or Metal command queue.
+		/// </summary>
 		public void* Queue;
 	}
 
+	/// <summary>
+	/// Platform data.
+	/// </summary>
 	public unsafe partial struct PlatformData
 	{
+		/// <summary>
+		/// GL context, D3D device, or Vulkan device. If `NULL`, bgfx
+		/// will create context/device.
+		/// </summary>
 		public void* Context;
+
+		/// <summary>
+		/// D3D12 or Metal command queue. If `NULL` bgfx will create queue.
+		/// </summary>
 		public void* Queue;
+
+		/// <summary>
+		/// Handle type. Needed for platforms having more than one option.
+		/// </summary>
 		public NativeWindowHandleType Type;
 	}
 
+	/// <summary>
+	/// Swap chain description.
+	/// </summary>
 	public unsafe partial struct SwapChain
 	{
+		/// <summary>
+		/// Native window handle. If `NULL`, bgfx will create a headless
+		/// context/device, provided the rendering API supports it.
+		/// </summary>
 		public void* Nwh;
+
+		/// <summary>
+		/// Native display type (*nix specific). A window that leaves this
+		/// `NULL` uses the one the main window was initialized with.
+		/// </summary>
 		public void* Ndt;
+
+		/// <summary>
+		/// Swap chain width.
+		/// </summary>
 		public uint Width;
+
+		/// <summary>
+		/// Swap chain height.
+		/// </summary>
 		public uint Height;
+
+		/// <summary>
+		/// See: `BGFX_SWAP_CHAIN_*`.
+		/// </summary>
 		public SwapChainFlags Flags;
+
+		/// <summary>
+		/// Color format.
+		/// </summary>
 		public TextureFormat FormatColor;
+
+		/// <summary>
+		/// Color space the color buffer's values are in. `ColorSpace::Count` leaves it
+		/// to `BGFX_SWAP_CHAIN_HDR10` and `formatColor`: with the flag set
+		/// `TextureFormat::RGBA16F` is `ColorSpace::ScRgb` and `TextureFormat::RGB10A2`
+		/// is `ColorSpace::Bt2100Pq`, otherwise it is the platform's default (sRGB; on
+		/// macOS and iOS the display's own, not color managed). A color space
+		/// `Caps::colorSpace` doesn't have, or the window's surface has no `formatColor`
+		/// for, is ignored.
+		/// </summary>
 		public ColorSpace ColorSpace;
+
+		/// <summary>
+		/// Depth/stencil format, or `TextureFormat::Count` for no depth. Ignored
+		/// when `depth` is valid.
+		/// </summary>
 		public TextureFormat FormatDepthStencil;
+
+		/// <summary>
+		/// Depth attachment. Must be created with `BGFX_TEXTURE_RT`, and match the
+		/// swap chain width, height and sample count. When invalid, bgfx creates and
+		/// owns a depth surface per `formatDepthStencil`. A texture supplied here is
+		/// never destroyed by bgfx, and may be shared by several same-size swap chains.
+		/// </summary>
 		public TextureHandle Depth;
+
+		/// <summary>
+		/// Number of back buffers.
+		/// </summary>
 		public byte NumBackBuffers;
+
+		/// <summary>
+		/// Maximum frame latency.
+		/// </summary>
 		public byte MaxFrameLatency;
 	}
 
+	/// <summary>
+	/// Configurable runtime limits parameters.
+	/// </summary>
 	public unsafe partial struct LimitsInit
 	{
+		/// <summary>
+		/// Maximum number of encoder threads.
+		/// </summary>
 		public ushort MaxEncoders;
+
+		/// <summary>
+		/// Number of draw calls per frame to reserve storage for. Rounded
+		/// up to a multiple of `BGFX_CONFIG_DRAW_CALL_BLOCK`, which is also
+		/// the minimum. This is a reservation, not a limit: submitting more
+		/// than this grows the storage during the frame, up to
+		/// `BGFX_CONFIG_MAX_DRAW_CALLS`. With
+		/// `BGFX_CONFIG_DYNAMIC_FRAME_STORAGE` disabled nothing grows, and
+		/// this is a hard limit that `Caps::Limits::maxDrawCalls` reports
+		/// back; submissions past it are dropped. See
+		/// `Stats::numDrawCallsPeak` to size it.
+		/// </summary>
 		public uint NumDrawCalls;
+
+		/// <summary>
+		/// Number of frames the draw-call peak (high-water mark) is observed
+		/// before unused storage is released. Also used for view storage,
+		/// resource command buffers and uniform buffers. Set to 0 to keep
+		/// whatever has been allocated for the lifetime of the context. With
+		/// `BGFX_CONFIG_DYNAMIC_FRAME_STORAGE` disabled draw/blit/rect storage
+		/// is not resized; unused uniform and resource command buffer space
+		/// is still released.
+		/// </summary>
 		public uint NumDrawCallPeakFrames;
+
+		/// <summary>
+		/// Minimum number of views to keep state for. Rounded up to a
+		/// multiple of 64. This is a reservation, not a limit: a view past it
+		/// gets storage when it is first set, up to
+		/// `Caps::Limits::maxViews`, and that storage is released again once
+		/// the views sharing it are all reset. Per-frame view data is sized
+		/// by the views used in a frame, see `numDrawCallPeakFrames`. With
+		/// `BGFX_CONFIG_DYNAMIC_FRAME_STORAGE` disabled storage for all views
+		/// is allocated up front.
+		/// </summary>
 		public uint MinViews;
+
+		/// <summary>
+		/// Minimum resource command buffer size.
+		/// </summary>
 		public uint MinResourceCbSize;
+
+		/// <summary>
+		/// Minimum transient vertex buffer size, it grows on demand.
+		/// </summary>
 		public uint MinTransientVbSize;
+
+		/// <summary>
+		/// Minimum transient index buffer size, it grows on demand.
+		/// </summary>
 		public uint MinTransientIbSize;
+
+		/// <summary>
+		/// Mimimum uniform buffer size.
+		/// </summary>
 		public uint MinUniformBufferSize;
+
+		/// <summary>
+		/// Minimum view and frame uniform cache size. This is a reservation,
+		/// the cache grows on demand.
+		/// </summary>
 		public uint MinUniformCacheSize;
+
+		/// <summary>
+		/// Number of frames a transient texture or frame buffer
+		/// (`bgfx::allocTransientTexture2D`, `bgfx::allocTransientFrameBuffer`)
+		/// no frame allocates is kept, to be allocated again, before it's
+		/// destroyed. Set to 0 to keep them for the lifetime of the context.
+		/// Other values under `BGFX_CONFIG_MIN_TRANSIENT_KEEP_FRAMES` (16) are
+		/// raised to it.
+		/// </summary>
 		public uint NumTransientKeepFrames;
 	}
 
+	/// <summary>
+	/// Initialization parameters used by `bgfx::init`.
+	/// </summary>
 	public unsafe partial struct Init
 	{
+		/// <summary>
+		/// Select rendering backend. When set to RendererType::Count
+		/// a default rendering backend will be selected appropriate to the platform.
+		/// See: `bgfx::RendererType`
+		/// </summary>
 		public RendererType Type;
+
+		/// <summary>
+		/// Select native API a layered rendering backend (WebGPU) runs on. When
+		/// set to RendererType::Count implementation's default will be selected.
+		/// </summary>
 		public RendererType BackendType;
+
+		/// <summary>
+		/// Vendor PCI ID. If set to `BGFX_PCI_ID_NONE`, discrete and integrated
+		/// GPUs will be prioritised.
+		///   - `BGFX_PCI_ID_NONE` - Autoselect adapter.
+		///   - `BGFX_PCI_ID_SOFTWARE_RASTERIZER` - Software rasterizer.
+		///   - `BGFX_PCI_ID_AMD` - AMD adapter.
+		///   - `BGFX_PCI_ID_APPLE` - Apple adapter.
+		///   - `BGFX_PCI_ID_INTEL` - Intel adapter.
+		///   - `BGFX_PCI_ID_NVIDIA` - NVIDIA adapter.
+		///   - `BGFX_PCI_ID_MICROSOFT` - Microsoft adapter.
+		/// </summary>
 		public PciId VendorId;
+
+		/// <summary>
+		/// Device ID. If set to 0 it will select first device, or device with
+		/// matching ID.
+		/// </summary>
 		public ushort DeviceId;
+
+		/// <summary>
+		/// Capabilities initialization mask (default: UINT64_MAX).
+		/// </summary>
 		public CapsFlags Capabilities;
+
+		/// <summary>
+		/// Enable device for debugging.
+		/// </summary>
 		public byte Debug;
+
+		/// <summary>
+		/// Diagnostic flags. See: `BGFX_DIAGNOSTIC_*`.
+		/// </summary>
 		public DiagnosticFlags Diagnostics;
+
+		/// <summary>
+		/// Enable device for profiling.
+		/// </summary>
 		public byte Profile;
+
+		/// <summary>
+		/// Enable fallback to next available renderer.
+		/// </summary>
 		public byte Fallback;
+
+		/// <summary>
+		/// Enable video decoding.
+		/// </summary>
 		public byte VideoDecode;
+
+		/// <summary>
+		/// Platform data.
+		/// </summary>
 		public PlatformData PlatformData;
+
+		/// <summary>
+		/// Swap chain for the window bgfx creates its device on.
+		/// See: `bgfx::SwapChain`.
+		/// </summary>
 		public SwapChain SwapChain;
+
+		/// <summary>
+		/// Device and frame global settings. Anything that is a
+		/// property of one surface belongs in `swapChain` instead.
+		/// See: `BGFX_RESET_*`.
+		/// </summary>
 		public ResetFlags Reset;
+
+		/// <summary>
+		/// Configurable runtime limits parameters.
+		/// </summary>
 		public LimitsInit Limits;
+
+		/// <summary>
+		/// Provide application specific callback interface.
+		/// See: `bgfx::CallbackI`
+		/// </summary>
 		public IntPtr Callback;
+
+		/// <summary>
+		/// Custom allocator. When a custom allocator is not
+		/// specified, bgfx uses the CRT allocator. Bgfx assumes
+		/// custom allocator is thread safe.
+		/// </summary>
 		public IntPtr Allocator;
 	}
 
+	/// <summary>
+	/// Memory must be obtained by calling `bgfx::alloc`, `bgfx::copy`, or `bgfx::makeRef`.
+	///
+	/// @attention It is illegal to create this structure on stack and pass it to any bgfx API.
+	/// </summary>
 	public unsafe partial struct Memory
 	{
+		/// <summary>
+		/// Pointer to data.
+		/// </summary>
 		public byte* Data;
+
+		/// <summary>
+		/// Data size.
+		/// </summary>
 		public uint Size;
 	}
 
+	/// <summary>
+	/// Transient index buffer.
+	/// </summary>
 	public unsafe partial struct TransientIndexBuffer
 	{
+		/// <summary>
+		/// Pointer to data.
+		/// </summary>
 		public byte* Data;
+
+		/// <summary>
+		/// Data size.
+		/// </summary>
 		public uint Size;
+
+		/// <summary>
+		/// First index.
+		/// </summary>
 		public uint StartIndex;
+
+		/// <summary>
+		/// Index buffer handle.
+		/// </summary>
 		public IndexBufferHandle Handle;
+
+		/// <summary>
+		/// Index buffer format is 16-bits if true, otherwise it is 32-bit.
+		/// </summary>
 		public byte IsIndex16;
 	}
 
+	/// <summary>
+	/// Transient vertex buffer.
+	/// </summary>
 	public unsafe partial struct TransientVertexBuffer
 	{
+		/// <summary>
+		/// Pointer to data.
+		/// </summary>
 		public byte* Data;
+
+		/// <summary>
+		/// Data size.
+		/// </summary>
 		public uint Size;
+
+		/// <summary>
+		/// First vertex.
+		/// </summary>
 		public uint StartVertex;
+
+		/// <summary>
+		/// Vertex stride.
+		/// </summary>
 		public ushort Stride;
+
+		/// <summary>
+		/// Vertex buffer handle.
+		/// </summary>
 		public VertexBufferHandle Handle;
+
+		/// <summary>
+		/// Vertex layout handle.
+		/// </summary>
 		public VertexLayoutHandle LayoutHandle;
 	}
 
+	/// <summary>
+	/// Instance data buffer info.
+	/// </summary>
 	public unsafe partial struct InstanceDataBuffer
 	{
+		/// <summary>
+		/// Pointer to data.
+		/// </summary>
 		public byte* Data;
+
+		/// <summary>
+		/// Data size.
+		/// </summary>
 		public uint Size;
+
+		/// <summary>
+		/// Offset in vertex buffer.
+		/// </summary>
 		public uint Offset;
+
+		/// <summary>
+		/// Number of instances.
+		/// </summary>
 		public uint Num;
+
+		/// <summary>
+		/// Vertex buffer stride.
+		/// </summary>
 		public ushort Stride;
+
+		/// <summary>
+		/// Vertex buffer object handle.
+		/// </summary>
 		public VertexBufferHandle Handle;
 	}
 
+	/// <summary>
+	/// Region of a texture, used as the source or destination of a blit, or as
+	/// the region handed to `bgfx::read`.
+	///
+	/// Every field defaults to zero, and zero always means "the natural whole".
+	/// `{ .handle = tex }` therefore addresses all of mip 0.
+	/// </summary>
 	public unsafe partial struct TextureRegion
 	{
+		/// <summary>
+		/// Texture handle.
+		/// </summary>
 		public TextureHandle Handle;
+
+		/// <summary>
+		/// Mip level.
+		/// </summary>
 		public byte Mip;
+
+		/// <summary>
+		/// X position of the region.
+		/// </summary>
 		public ushort X;
+
+		/// <summary>
+		/// Y position of the region.
+		/// </summary>
 		public ushort Y;
+
+		/// <summary>
+		/// If texture is 2D this should be 0. If the texture is a cube map
+		/// this is the cube face, for a 2D array it is the layer, and for a
+		/// 3D texture it is the Z position.
+		/// </summary>
 		public ushort Z;
+
+		/// <summary>
+		/// Width of the region. 0 uses the rest of the mip from `x`.
+		/// </summary>
 		public ushort Width;
+
+		/// <summary>
+		/// Height of the region. 0 uses the rest of the mip from `y`.
+		/// </summary>
 		public ushort Height;
+
+		/// <summary>
+		/// Depth of the region for a 3D texture, or the number of layers or
+		/// cube faces otherwise. 0 uses the rest from `z`.
+		/// </summary>
 		public ushort Depth;
 	}
 
+	/// <summary>
+	/// Region of a buffer, used as the source or destination of a blit, or as the
+	/// region handed to `bgfx::read`.
+	///
+	/// `rowPitch` and `slicePitch` describe how texture data is laid out in the
+	/// buffer, and are ignored when the other end of the blit is also a buffer.
+	/// Both are in bytes, and 0 selects the tightly packed layout: a row pitch of
+	/// the region width in blocks multiplied by the block size, and a slice pitch
+	/// of that row pitch multiplied by the region height in blocks.
+	///
+	/// A pitch the backend cannot copy natively is repacked by bgfx, which costs
+	/// an extra pass over the data. `Caps::Limits::blitRowPitchAlign` and
+	/// `blitOffsetAlign` report what the backend copies directly, and
+	/// `BufferRegion::init` fills in a layout that matches them.
+	/// </summary>
 	public unsafe partial struct BufferRegion
 	{
+		/// <summary>
+		/// Buffer handle.
+		/// </summary>
 		public BufferHandle Handle;
+
+		/// <summary>
+		/// Byte offset into the buffer.
+		/// </summary>
 		public uint Offset;
+
+		/// <summary>
+		/// Number of bytes. Only used when both ends of a blit are
+		/// buffers, or by `bgfx::read`. 0 uses the rest of the buffer.
+		/// </summary>
 		public uint Size;
+
+		/// <summary>
+		/// Distance in bytes between the start of two consecutive rows
+		/// of blocks. 0 is tightly packed.
+		/// </summary>
 		public uint RowPitch;
+
+		/// <summary>
+		/// Distance in bytes between the start of two consecutive
+		/// slices, layers or cube faces. 0 is tightly packed.
+		/// </summary>
 		public uint SlicePitch;
 	}
 
+	/// <summary>
+	/// Texture info.
+	/// </summary>
 	public unsafe partial struct TextureInfo
 	{
+		/// <summary>
+		/// Texture format.
+		/// </summary>
 		public TextureFormat Format;
+
+		/// <summary>
+		/// Total amount of bytes required to store texture.
+		/// </summary>
 		public uint StorageSize;
+
+		/// <summary>
+		/// Texture width.
+		/// </summary>
 		public ushort Width;
+
+		/// <summary>
+		/// Texture height.
+		/// </summary>
 		public ushort Height;
+
+		/// <summary>
+		/// Texture depth.
+		/// </summary>
 		public ushort Depth;
+
+		/// <summary>
+		/// Number of layers in texture array.
+		/// </summary>
 		public ushort NumLayers;
+
+		/// <summary>
+		/// Number of MIP maps.
+		/// </summary>
 		public byte NumMips;
+
+		/// <summary>
+		/// Format bits per pixel.
+		/// </summary>
 		public byte BitsPerPixel;
+
+		/// <summary>
+		/// Texture is cubemap.
+		/// </summary>
 		public byte CubeMap;
 	}
 
+	/// <summary>
+	/// Video decoder initialization. Serialized into the Memory passed to
+	/// `createTexture2D`. When the memory blob begins with `magic`, bgfx
+	/// infers the texture is a video decode destination (the caller need not set
+	/// any extra texture flag). Everything else the renderer needs about the
+	/// stream (chroma format, bit depth, profile, level, coded dimensions, DPB
+	/// layout, color metadata) is parsed out of the codec parameter sets at
+	/// create time.
+	/// </summary>
 	public unsafe partial struct VideoDecoderInit
 	{
+		/// <summary>
+		/// Structure magic. Must be `BX_MAKEFOURCC('V', 'D', 'I', 0x0)`.
+		/// </summary>
 		public uint Magic;
+
+		/// <summary>
+		/// Video codec. See: `VideoCodec::Enum`.
+		/// </summary>
 		public VideoCodec Codec;
+
+		/// <summary>
+		/// Codec parameter sets (Annex B for H.264/H.265, OBUs for AV1).
+		/// </summary>
 		public byte* ParameterSets;
+
+		/// <summary>
+		/// Parameter sets size in bytes.
+		/// </summary>
 		public uint ParameterSetsSize;
+
+		/// <summary>
+		/// Soft cap (in bytes) on the streaming access-unit FIFO (when
+		/// `BGFX_VIDEO_DECODER_INIT_RETAIN` is NOT set). 0 selects the
+		/// default. Ignored in RETAIN mode (the retain cache is unbounded).
+		/// </summary>
 		public uint CachedAuBytes;
+
+		/// <summary>
+		/// Decoder lifetime flags. See: `BGFX_VIDEO_DECODER_INIT_*`.
+		/// </summary>
 		public VideoDecoderInitFlags Flags;
 	}
 
+	/// <summary>
+	/// One access unit entry inside a `VideoDecoderFrame` batch. The bitstream
+	/// for the AU lives at offset `Σ aus[0..ii].size` inside the frame's
+	/// `bitstream` buffer (access units are stored back-to-back in decode /
+	/// submission order).
+	/// </summary>
 	public unsafe partial struct VideoDecoderAu
 	{
+		/// <summary>
+		/// Access unit size in bytes.
+		/// </summary>
 		public uint Size;
+
+		/// <summary>
+		/// Presentation timestamp in microseconds for this access unit (container-provided).
+		/// </summary>
 		public long PtsUs;
 	}
 
+	/// <summary>
+	/// Video decoder per-frame submission. Serialized into the Memory passed
+	/// to `updateTexture2D` for a video decode destination texture. The
+	/// renderer parses the slice / tile-group header out of the bitstream and
+	/// translates it to the backend-specific decoder arguments.
+	///
+	/// A single call may submit a batch of access units: `bitstream` is the
+	/// back-to-back concatenation of `numAus` access units, and `aus[ii]`
+	/// holds the size and PTS of each. AUs are enqueued in array order
+	/// (which is the codec's decode order). Set `numAus == 0` (and
+	/// `bitstream == NULL`) for a presentation-only tick that only advances
+	/// the playback clock.
+	///
+	/// The `bitstream` and `aus` pointers must remain valid until bgfx has
+	/// consumed the submission (`bgfx::copy` only deep-copies the
+	/// `VideoDecoderFrame` struct itself, not the buffers it references).
+	/// </summary>
 	public unsafe partial struct VideoDecoderFrame
 	{
+		/// <summary>
+		/// Structure magic. Must be `BX_MAKEFOURCC('V', 'D', 'F', 0x0)`.
+		/// </summary>
 		public uint Magic;
+
+		/// <summary>
+		/// Concatenated access-unit bitstream (decode order). NULL for presentation-only ticks.
+		/// </summary>
 		public byte* Bitstream;
+
+		/// <summary>
+		/// Per-AU size and PTS array. NULL when `numAus == 0`.
+		/// </summary>
 		public VideoDecoderAu* Aus;
+
+		/// <summary>
+		/// Number of access units in this batch. 0 for presentation-only ticks.
+		/// </summary>
 		public uint NumAus;
+
+		/// <summary>
+		/// Current playback wall-clock time. Driver dispatches the picture whose `ptsUs`
+		/// best matches. Must be monotonically non-decreasing between non-`SET` calls.
+		/// </summary>
 		public long PresentationTimeUs;
+
+		/// <summary>
+		/// Per-frame submission flags. See: `BGFX_VIDEO_DECODE_FRAME_*`.
+		/// </summary>
 		public VideoDecodeFrameFlags Flags;
 	}
 
+	/// <summary>
+	/// Uniform info.
+	/// </summary>
 	public unsafe partial struct UniformInfo
 	{
+		/// <summary>
+		/// Uniform name.
+		/// </summary>
 		public fixed byte Name[256];
+
+		/// <summary>
+		/// Uniform type.
+		/// </summary>
 		public UniformType Type;
+
+		/// <summary>
+		/// Number of elements in array.
+		/// </summary>
 		public ushort Num;
 	}
 
+	/// <summary>
+	/// Frame buffer texture attachment info.
+	/// </summary>
 	public unsafe partial struct Attachment
 	{
+		/// <summary>
+		/// Attachment access. See `Access::Enum`.
+		/// </summary>
 		public Access Access;
+
+		/// <summary>
+		/// Render target texture handle.
+		/// </summary>
 		public TextureHandle Handle;
+
+		/// <summary>
+		/// Mip level.
+		/// </summary>
 		public ushort Mip;
+
+		/// <summary>
+		/// Cubemap side or depth layer/slice to use.
+		/// </summary>
 		public ushort Layer;
+
+		/// <summary>
+		/// Number of texture layer/slice(s) in array to use.
+		/// </summary>
 		public ushort NumLayers;
+
+		/// <summary>
+		/// Attachment flags. See: `BGFX_ATTACHMENT_*`
+		/// </summary>
 		public AttachmentFlags Flags;
 	}
 
+	/// <summary>
+	/// Transform data.
+	/// </summary>
 	public unsafe partial struct Transform
 	{
+		/// <summary>
+		/// Pointer to first 4x4 matrix.
+		/// </summary>
 		public float* Data;
+
+		/// <summary>
+		/// Number of matrices.
+		/// </summary>
 		public ushort Num;
 	}
 
+	/// <summary>
+	/// View stats.
+	/// </summary>
 	public unsafe partial struct ViewStats
 	{
+		/// <summary>
+		/// View name.
+		/// </summary>
 		public fixed byte Name[256];
+
+		/// <summary>
+		/// View id.
+		/// </summary>
 		public ushort View;
+
+		/// <summary>
+		/// View stats type.
+		/// </summary>
 		public ViewStatsType Type;
+
+		/// <summary>
+		/// CPU (submit) begin time.
+		/// </summary>
 		public long CpuTimeBegin;
+
+		/// <summary>
+		/// CPU (submit) end time.
+		/// </summary>
 		public long CpuTimeEnd;
+
+		/// <summary>
+		/// GPU begin time.
+		/// </summary>
 		public long GpuTimeBegin;
+
+		/// <summary>
+		/// GPU end time.
+		/// </summary>
 		public long GpuTimeEnd;
+
+		/// <summary>
+		/// Frame which generated gpuTimeBegin, gpuTimeEnd.
+		/// </summary>
 		public uint GpuFrameNum;
 	}
 
+	/// <summary>
+	/// Encoder stats.
+	/// </summary>
 	public unsafe partial struct EncoderStats
 	{
+		/// <summary>
+		/// Encoder thread CPU submit begin time.
+		/// </summary>
 		public long CpuTimeBegin;
+
+		/// <summary>
+		/// Encoder thread CPU submit end time.
+		/// </summary>
 		public long CpuTimeEnd;
 	}
 
+	/// <summary>
+	/// Renderer statistics data.
+	///
+	/// @remarks All time values are high-resolution timestamps, while
+	/// time frequencies define timestamps-per-second for that hardware.
+	/// </summary>
 	public unsafe partial struct Stats
 	{
+		/// <summary>
+		/// CPU time between two `bgfx::frame` calls.
+		/// </summary>
 		public long CpuTimeFrame;
+
+		/// <summary>
+		/// Render thread CPU submit begin time.
+		/// </summary>
 		public long CpuTimeBegin;
+
+		/// <summary>
+		/// Render thread CPU submit end time.
+		/// </summary>
 		public long CpuTimeEnd;
+
+		/// <summary>
+		/// CPU timer frequency. Timestamps-per-second
+		/// </summary>
 		public long CpuTimerFreq;
+
+		/// <summary>
+		/// GPU frame begin time.
+		/// </summary>
 		public long GpuTimeBegin;
+
+		/// <summary>
+		/// GPU frame end time.
+		/// </summary>
 		public long GpuTimeEnd;
+
+		/// <summary>
+		/// GPU timer frequency.
+		/// </summary>
 		public long GpuTimerFreq;
+
+		/// <summary>
+		/// Time spent waiting for render backend thread to finish issuing draw commands to underlying graphics API.
+		/// </summary>
 		public long WaitRender;
+
+		/// <summary>
+		/// Time spent waiting for submit thread to advance to next frame.
+		/// </summary>
 		public long WaitSubmit;
+
+		/// <summary>
+		/// Time `bgfx::frame` slept in low latency mode.
+		/// </summary>
 		public long LatencySleep;
+
+		/// <summary>
+		/// Time from simulation start until GPU finished the frame.
+		/// </summary>
 		public long LatencyTotal;
+
+		/// <summary>
+		/// Simulation, API thread time between `bgfx::frame` calls.
+		/// </summary>
 		public long LatencySimulation;
+
+		/// <summary>
+		/// Render thread time issuing the frame to the graphics API.
+		/// </summary>
 		public long LatencyRenderSubmit;
+
+		/// <summary>
+		/// Time spent in present.
+		/// </summary>
 		public long LatencyPresent;
+
+		/// <summary>
+		/// Time between present and GPU starting the frame.
+		/// </summary>
 		public long LatencyQueue;
+
+		/// <summary>
+		/// GPU time from start to end of the frame.
+		/// </summary>
 		public long LatencyGpu;
+
+		/// <summary>
+		/// Number of draw calls submitted.
+		/// </summary>
 		public uint NumDraw;
+
+		/// <summary>
+		/// Number of compute calls submitted.
+		/// </summary>
 		public uint NumCompute;
+
+		/// <summary>
+		/// Number of blit calls submitted.
+		/// </summary>
 		public uint NumBlit;
+
+		/// <summary>
+		/// Number of buffer to texture blit calls that had to be repacked,
+		/// because `BufferRegion::rowPitch` or `offset` didn't match
+		/// `Caps::Limits::blitRowPitchAlign` or `blitOffsetAlign`.
+		/// </summary>
 		public uint NumBlitRepack;
+
+		/// <summary>
+		/// Highest number of draw+compute calls requested in a single
+		/// frame so far (peak demand, before any were dropped). Useful
+		/// to tune `Init::Limits::numDrawCalls`.
+		/// </summary>
 		public uint NumDrawCallsPeak;
+
+		/// <summary>
+		/// GPU driver latency.
+		/// </summary>
 		public uint MaxGpuLatency;
+
+		/// <summary>
+		/// Frame which generated gpuTimeBegin, gpuTimeEnd.
+		/// </summary>
 		public uint GpuFrameNum;
+
+		/// <summary>
+		/// Number of used dynamic index buffers.
+		/// </summary>
 		public ushort NumDynamicIndexBuffers;
+
+		/// <summary>
+		/// Number of used dynamic vertex buffers.
+		/// </summary>
 		public ushort NumDynamicVertexBuffers;
+
+		/// <summary>
+		/// Number of used frame buffers.
+		/// </summary>
 		public ushort NumFrameBuffers;
+
+		/// <summary>
+		/// Number of used index buffers.
+		/// </summary>
 		public ushort NumIndexBuffers;
+
+		/// <summary>
+		/// Number of used occlusion queries.
+		/// </summary>
 		public ushort NumOcclusionQueries;
+
+		/// <summary>
+		/// Number of used programs.
+		/// </summary>
 		public ushort NumPrograms;
+
+		/// <summary>
+		/// Number of used shaders.
+		/// </summary>
 		public ushort NumShaders;
+
+		/// <summary>
+		/// Number of used textures.
+		/// </summary>
 		public ushort NumTextures;
+
+		/// <summary>
+		/// Number of used uniforms.
+		/// </summary>
 		public ushort NumUniforms;
+
+		/// <summary>
+		/// Number of used vertex buffers.
+		/// </summary>
 		public ushort NumVertexBuffers;
+
+		/// <summary>
+		/// Number of used vertex layouts.
+		/// </summary>
 		public ushort NumVertexLayouts;
+
+		/// <summary>
+		/// Estimate of texture memory used.
+		/// </summary>
 		public long TextureMemoryUsed;
+
+		/// <summary>
+		/// Estimate of render target memory used.
+		/// </summary>
 		public long RtMemoryUsed;
+
+		/// <summary>
+		/// Amount of transient vertex buffer used.
+		/// </summary>
 		public int TransientVbUsed;
+
+		/// <summary>
+		/// Amount of transient index buffer used.
+		/// </summary>
 		public int TransientIbUsed;
+
+		/// <summary>
+		/// Number of primitives rendered.
+		/// </summary>
 		public fixed uint NumPrims[5];
+
+		/// <summary>
+		/// Maximum available GPU memory for application.
+		/// </summary>
 		public long GpuMemoryMax;
+
+		/// <summary>
+		/// Amount of GPU memory used by the application.
+		/// </summary>
 		public long GpuMemoryUsed;
+
+		/// <summary>
+		/// Backbuffer width in pixels.
+		/// </summary>
 		public ushort Width;
+
+		/// <summary>
+		/// Backbuffer height in pixels.
+		/// </summary>
 		public ushort Height;
+
+		/// <summary>
+		/// Debug text width in characters.
+		/// </summary>
 		public ushort TextWidth;
+
+		/// <summary>
+		/// Debug text height in characters.
+		/// </summary>
 		public ushort TextHeight;
+
+		/// <summary>
+		/// Number of view stats. View has one for each type of work
+		/// submitted to it. See: `bgfx::ViewStatsType`
+		/// </summary>
 		public ushort NumViewStats;
+
+		/// <summary>
+		/// Array of View stats.
+		/// </summary>
 		public ViewStats* ViewStats;
+
+		/// <summary>
+		/// Number of encoders used during frame.
+		/// </summary>
 		public byte NumEncoders;
+
+		/// <summary>
+		/// Array of encoder stats.
+		/// </summary>
 		public EncoderStats* EncoderStats;
+
+		/// <summary>
+		/// The frame's transient textures' memory
+		/// (`bgfx::allocTransientTexture2D`, 3D, Cube), each its own:
+		/// the renderer's sizes where it aliases them
+		/// (`BGFX_CAPS_TEXTURE_ALIASING`), else an estimate.
+		/// </summary>
 		public long TransientTextureMemoryUsed;
+
+		/// <summary>
+		/// The frame's transient textures' memory placed by their
+		/// lifetimes (their first use to their last, in the views'
+		/// order), sharing it where they don't overlap: the memory
+		/// the renderer needed where it aliases them, else an estimate.
+		/// </summary>
 		public long TransientTextureMemoryAliased;
+
+		/// <summary>
+		/// GPU memory allocated, by type (`bgfx::MemoryType`): what the
+		/// renderer allocated where it reports it, else an estimate
+		/// (textures and render targets) or -INT64_MAX (not reported).
+		/// </summary>
 		public fixed long MemoryUsed[7];
 	}
 
+	/// <summary>
+	/// Vertex layout.
+	/// </summary>
 	public unsafe partial struct VertexLayout
 	{
+		/// <summary>
+		/// Hash.
+		/// </summary>
 		public uint Hash;
+
+		/// <summary>
+		/// Stride.
+		/// </summary>
 		public ushort Stride;
+
+		/// <summary>
+		/// Attribute offsets.
+		/// </summary>
 		public fixed ushort Offset[26];
+
+		/// <summary>
+		/// Used attributes.
+		/// </summary>
 		public fixed ushort Attributes[26];
 	}
 
+	/// <summary>
+	/// Encoders are used for submitting draw calls from multiple threads. Only one encoder
+	/// per thread should be used. Use `bgfx::begin()` to obtain an encoder for a thread.
+	/// </summary>
 	public partial struct Encoder
 	{
+		/// <summary>
+		/// What bgfx handed out, opaque.
+		/// </summary>
 		public IntPtr Ptr;
 
 		/// <summary>
@@ -3117,8 +4799,14 @@ namespace Bgfx
 		public bool IsValid => Ptr != IntPtr.Zero;
 	}
 
+	/// <summary>
+	/// A dynamic index buffer handle.
+	/// </summary>
 	public partial struct DynamicIndexBufferHandle
 	{
+		/// <summary>
+		/// Index of the dynamic index buffer in bgfx's pool, `UInt16.MaxValue` for &lt;see cref="Invalid"/&gt;.
+		/// </summary>
 		public ushort Idx;
 
 		/// <summary>
@@ -3132,8 +4820,14 @@ namespace Bgfx
 		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
+	/// <summary>
+	/// A dynamic vertex buffer handle.
+	/// </summary>
 	public partial struct DynamicVertexBufferHandle
 	{
+		/// <summary>
+		/// Index of the dynamic vertex buffer in bgfx's pool, `UInt16.MaxValue` for &lt;see cref="Invalid"/&gt;.
+		/// </summary>
 		public ushort Idx;
 
 		/// <summary>
@@ -3147,8 +4841,14 @@ namespace Bgfx
 		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
+	/// <summary>
+	/// A frame buffer handle.
+	/// </summary>
 	public partial struct FrameBufferHandle
 	{
+		/// <summary>
+		/// Index of the frame buffer in bgfx's pool, `UInt16.MaxValue` for &lt;see cref="Invalid"/&gt;.
+		/// </summary>
 		public ushort Idx;
 
 		/// <summary>
@@ -3162,8 +4862,14 @@ namespace Bgfx
 		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
+	/// <summary>
+	/// A index buffer handle.
+	/// </summary>
 	public partial struct IndexBufferHandle
 	{
+		/// <summary>
+		/// Index of the index buffer in bgfx's pool, `UInt16.MaxValue` for &lt;see cref="Invalid"/&gt;.
+		/// </summary>
 		public ushort Idx;
 
 		/// <summary>
@@ -3177,8 +4883,14 @@ namespace Bgfx
 		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
+	/// <summary>
+	/// A indirect buffer handle.
+	/// </summary>
 	public partial struct IndirectBufferHandle
 	{
+		/// <summary>
+		/// Index of the indirect buffer in bgfx's pool, `UInt16.MaxValue` for &lt;see cref="Invalid"/&gt;.
+		/// </summary>
 		public ushort Idx;
 
 		/// <summary>
@@ -3192,8 +4904,14 @@ namespace Bgfx
 		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
+	/// <summary>
+	/// A occlusion query handle.
+	/// </summary>
 	public partial struct OcclusionQueryHandle
 	{
+		/// <summary>
+		/// Index of the occlusion query in bgfx's pool, `UInt16.MaxValue` for &lt;see cref="Invalid"/&gt;.
+		/// </summary>
 		public ushort Idx;
 
 		/// <summary>
@@ -3207,8 +4925,14 @@ namespace Bgfx
 		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
+	/// <summary>
+	/// A program handle.
+	/// </summary>
 	public partial struct ProgramHandle
 	{
+		/// <summary>
+		/// Index of the program in bgfx's pool, `UInt16.MaxValue` for &lt;see cref="Invalid"/&gt;.
+		/// </summary>
 		public ushort Idx;
 
 		/// <summary>
@@ -3222,8 +4946,14 @@ namespace Bgfx
 		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
+	/// <summary>
+	/// A shader handle.
+	/// </summary>
 	public partial struct ShaderHandle
 	{
+		/// <summary>
+		/// Index of the shader in bgfx's pool, `UInt16.MaxValue` for &lt;see cref="Invalid"/&gt;.
+		/// </summary>
 		public ushort Idx;
 
 		/// <summary>
@@ -3237,8 +4967,14 @@ namespace Bgfx
 		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
+	/// <summary>
+	/// A texture handle.
+	/// </summary>
 	public partial struct TextureHandle
 	{
+		/// <summary>
+		/// Index of the texture in bgfx's pool, `UInt16.MaxValue` for &lt;see cref="Invalid"/&gt;.
+		/// </summary>
 		public ushort Idx;
 
 		/// <summary>
@@ -3252,8 +4988,14 @@ namespace Bgfx
 		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
+	/// <summary>
+	/// A uniform handle.
+	/// </summary>
 	public partial struct UniformHandle
 	{
+		/// <summary>
+		/// Index of the uniform in bgfx's pool, `UInt16.MaxValue` for &lt;see cref="Invalid"/&gt;.
+		/// </summary>
 		public ushort Idx;
 
 		/// <summary>
@@ -3267,8 +5009,14 @@ namespace Bgfx
 		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
+	/// <summary>
+	/// A vertex buffer handle.
+	/// </summary>
 	public partial struct VertexBufferHandle
 	{
+		/// <summary>
+		/// Index of the vertex buffer in bgfx's pool, `UInt16.MaxValue` for &lt;see cref="Invalid"/&gt;.
+		/// </summary>
 		public ushort Idx;
 
 		/// <summary>
@@ -3282,8 +5030,14 @@ namespace Bgfx
 		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
+	/// <summary>
+	/// A vertex layout handle.
+	/// </summary>
 	public partial struct VertexLayoutHandle
 	{
+		/// <summary>
+		/// Index of the vertex layout in bgfx's pool, `UInt16.MaxValue` for &lt;see cref="Invalid"/&gt;.
+		/// </summary>
 		public ushort Idx;
 
 		/// <summary>
@@ -3297,9 +5051,19 @@ namespace Bgfx
 		public bool IsValid => Idx != UInt16.MaxValue;
 	}
 
+	/// <summary>
+	/// A buffer handle.
+	/// </summary>
 	public partial struct BufferHandle
 	{
+		/// <summary>
+		/// Index of the buffer in bgfx's pool, `UInt16.MaxValue` for &lt;see cref="Invalid"/&gt;.
+		/// </summary>
 		public ushort Idx;
+
+		/// <summary>
+		/// Which kind of buffer &lt;see cref="Idx"/&gt; indexes.
+		/// </summary>
 		public ushort Type;
 
 		/// <summary>
@@ -3314,6 +5078,9 @@ namespace Bgfx
 	}
 
 
+	/// <summary>
+	/// The bgfx API: the functions C++ declares in namespace `bgfx`, under their C++ names.
+	/// </summary>
 	public static partial class bgfx
 	{
 		// A string bgfx returns: UTF-8, NUL terminated, and bgfx's to keep.

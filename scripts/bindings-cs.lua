@@ -37,6 +37,9 @@ namespace Bgfx
 {
 $types
 
+/// <summary>
+/// The bgfx API: the functions C++ declares in namespace `bgfx`, under their C++ names.
+/// </summary>
 public static partial class bgfx
 {
 	// A string bgfx returns: UTF-8, NUL terminated, and bgfx's to keep.
@@ -147,6 +150,56 @@ end
 -- an XML doc comment, where they have to be escaped.
 local function xml_escape(text)
 	return (text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+end
+
+-- A `<summary>` of IDL comment lines, or nothing when there are none.
+local function yield_summary(lines, prefix)
+	if lines == nil or #lines == 0 then
+		return
+	end
+
+	prefix = prefix or ""
+	coroutine.yield(prefix .. "/// <summary>")
+	for _, line in ipairs(lines) do
+		coroutine.yield(prefix .. "/// " .. xml_escape(line))
+	end
+	coroutine.yield(prefix .. "/// </summary>")
+end
+
+-- codegen.lua's, which it keeps to itself.
+local function to_underscorecase(name)
+	local tmp = {}
+	for v in name:gmatch "[_%u][%l%d]*" do
+		if v:byte() == 95 then -- '_'
+			v = v:sub(2)
+		end
+		tmp[#tmp+1] = v
+	end
+	return table.concat(tmp, "_")
+end
+
+-- The C macro for a flag, as codegen names it: BGFX_SAMPLER_U_CLAMP.
+local function flag_macro(typ, flag)
+	return "BGFX_" .. (typ.cname or to_underscorecase(typ.name):upper()) .. "_"
+		.. (flag.cname or to_underscorecase(flag.name):upper())
+end
+
+-- codegen.lua's too.
+local function camelcase_to_underscorecase(name)
+	local tmp = {}
+	for v in name:gmatch "[%u%d]+%l*" do
+		tmp[#tmp+1] = v:lower()
+	end
+	return table.concat(tmp, "_")
+end
+
+-- The C enumerator for an enum value, as codegen names it: BGFX_FATAL_DEBUG_CHECK.
+local function enum_macro(typ, item)
+	local name = item.cname
+	if name == nil then
+		name = (typ.underscore and camelcase_to_underscorecase(item.name) or item.name):upper()
+	end
+	return (typ.cname:match "(.-)_t$"):upper() .. "_" .. name
 end
 
 -- bgfx takes strings as UTF-8. `LPStr` would marshal them in the system's ANSI code page on
@@ -720,6 +773,10 @@ local function FlagBlock(typ)
 		enumType = " : byte"
 	end
 
+	-- what the IDL says about the flags, or which C macros they are
+	local cprefix = "BGFX_" .. (typ.cname or to_underscorecase(typ.name):upper())
+	yield_summary(typ.comments or (typ.desc and { typ.desc .. "." })
+		or { "`" .. cprefix .. (typ.exclusive and "_*` values." or "_*` flags.") })
 	-- values to pick one of, the IDL's `exclusive`, aren't bits to combine: PciId, CubeMap
 	if not typ.exclusive then
 		yield("[Flags]")
@@ -728,18 +785,12 @@ local function FlagBlock(typ)
 	yield("{")
 
 	for idx, flag in ipairs(typ.flag) do
-
-		if flag.comment ~= nil then
-			if idx ~= 1 then
-				yield("")
-			end
-
-			yield("\t/// <summary>")
-			for _, comment in ipairs(flag.comment) do
-				yield("\t/// " .. xml_escape(comment))
-			end
-			yield("\t/// </summary>")
+		if idx ~= 1 then
+			yield("")
 		end
+
+		-- a flag the IDL doesn't describe is documented as the C macro it is
+		yield_summary(flag.comment or { "`" .. (flag.macro or flag_macro(typ, flag)) .. "`" }, "\t")
 
 		local flagName = flag.name:gsub("_", "")
 		yield("\t"
@@ -876,10 +927,16 @@ function converter.types(typ)
 	if typ.handle then
 		lastCombinedFlagBlock()
 
+		-- the IDL doesn't describe handles: TextureHandle is "A texture handle."
+		local what = to_underscorecase(typ.name:gsub("Handle$", "")):lower():gsub("_", " ")
+		yield_summary({ "A " .. what .. " handle." })
 		yield("public partial struct " .. typ.name)
 		yield("{")
+		yield_summary({ "Index of the " .. what .. " in bgfx's pool, `UInt16.MaxValue` for <see cref=\"Invalid\"/>." }, "\t")
 		yield("\tpublic ushort Idx;")
 		if typ.tagged then
+			yield("")
+			yield_summary({ "Which kind of buffer <see cref=\"Idx\"/> indexes." }, "\t")
 			yield("\tpublic ushort Type;")
 		end
 		yield("")
@@ -896,25 +953,22 @@ function converter.types(typ)
 	elseif hasSuffix(typ.name, "::Enum") then
 		lastCombinedFlagBlock()
 
+		yield_summary(typ.comments)
 		yield("public enum " .. typ.typename)
 		yield("{")
 		for idx, enum in ipairs(typ.enum) do
-
-			if enum.comment ~= nil then
-				if idx ~= 1 then
-					yield("")
-				end
-
-				yield("\t/// <summary>")
-				for _, comment in ipairs(enum.comment) do
-					yield("\t/// " .. xml_escape(comment))
-				end
-				yield("\t/// </summary>")
+			if idx ~= 1 then
+				yield("")
 			end
 
+			-- a value the IDL doesn't describe is documented as the C enumerator it is
+			yield_summary(enum.comment or { "`" .. enum_macro(typ, enum) .. "`" }, "\t")
 			yield("\t" .. enum.name .. ",")
 		end
-		yield("");
+		yield("")
+		yield("\t/// <summary>")
+		yield("\t/// The number of values, and not one itself.")
+		yield("\t/// </summary>")
 		yield("\tCount")
 		yield("}")
 
@@ -952,15 +1006,18 @@ function converter.types(typ)
 					name = flagName,
 					value = value,
 					comment = flag.comment,
+					macro = flag_macro(typ, flag),
 				})
 			end
 
+			-- documented as the C header documents them, "Depth test state bit shift"
 			if typ.shift then
 				table.insert(flags, {
 					name = name .. "Shift",
 					value = typ.shift,
 					format = "%d",
-					comment = typ.comment,
+					comment = typ.desc and { typ.desc .. " bit shift." },
+					macro = flag_macro(typ, { name = "Shift" }),
 				})
 			end
 
@@ -969,7 +1026,8 @@ function converter.types(typ)
 				table.insert(flags, {
 					name = name .. "Mask",
 					value = typ.mask,
-					comment = typ.comment,
+					comment = typ.desc and { typ.desc .. " bit mask." },
+					macro = flag_macro(typ, { name = "Mask" }),
 				})
 				lookup[name .. "Mask"] = typ.mask
 			end
@@ -979,8 +1037,10 @@ function converter.types(typ)
 	elseif is_opaque(typ.name) then
 		lastCombinedFlagBlock()
 
+		yield_summary(typ.comments)
 		yield("public partial struct " .. typ.name)
 		yield("{")
+		yield_summary({ "What bgfx handed out, opaque." }, "\t")
 		yield("\tpublic IntPtr Ptr;")
 		yield("")
 		yield("\t/// <summary>")
@@ -989,9 +1049,14 @@ function converter.types(typ)
 		yield("\tpublic bool IsValid => Ptr != IntPtr.Zero;")
 		yield("}")
 	elseif typ.struct ~= nil then
+		yield_summary(typ.comments)
 		yield("public unsafe partial struct " .. struct_name(typ))
 		yield("{")
-		for _, member in ipairs(typ.struct) do
+		for ii, member in ipairs(typ.struct) do
+			if ii > 1 and member.comment ~= nil then
+				yield("")
+			end
+			yield_summary(member.comment, "\t")
 			yield("\tpublic " .. convert_struct_member(member) .. ";")
 		end
 		yield("}")
@@ -1047,18 +1112,6 @@ local native = "bgfx.Native."
 
 local function pascal(name)
 	return name:sub(1, 1):upper() .. name:sub(2)
-end
-
--- codegen.lua's, which it keeps to itself.
-local function to_underscorecase(name)
-	local tmp = {}
-	for v in name:gmatch "[_%u][%l%d]*" do
-		if v:byte() == 95 then -- '_'
-			v = v:sub(2)
-		end
-		tmp[#tmp+1] = v
-	end
-	return table.concat(tmp, "_")
 end
 
 -- The C# spelling of each BGFX_* flag constant, keyed by the macro codegen defines for it:
