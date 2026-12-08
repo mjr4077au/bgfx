@@ -15,12 +15,12 @@
 
 namespace Bgfx
 {
-public static partial class bgfx
-{
-#if DEBUG
-       const string DllName = "bgfx_debug.dll";
-#else
-       const string DllName = "bgfx.dll";
-#endif
-}
+	public static partial class bgfx
+	{
+	#if DEBUG
+		const string DllName = "bgfx_debug.dll";
+	#else
+		const string DllName = "bgfx.dll";
+	#endif
+	}
 }

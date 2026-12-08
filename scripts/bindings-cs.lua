@@ -70,9 +70,9 @@ namespace Bgfx
 public static partial class bgfx
 {
 #if DEBUG
-       const string DllName = "bgfx_debug.dll";
+	const string DllName = "bgfx_debug.dll";
 #else
-       const string DllName = "bgfx.dll";
+	const string DllName = "bgfx.dll";
 #endif
 }
 }
@@ -577,6 +577,16 @@ local function yield_null_overload(func)
 end
 local gen = {}
 
+-- Everything in the namespace is indented once. The templates and converters are written
+-- from the namespace's column, so it's done on the way out. A file-scoped namespace would do
+-- without, but needs C# 10.
+local function indent_namespace(code)
+	local head, body, tail = code:match "^(.-\nnamespace Bgfx\n{\n)(.*)(\n}%s*)$"
+	assert(head, "No namespace to indent")
+	body = body:gsub("\n+$", "")
+	return head .. body:gsub("[^\n]+", "\t%0") .. tail
+end
+
 function gen.gen()
 	local r = csharp_template:gsub("$(%l+)", function(what)
 		local tmp = {}
@@ -598,11 +608,11 @@ function gen.gen()
 		end
 		return table.concat(tmp, "\n\t")
 	end)
-	return r
+	return indent_namespace(r)
 end
 
 function gen.gen_dllname()
-	return csharp_dllname_template
+	return indent_namespace(csharp_dllname_template)
 end
 
 local combined = { "State", "Stencil", "Buffer", "Texture", "Sampler", "Reset", "SwapChain" }
