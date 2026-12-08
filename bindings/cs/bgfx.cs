@@ -3646,7 +3646,7 @@ namespace Bgfx
 		///   - `BGFX_CAPS_FORMAT_TEXTURE_VIDEO_DECODE_DST` - Texture format can be used as video
 		///     decode destination.
 		/// </summary>
-		public fixed uint Formats[105];
+		private fixed uint Formats[105];
 
 		/// <summary>
 		/// Supported video codec capabilities flags. A non-zero entry means the codec is
@@ -3660,7 +3660,7 @@ namespace Bgfx
 		///   - `BGFX_CAPS_VIDEO_CODEC_CHROMA_422` - 4:2:2 chroma subsampling is supported.
 		///   - `BGFX_CAPS_VIDEO_CODEC_CHROMA_444` - 4:4:4 chroma subsampling is supported.
 		/// </summary>
-		public fixed uint Codecs[3];
+		private fixed uint Codecs[3];
 
 		/// <summary>
 		/// Enumerated GPUs.
@@ -3698,6 +3698,74 @@ namespace Bgfx
 			}
 
 			return ColorSpace[(int)index] != 0;
+		}
+
+		/// <summary>
+		/// Supported texture format capabilities flags:
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_NONE` - Texture format is not supported.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_2D` - Texture format is supported.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_2D_SRGB` - Texture as sRGB format is supported.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_2D_EMULATED` - Texture format is emulated.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_3D` - Texture format is supported.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_3D_SRGB` - Texture as sRGB format is supported.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_3D_EMULATED` - Texture format is emulated.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_CUBE` - Texture format is supported.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_CUBE_SRGB` - Texture as sRGB format is supported.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_CUBE_EMULATED` - Texture format is emulated.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_VERTEX` - Texture format can be used from vertex shader.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_IMAGE_READ` - Texture format can be used as image
+		///     and read from.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_IMAGE_WRITE` - Texture format can be used as image
+		///     and written to.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_FRAMEBUFFER` - Texture format can be used as frame
+		///     buffer.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_FRAMEBUFFER_MSAA_X2`, `_X4`, `_X8`, `_X16` - Texture
+		///     format can be used as MSAA frame buffer with that many samples. A
+		///     `BGFX_TEXTURE_RT_MSAA_X*` request is clamped to the highest one set.
+		///     `BGFX_CAPS_FORMAT_TEXTURE_FRAMEBUFFER_MSAA` is the mask of all of them.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_MSAA` - Texture can be sampled as MSAA.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_MIP_AUTOGEN` - Texture format supports auto-generated
+		///     mips.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_BACKBUFFER` - Texture format can be used as back buffer format.
+		///   - `BGFX_CAPS_FORMAT_TEXTURE_VIDEO_DECODE_DST` - Texture format can be used as video
+		///     decode destination.
+		/// </summary>
+		/// <param name="index">Which one.</param>
+		/// <returns>Its flags.</returns>
+		/// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> isn't less than <see cref="Bgfx.TextureFormat.Count"/>.</exception>
+		public CapsFormatFlags GetFormat(TextureFormat index)
+		{
+			if ((uint)index >= 105)
+			{
+				throw new ArgumentOutOfRangeException(nameof(index));
+			}
+
+			return (CapsFormatFlags)Formats[(int)index];
+		}
+
+		/// <summary>
+		/// Supported video codec capabilities flags. A non-zero entry means the codec is
+		/// supported for hardware decode; bits describe sample depths and chroma
+		/// subsamplings:
+		///   - `BGFX_CAPS_VIDEO_CODEC_NONE` - Video codec is not supported.
+		///   - `BGFX_CAPS_VIDEO_CODEC_BIT_8` - 8-bit sample depth is supported.
+		///   - `BGFX_CAPS_VIDEO_CODEC_BIT_10` - 10-bit sample depth is supported.
+		///   - `BGFX_CAPS_VIDEO_CODEC_BIT_12` - 12-bit sample depth is supported.
+		///   - `BGFX_CAPS_VIDEO_CODEC_CHROMA_420` - 4:2:0 chroma subsampling is supported.
+		///   - `BGFX_CAPS_VIDEO_CODEC_CHROMA_422` - 4:2:2 chroma subsampling is supported.
+		///   - `BGFX_CAPS_VIDEO_CODEC_CHROMA_444` - 4:4:4 chroma subsampling is supported.
+		/// </summary>
+		/// <param name="index">Which one.</param>
+		/// <returns>Its flags.</returns>
+		/// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> isn't less than <see cref="Bgfx.VideoCodec.Count"/>.</exception>
+		public CapsVideoCodecFlags GetCodec(VideoCodec index)
+		{
+			if ((uint)index >= 3)
+			{
+				throw new ArgumentOutOfRangeException(nameof(index));
+			}
+
+			return (CapsVideoCodecFlags)Codecs[(int)index];
 		}
 	}
 

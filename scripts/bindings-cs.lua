@@ -911,13 +911,18 @@ end
 
 -- An array member C# can't declare as it is, stored as a private fixed buffer and read
 -- through Get<Member>(index): of structs, which fixed buffers can't hold, stored as a primitive
--- as wide as the struct, which convert_type_0 knows, `uint` for Caps' gpu; or of bools, stored
--- as bytes for the reason a bool member is. Returns the C# type of an element.
+-- as wide as the struct, which convert_type_0 knows, `uint` for Caps' gpu; of bools, stored as
+-- bytes for the reason a bool member is; or of flags, which fixed buffers can't hold as their
+-- enum either. Returns the C# type of an element.
 local function array_element(member)
 	if member.array == nil then
 		return nil
 	elseif member.ctype == "bool" then
 		return "bool"
+	elseif member.flags then
+		local family = flag_family(member.flags)
+		assert(family.ctype == convert_struct_type(member), member.name .. " isn't as wide as " .. family.enum)
+		return family.enum
 	end
 	for _, typ in ipairs(idl.types) do
 		if typ.struct ~= nil and typ.cname == member.ctype then
@@ -927,12 +932,16 @@ local function array_element(member)
 	return nil
 end
 
--- Get<Member>(index): caps->GetGpu(0), caps->GetColorSpace(ColorSpace.Hdr10). An array the IDL
--- sizes by an enum's Count is indexed by the enum. A struct comes back as a copy, so nothing
--- points into the struct holding the array, which may be on the managed heap.
+-- Get<Member>(index): caps->GetGpu(0), caps->GetColorSpace(ColorSpace.Hdr10),
+-- caps->GetFormat(TextureFormat.RGBA8). An array the IDL sizes by an enum's Count is indexed by
+-- the enum, and a plural name is made singular, formats' getter being GetFormat. A struct comes
+-- back as a copy, so nothing points into the struct holding the array, which may be on the
+-- managed heap.
 local function yield_element_getter(typ, member)
 	local element = array_element(member)
 	local field = field_name(member.name)
+	local getter = "Get" .. (field:match "[^s]s$" and field:sub(1, -2) or field)
+	local is_flags = member.flags ~= nil
 	local storage = convert_struct_type(member)
 	local length = tonumber(convert_array(member):match "^%[(%d+)%]$")
 	if length == nil then
@@ -954,16 +963,17 @@ local function yield_element_getter(typ, member)
 	for _, line in ipairs(member.comment or {}) do
 		yield("\t/// " .. xml_escape(line))
 	end
-	if element ~= "bool" then
+	if element ~= "bool" and not is_flags then
 		yield("\t/// The one at <paramref name=\"index\"/>. There's room for " .. length .. (count and
 			(", and <see cref=\"" .. count .. "\"/> are filled in.") or "."))
 	end
 	yield("\t/// </summary>")
 	yield("\t/// <param name=\"index\">" .. (enum_index and "Which one." or "Which one, from 0.") .. "</param>")
-	yield("\t/// <returns>" .. (element == "bool" and "Whether it holds for <paramref name=\"index\"/>." or "A copy of it.") .. "</returns>")
+	yield("\t/// <returns>" .. (element == "bool" and "Whether it holds for <paramref name=\"index\"/>."
+		or is_flags and "Its flags." or "A copy of it.") .. "</returns>")
 	yield("\t/// <exception cref=\"ArgumentOutOfRangeException\"><paramref name=\"index\"/> isn't less than "
 		.. (enum_index and ("<see cref=\"Bgfx." .. enum_index .. ".Count\"/>") or length) .. ".</exception>")
-	yield("\tpublic " .. element .. " Get" .. field .. "(" .. (enum_index or "int") .. " index)")
+	yield("\tpublic " .. element .. " " .. getter .. "(" .. (enum_index or "int") .. " index)")
 	yield("\t{")
 	yield("\t\tif ((uint)index >= " .. length .. ")")
 	yield("\t\t{")
@@ -972,6 +982,8 @@ local function yield_element_getter(typ, member)
 	yield("")
 	if element == "bool" then
 		yield("\t\treturn " .. field .. "[" .. at .. "] != 0;")
+	elseif is_flags then
+		yield("\t\treturn (" .. element .. ")" .. field .. "[" .. at .. "];")
 	else
 		yield("\t\tfixed (" .. storage .. "* items = " .. field .. ")")
 		yield("\t\t{")
@@ -1145,8 +1157,8 @@ function converter.types(typ)
 				yield("")
 				yield("\tprivate byte " .. storage .. ";")
 			else
-				-- an array of structs or bools is stored as primitives, private for the same reason,
-				-- and read through a method that checks the index
+				-- an array of structs, bools or flags is stored as primitives, private for the same
+				-- reason, and read through a method that checks the index
 				yield("\t" .. (array_element(member) and "private " or "public ") .. convert_struct_member(member) .. ";")
 			end
 		end

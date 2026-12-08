@@ -943,7 +943,7 @@ struct.Caps { section = "Capabilities" }
 		--- Swap chain color spaces the window bgfx was initialized with can be
 		--- presented in: true for each `ColorSpace::Enum` it can. `ColorSpace::Srgb`
 		--- always is. See: `SwapChain::colorSpace`.
-	.formats      "uint32_t[TextureFormat::Count]"
+	.formats      "uint32_t[TextureFormat::Count]" { flags = "CapsFormat" }
 		--- Supported texture format capabilities flags:
 		---   - `BGFX_CAPS_FORMAT_TEXTURE_NONE` - Texture format is not supported.
 		---   - `BGFX_CAPS_FORMAT_TEXTURE_2D` - Texture format is supported.
@@ -972,7 +972,7 @@ struct.Caps { section = "Capabilities" }
 		---   - `BGFX_CAPS_FORMAT_TEXTURE_BACKBUFFER` - Texture format can be used as back buffer format.
 		---   - `BGFX_CAPS_FORMAT_TEXTURE_VIDEO_DECODE_DST` - Texture format can be used as video
 		---     decode destination.
-	.codecs       "uint32_t[VideoCodec::Count]"
+	.codecs       "uint32_t[VideoCodec::Count]" { flags = "CapsVideoCodec" }
 		--- Supported video codec capabilities flags. A non-zero entry means the codec is
 		--- supported for hardware decode; bits describe sample depths and chroma
 		--- subsamplings:
