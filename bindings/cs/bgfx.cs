@@ -2790,15 +2790,15 @@ namespace Bgfx
 		Count
 	}
 
-	public unsafe struct Caps
+	public unsafe partial struct Caps
 	{
-		public unsafe struct GPU
+		public unsafe partial struct GPU
 		{
 			public ushort vendorId;
 			public ushort deviceId;
 		}
 
-		public unsafe struct Limits
+		public unsafe partial struct Limits
 		{
 			public uint maxDrawCalls;
 			public uint maxBlits;
@@ -2846,21 +2846,21 @@ namespace Bgfx
 		public fixed uint codecs[3];
 	}
 
-	public unsafe struct InternalData
+	public unsafe partial struct InternalData
 	{
 		public Caps* caps;
 		public void* context;
 		public void* queue;
 	}
 
-	public unsafe struct PlatformData
+	public unsafe partial struct PlatformData
 	{
 		public void* context;
 		public void* queue;
 		public NativeWindowHandleType type;
 	}
 
-	public unsafe struct SwapChain
+	public unsafe partial struct SwapChain
 	{
 		public void* nwh;
 		public void* ndt;
@@ -2875,9 +2875,9 @@ namespace Bgfx
 		public byte maxFrameLatency;
 	}
 
-	public unsafe struct Init
+	public unsafe partial struct Init
 	{
-		public unsafe struct Limits
+		public unsafe partial struct Limits
 		{
 			public ushort maxEncoders;
 			public uint numDrawCalls;
@@ -2909,13 +2909,13 @@ namespace Bgfx
 		public IntPtr allocator;
 	}
 
-	public unsafe struct Memory
+	public unsafe partial struct Memory
 	{
 		public byte* data;
 		public uint size;
 	}
 
-	public unsafe struct TransientIndexBuffer
+	public unsafe partial struct TransientIndexBuffer
 	{
 		public byte* data;
 		public uint size;
@@ -2924,7 +2924,7 @@ namespace Bgfx
 		public byte isIndex16;
 	}
 
-	public unsafe struct TransientVertexBuffer
+	public unsafe partial struct TransientVertexBuffer
 	{
 		public byte* data;
 		public uint size;
@@ -2934,7 +2934,7 @@ namespace Bgfx
 		public VertexLayoutHandle layoutHandle;
 	}
 
-	public unsafe struct InstanceDataBuffer
+	public unsafe partial struct InstanceDataBuffer
 	{
 		public byte* data;
 		public uint size;
@@ -2944,7 +2944,7 @@ namespace Bgfx
 		public VertexBufferHandle handle;
 	}
 
-	public unsafe struct TextureRegion
+	public unsafe partial struct TextureRegion
 	{
 		public TextureHandle handle;
 		public byte mip;
@@ -2956,7 +2956,7 @@ namespace Bgfx
 		public ushort depth;
 	}
 
-	public unsafe struct BufferRegion
+	public unsafe partial struct BufferRegion
 	{
 		public BufferHandle handle;
 		public uint offset;
@@ -2965,7 +2965,7 @@ namespace Bgfx
 		public uint slicePitch;
 	}
 
-	public unsafe struct TextureInfo
+	public unsafe partial struct TextureInfo
 	{
 		public TextureFormat format;
 		public uint storageSize;
@@ -2978,7 +2978,7 @@ namespace Bgfx
 		public byte cubeMap;
 	}
 
-	public unsafe struct VideoDecoderInit
+	public unsafe partial struct VideoDecoderInit
 	{
 		public uint magic;
 		public VideoCodec codec;
@@ -2988,13 +2988,13 @@ namespace Bgfx
 		public byte flags;
 	}
 
-	public unsafe struct VideoDecoderAu
+	public unsafe partial struct VideoDecoderAu
 	{
 		public uint size;
 		public long ptsUs;
 	}
 
-	public unsafe struct VideoDecoderFrame
+	public unsafe partial struct VideoDecoderFrame
 	{
 		public uint magic;
 		public byte* bitstream;
@@ -3004,14 +3004,14 @@ namespace Bgfx
 		public byte flags;
 	}
 
-	public unsafe struct UniformInfo
+	public unsafe partial struct UniformInfo
 	{
 		public fixed byte name[256];
 		public UniformType type;
 		public ushort num;
 	}
 
-	public unsafe struct Attachment
+	public unsafe partial struct Attachment
 	{
 		public Access access;
 		public TextureHandle handle;
@@ -3021,13 +3021,13 @@ namespace Bgfx
 		public byte flags;
 	}
 
-	public unsafe struct Transform
+	public unsafe partial struct Transform
 	{
 		public float* data;
 		public ushort num;
 	}
 
-	public unsafe struct ViewStats
+	public unsafe partial struct ViewStats
 	{
 		public fixed byte name[256];
 		public ushort view;
@@ -3039,13 +3039,13 @@ namespace Bgfx
 		public uint gpuFrameNum;
 	}
 
-	public unsafe struct EncoderStats
+	public unsafe partial struct EncoderStats
 	{
 		public long cpuTimeBegin;
 		public long cpuTimeEnd;
 	}
 
-	public unsafe struct Stats
+	public unsafe partial struct Stats
 	{
 		public long cpuTimeFrame;
 		public long cpuTimeBegin;
@@ -3101,7 +3101,7 @@ namespace Bgfx
 		public fixed long memoryUsed[7];
 	}
 
-	public unsafe struct VertexLayout
+	public unsafe partial struct VertexLayout
 	{
 		public uint hash;
 		public ushort stride;
@@ -10012,6 +10012,107 @@ namespace Bgfx
 		public override string ToString() => Id.ToString();
 	}
 
+	public partial struct TextureRegion
+	{
+		/// <summary>
+		/// Fill in the region of a plain 2D texture. `mip`, `z` and `depth` are left
+		/// at zero, which addresses mip 0 of the only slice a 2D texture has.
+		/// </summary>
+		///
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="x">X position of the region.</param>
+		/// <param name="y">Y position of the region.</param>
+		/// <param name="width">Width of the region. 0 uses the rest of the mip from `x`.</param>
+		/// <param name="height">Height of the region. 0 uses the rest of the mip from `y`.</param>
+		///
+		public void Init(TextureHandle handle, ushort x = 0, ushort y = 0, ushort width = 0, ushort height = 0)
+			=> bgfx.texture_region_init(ref this, handle, x, y, width, height);
+	}
+
+	public partial struct BufferRegion
+	{
+		/// <summary>
+		/// Fill `rowPitch`, `slicePitch` and `size` with the layout the backend copies
+		/// fastest for `texture`, and round `offset` up to `Caps::Limits::blitOffsetAlign`.
+		/// `handle` is left untouched, so `size` can be used to create the buffer the
+		/// region will point at.
+		/// </summary>
+		///
+		/// <param name="texture">Texture region the buffer is copied to or from.</param>
+		///
+		public void Init(in TextureRegion texture)
+			=> bgfx.buffer_region_init_texture(ref this, in texture);
+
+		/// <summary>
+		/// Fill in the region a blit between two buffers copies. `rowPitch` and
+		/// `slicePitch` are left at zero, since neither end of such a blit is a
+		/// texture.
+		/// </summary>
+		///
+		/// <param name="handle">Buffer handle.</param>
+		/// <param name="offset">Byte offset into the buffer.</param>
+		/// <param name="size">Number of bytes. 0 uses the rest of the buffer.</param>
+		///
+		public void Init(BufferHandle handle, uint offset = 0, uint size = 0)
+			=> bgfx.buffer_region_init_buffer(ref this, handle, offset, size);
+	}
+
+	public partial struct Attachment
+	{
+		/// <summary>
+		/// Init attachment.
+		/// </summary>
+		///
+		/// <param name="handle">Render target texture handle.</param>
+		/// <param name="access">Access. See `Access::Enum`.</param>
+		/// <param name="layer">Cubemap side or depth layer/slice to use.</param>
+		/// <param name="numLayers">Number of texture layer/slice(s) in array to use.</param>
+		/// <param name="mip">Mip level.</param>
+		/// <param name="flags">Attachment flags. See: `BGFX_ATTACHMENT_*`</param>
+		///
+		public void Init(TextureHandle handle, Access access = Access.Write, ushort layer = 0, ushort numLayers = 1, ushort mip = 0, byte flags = (byte)AttachmentFlags.AutoGenMips)
+			=> bgfx.attachment_init(ref this, handle, access, layer, numLayers, mip, flags);
+	}
+
+	public partial struct VertexLayout
+	{
+		/// <summary>
+		/// Decode attribute.
+		/// </summary>
+		///
+		/// <param name="attrib">Attribute semantics. See: `bgfx::Attrib`</param>
+		/// <param name="num">Number of elements.</param>
+		/// <param name="type">Element type.</param>
+		/// <param name="normalized">Attribute is normalized.</param>
+		/// <param name="asInt">Attribute is packed as int.</param>
+		///
+		public void Decode(Attrib attrib, out byte num, out AttribType type, out bool normalized, out bool asInt)
+			=> bgfx.vertex_layout_decode(in this, attrib, out num, out type, out normalized, out asInt);
+
+		/// <summary>
+		/// End VertexLayout.
+		/// </summary>
+		///
+		public void End()
+			=> bgfx.vertex_layout_end(ref this);
+	}
+
+	public partial struct Init
+	{
+		/// <summary>
+		/// Fill bgfx::Init struct with default values, before using it to initialize the library.
+		/// </summary>
+		public static Init Default
+		{
+			get
+			{
+				var value = new Init();
+				bgfx.init_ctor(ref value);
+				return value;
+			}
+		}
+	}
+
 	public partial struct IndexBufferHandle
 	{
 		/// <summary>
@@ -11299,5 +11400,66 @@ namespace Bgfx
 		///
 		public void Blit(ushort id, in TextureRegion dst, in BufferRegion src)
 			=> bgfx.encoder_blit_from_buffer(this, id, in dst, in src);
+	}
+
+	/// <summary>
+	/// The member functions of <see cref="VertexLayout"/> that return it, to chain as in C++.
+	/// </summary>
+	public static class VertexLayoutExtensions
+	{
+		/// <summary>
+		/// Start VertexLayout.
+		/// </summary>
+		///
+		/// <param name="rendererType">Renderer backend type. See: `bgfx::RendererType`</param>
+		///
+		/// <param name="vertexLayout">The <see cref="VertexLayout"/> to change, which is returned to chain on.</param>
+		///
+		/// <returns>Returns itself.</returns>
+		///
+		public static unsafe ref VertexLayout Begin(this ref VertexLayout vertexLayout, RendererType rendererType = RendererType.Noop)
+		{
+			bgfx.vertex_layout_begin(ref vertexLayout, rendererType);
+			return ref vertexLayout;
+		}
+
+		/// <summary>
+		/// Add attribute to VertexLayout.
+		///
+		/// @remarks Must be called between begin/end.
+		///
+		/// </summary>
+		///
+		/// <param name="attrib">Attribute semantics. See: `bgfx::Attrib`</param>
+		/// <param name="num">Number of elements 1, 2, 3 or 4.</param>
+		/// <param name="type">Element type.</param>
+		/// <param name="normalized">When using fixed point AttribType (f.e. Uint8) value will be normalized for vertex shader usage. When normalized is set to true, AttribType::Uint8 value in range 0-255 will be in range 0.0-1.0 in vertex shader.</param>
+		/// <param name="asInt">Packaging rule for vertexPack, vertexUnpack, and vertexConvert for AttribType::Uint8 and AttribType::Int16. Unpacking code must be implemented inside vertex shader.</param>
+		///
+		/// <param name="vertexLayout">The <see cref="VertexLayout"/> to change, which is returned to chain on.</param>
+		///
+		/// <returns>Returns itself.</returns>
+		///
+		public static unsafe ref VertexLayout Add(this ref VertexLayout vertexLayout, Attrib attrib, byte num, AttribType type, bool normalized = false, bool asInt = false)
+		{
+			bgfx.vertex_layout_add(ref vertexLayout, attrib, num, type, normalized, asInt);
+			return ref vertexLayout;
+		}
+
+		/// <summary>
+		/// Skip `num` bytes in vertex stream.
+		/// </summary>
+		///
+		/// <param name="num">Number of bytes to skip.</param>
+		///
+		/// <param name="vertexLayout">The <see cref="VertexLayout"/> to change, which is returned to chain on.</param>
+		///
+		/// <returns>Returns itself.</returns>
+		///
+		public static unsafe ref VertexLayout Skip(this ref VertexLayout vertexLayout, byte num)
+		{
+			bgfx.vertex_layout_skip(ref vertexLayout, num);
+			return ref vertexLayout;
+		}
 	}
 }

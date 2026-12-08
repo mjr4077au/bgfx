@@ -885,7 +885,7 @@ function converter.types(typ)
 
 		if typ.namespace ~= nil then
 			if namespace ~= typ.namespace then
-				yield("public unsafe struct " .. typ.namespace)
+				yield("public unsafe partial struct " .. typ.namespace)
 				yield("{")
 				namespace = typ.namespace
 				indent = "\t"
@@ -897,7 +897,7 @@ function converter.types(typ)
 		end
 
 		if not skip then
-			yield(indent .. "public unsafe struct " .. typ.name)
+			yield(indent .. "public unsafe partial struct " .. typ.name)
 			yield(indent .. "{")
 		end
 
@@ -1228,9 +1228,16 @@ local function yield_api(func, form, name, opts)
 	end
 
 	local signature = ret .. " " .. name .. "(" .. table.concat(decls, ", ") .. ")"
-	local modifiers = "public " .. (opts.static and "static " or "") .. (signature:find("%*") and "unsafe " or "")
+	-- calling a declaration that returns a pointer is unsafe even when the pointer is dropped
+	local unsafe = signature:find("%*") or convert_ret_type(func.ret):find("%*")
+	local modifiers = "public " .. (opts.static and "static " or "") .. (unsafe and "unsafe " or "")
 
 	yield_doc(func, omit)
+	if opts.extension and func.comments ~= nil then
+		yield("/// <param name=\"" .. opts.extension.name .. "\">The <see cref=\"" .. opts.extension.type
+			.. "\"/> to change, which is returned to chain on.</param>")
+		yield("///")
+	end
 	yield_returns(func)
 	yield_optional_remarks(func, form == "primary" and "byref" or form)
 
@@ -1409,15 +1416,81 @@ sections.methods = function()
 		table.insert(methods[typename], method)
 	end
 
+	-- A C++ member function returning its struct by reference is chained, layout.begin().add(),
+	-- and a struct member can't return `ref this`: it's an extension method on `this ref`.
+	local extensions, extension_order = {}, {}
+	local function add_extension(typename, method)
+		if extensions[typename] == nil then
+			extensions[typename] = {}
+			extension_order[#extension_order+1] = typename
+		end
+		table.insert(extensions[typename], method)
+	end
+
+	-- A struct's constructor, `initCtor` for Init, is its Default: C# 7.3 has no parameterless
+	-- struct constructors.
+	local defaults = {}
+
 	for _, func in ipairs(idl.funcs) do
 		if is_exported(func) then
 			if func.this ~= nil and is_opaque(func.this_type.type) then
 				add(func.this_type.type, { func = func, name = pascal(func.name), opts = { this_fwd = "this" } })
-			elseif func.this == nil then
+			elseif func.this ~= nil then
+				local typename = func.this_type.type
+				if func.ret.fulltype == typename .. "&" then
+					local receiver = typename:sub(1, 1):lower() .. typename:sub(2)
+					add_extension(typename, { func = func, name = pascal(func.name), opts = {
+						static = true,
+						extension = { type = typename, name = receiver },
+						this_fwd = "ref " .. receiver,
+					} })
+				else
+					add(typename, { func = func, name = pascal(func.name), opts = {
+						this_fwd = func.const and "in this" or "ref this",
+					} })
+				end
+			elseif func.name:match "Ctor$" and #func.args == 1 and func.args[1].single then
+				local typename = func.args[1].type
+				if methods[typename] == nil then
+					methods[typename] = {}
+					order[#order+1] = typename
+				end
+				defaults[typename] = func
+			else
 				local typename, word, self = method_of(func)
 				if typename then
 					add(typename, { func = func, name = pascal(drop_word(func.name, word)), opts = { self = self } })
 				end
+			end
+		end
+	end
+
+	local function yield_default(func, typename)
+		if func.comments ~= nil then
+			yield("/// <summary>")
+			for _, line in ipairs(func.comments) do
+				yield("/// " .. xml_escape(rename_args(func, line)))
+			end
+			yield("/// </summary>")
+		end
+		yield("public static " .. typename .. " Default")
+		yield("{")
+		yield("\tget")
+		yield("\t{")
+		yield("\t\tvar value = new " .. typename .. "();")
+		yield("\t\t" .. native .. func.cname .. "(ref value);")
+		yield("\t\treturn value;")
+		yield("\t}")
+		yield("}")
+	end
+
+	local function yield_methods(list)
+		for ii, method in ipairs(list) do
+			for jj, form in ipairs(api_forms(method.func)) do
+				if ii > 1 or jj > 1 then
+					yield("")
+				end
+				yield_indented(yield_api, method.func, form, method.name, method.opts)
 			end
 		end
 	end
@@ -1430,14 +1503,23 @@ sections.methods = function()
 			-- every part of a partial type has to agree on `readonly`
 			yield("public " .. (typename == "View" and "readonly " or "") .. "partial struct " .. typename)
 			yield("{")
-			for ii, method in ipairs(methods[typename]) do
-				for jj, form in ipairs(api_forms(method.func)) do
-					if ii > 1 or jj > 1 then
-						yield("")
-					end
-					yield_indented(yield_api, method.func, form, method.name, method.opts)
+			if defaults[typename] then
+				yield_indented(yield_default, defaults[typename], typename)
+				if #methods[typename] > 0 then
+					yield("")
 				end
 			end
+			yield_methods(methods[typename])
+			yield("}")
+			yield("")
+		end
+		for _, typename in ipairs(extension_order) do
+			yield("/// <summary>")
+			yield("/// The member functions of <see cref=\"" .. typename .. "\"/> that return it, to chain as in C++.")
+			yield("/// </summary>")
+			yield("public static class " .. typename .. "Extensions")
+			yield("{")
+			yield_methods(extensions[typename])
 			yield("}")
 			yield("")
 		end
