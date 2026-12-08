@@ -3837,54 +3837,12 @@ public static partial class bgfx
 	/// </summary>
 	///
 	/// <param name="data">Pointer to data.</param>
-	///
-	public static unsafe Memory* make_ref(ReadOnlySpan<byte> data)
-	{
-		fixed (byte* dataPtr = data)
-			return make_ref(dataPtr, (uint)data.Length);
-	}
-	
-	/// <summary>
-	/// Make reference to data to pass to bgfx. Unlike `bgfx::alloc`, this call
-	/// doesn't allocate memory for data. It just copies the data pointer. You
-	/// can pass `ReleaseFn` function pointer to release this memory after it's
-	/// consumed, otherwise you must make sure data is available for at least 2
-	/// `bgfx::frame` calls. `ReleaseFn` function must be able to be called
-	/// from any thread.
-	/// 
-	/// @attention Data passed must be available for at least 2 `bgfx::frame` calls.
-	/// 
-	/// </summary>
-	///
-	/// <param name="data">Pointer to data.</param>
 	/// <param name="size">Size of data.</param>
 	/// <param name="releaseFn">Callback function to release memory after use.</param>
 	/// <param name="userData">User data to be passed to callback function.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_make_ref_release", CallingConvention = CallingConvention.Cdecl)]
 	public static extern unsafe Memory* make_ref_release(void* data, uint size, IntPtr releaseFn, void* userData);
-	
-	/// <summary>
-	/// Make reference to data to pass to bgfx. Unlike `bgfx::alloc`, this call
-	/// doesn't allocate memory for data. It just copies the data pointer. You
-	/// can pass `ReleaseFn` function pointer to release this memory after it's
-	/// consumed, otherwise you must make sure data is available for at least 2
-	/// `bgfx::frame` calls. `ReleaseFn` function must be able to be called
-	/// from any thread.
-	/// 
-	/// @attention Data passed must be available for at least 2 `bgfx::frame` calls.
-	/// 
-	/// </summary>
-	///
-	/// <param name="data">Pointer to data.</param>
-	/// <param name="releaseFn">Callback function to release memory after use.</param>
-	/// <param name="userData">User data to be passed to callback function.</param>
-	///
-	public static unsafe Memory* make_ref_release(ReadOnlySpan<byte> data, IntPtr releaseFn, void* userData)
-	{
-		fixed (byte* dataPtr = data)
-			return make_ref_release(dataPtr, (uint)data.Length, releaseFn, userData);
-	}
 	
 	/// <summary>
 	/// Set debug flags.

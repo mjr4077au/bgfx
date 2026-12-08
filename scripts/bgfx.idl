@@ -1728,7 +1728,7 @@ func.copy { section = "Resources" }
 ---
 func.makeRef { conly }
 	"const Memory*"     --- Referenced memory.
-	.data "const void*" { count = "size" } --- Pointer to data.
+	.data "const void*" --- Pointer to data.
 	.size "uint32_t"    --- Size of data.
 
 --- Make reference to data to pass to bgfx. Unlike `bgfx::alloc`, this call
@@ -1742,7 +1742,7 @@ func.makeRef { conly }
 ---
 func.makeRef { cname = "make_ref_release", section = "Resources" }
 	"const Memory*"          --- Referenced memory.
-	.data      "const void*" { count = "size" } --- Pointer to data.
+	.data      "const void*" --- Pointer to data.
 	.size      "uint32_t"    --- Size of data.
 	.releaseFn "ReleaseFn"   --- Callback function to release memory after use.
 	 { default = NULL }
