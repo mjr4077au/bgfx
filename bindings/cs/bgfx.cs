@@ -539,47 +539,47 @@ namespace Bgfx
 	}
 
 	[Flags]
-	public enum DiscardFlags : uint
+	public enum DiscardFlags : byte
 	{
 		/// <summary>
 		/// Preserve everything.
 		/// </summary>
-		None                   = 0x00000000,
+		None                   = 0x00,
 
 		/// <summary>
 		/// Discard texture sampler and buffer bindings.
 		/// </summary>
-		Bindings               = 0x00000001,
+		Bindings               = 0x01,
 
 		/// <summary>
 		/// Discard index buffer.
 		/// </summary>
-		IndexBuffer            = 0x00000002,
+		IndexBuffer            = 0x02,
 
 		/// <summary>
 		/// Discard instance data.
 		/// </summary>
-		InstanceData           = 0x00000004,
+		InstanceData           = 0x04,
 
 		/// <summary>
 		/// Discard state and uniform bindings.
 		/// </summary>
-		State                  = 0x00000008,
+		State                  = 0x08,
 
 		/// <summary>
 		/// Discard transform.
 		/// </summary>
-		Transform              = 0x00000010,
+		Transform              = 0x10,
 
 		/// <summary>
 		/// Discard vertex streams.
 		/// </summary>
-		VertexStreams          = 0x00000020,
+		VertexStreams          = 0x20,
 
 		/// <summary>
 		/// Discard all states.
 		/// </summary>
-		All                    = 0x000000ff,
+		All                    = 0xff,
 	}
 
 	[Flags]
@@ -1379,12 +1379,12 @@ namespace Bgfx
 	}
 
 	[Flags]
-	public enum VideoDecoderInitFlags : uint
+	public enum VideoDecoderInitFlags : byte
 	{
 		/// <summary>
 		/// No flags.
 		/// </summary>
-		None                   = 0x00000000,
+		None                   = 0x00,
 
 		/// <summary>
 		/// Cache submitted access units in driver-managed memory keyed by `ptsUs` so the
@@ -1393,16 +1393,16 @@ namespace Bgfx
 		/// many access units to submit. Without this flag access units are decoded once
 		/// and dropped (streaming default).
 		/// </summary>
-		Retain                 = 0x00000001,
+		Retain                 = 0x01,
 	}
 
 	[Flags]
-	public enum VideoDecodeFrameFlags : uint
+	public enum VideoDecodeFrameFlags : byte
 	{
 		/// <summary>
 		/// No flags.
 		/// </summary>
-		None                   = 0x00000000,
+		None                   = 0x00,
 
 		/// <summary>
 		/// First batch after a position change. The first access unit must be a clean IDR.
@@ -1410,51 +1410,51 @@ namespace Bgfx
 		/// subsequent `presentationTimeUs` values may land anywhere (monotonicity is only
 		/// required between non-`Set` ticks).
 		/// </summary>
-		Set                    = 0x00000001,
+		Set                    = 0x01,
 
 		/// <summary>
 		/// Skip the picker dispatch for this call. Useful while bulk-loading access units
 		/// so the displayed picture isn't churned mid-load.
 		/// </summary>
-		NoBlit                 = 0x00000002,
+		NoBlit                 = 0x02,
 
 		/// <summary>
 		/// Marks the last access unit of the clip; permits eager pre-decode in idle time
 		/// and lets the picker emit the final frame without lookahead stalling.
 		/// </summary>
-		Final                  = 0x00000004,
+		Final                  = 0x04,
 
 		/// <summary>
 		/// When `presentationTimeUs` runs past the highest cached `ptsUs`, the picker
 		/// wraps modulo the cached pts range. Without this flag the picker freezes on
 		/// the last displayable picture.
 		/// </summary>
-		Loop                   = 0x00000008,
+		Loop                   = 0x08,
 	}
 
 	[Flags]
-	public enum AttachmentFlags : uint
+	public enum AttachmentFlags : byte
 	{
 		/// <summary>
 		/// No attachment flags.
 		/// </summary>
-		None                   = 0x00000000,
+		None                   = 0x00,
 
 		/// <summary>
 		/// Auto-generate mip maps on resolve.
 		/// </summary>
-		AutoGenMips            = 0x00000001,
+		AutoGenMips            = 0x01,
 
 		/// <summary>
 		/// Bind the depth aspect read-only (read-only depth-stencil view) so the
 		/// attachment can be sampled as a texture in the same pass.
 		/// </summary>
-		ReadOnlyDepth          = 0x00000002,
+		ReadOnlyDepth          = 0x02,
 
 		/// <summary>
 		/// Bind the stencil aspect read-only.
 		/// </summary>
-		ReadOnlyStencil        = 0x00000004,
+		ReadOnlyStencil        = 0x04,
 
 		/// <summary>
 		/// Render with sRGB conversion; absence of this flag renders without
@@ -1462,11 +1462,10 @@ namespace Bgfx
 		/// which must state the encoding explicitly on every attachment;
 		/// ignored for any other texture.
 		/// </summary>
-		Srgb                   = 0x00000008,
+		Srgb                   = 0x08,
 	}
 
-	[Flags]
-	public enum PciIdFlags : ushort
+	public enum PciId : ushort
 	{
 		/// <summary>
 		/// Autoselect adapter.
@@ -1524,62 +1523,61 @@ namespace Bgfx
 		Qualcomm               = 0x5143,
 	}
 
-	[Flags]
-	public enum CubeMapFlags : uint
+	public enum CubeMap : byte
 	{
 		/// <summary>
 		/// Cubemap +x.
 		/// </summary>
-		PositiveX              = 0x00000000,
+		PositiveX              = 0x00,
 
 		/// <summary>
 		/// Cubemap -x.
 		/// </summary>
-		NegativeX              = 0x00000001,
+		NegativeX              = 0x01,
 
 		/// <summary>
 		/// Cubemap +y.
 		/// </summary>
-		PositiveY              = 0x00000002,
+		PositiveY              = 0x02,
 
 		/// <summary>
 		/// Cubemap -y.
 		/// </summary>
-		NegativeY              = 0x00000003,
+		NegativeY              = 0x03,
 
 		/// <summary>
 		/// Cubemap +z.
 		/// </summary>
-		PositiveZ              = 0x00000004,
+		PositiveZ              = 0x04,
 
 		/// <summary>
 		/// Cubemap -z.
 		/// </summary>
-		NegativeZ              = 0x00000005,
+		NegativeZ              = 0x05,
 	}
 
 	[Flags]
-	public enum FrameFlags : uint
+	public enum FrameFlags : byte
 	{
 		/// <summary>
 		/// No frame flags.
 		/// </summary>
-		None                   = 0x00000000,
+		None                   = 0x00,
 
 		/// <summary>
 		/// Capture frame with graphics debugger.
 		/// </summary>
-		DebugCapture           = 0x00000001,
+		DebugCapture           = 0x01,
 
 		/// <summary>
 		/// Discard all draw calls.
 		/// </summary>
-		Discard                = 0x00000002,
+		Discard                = 0x02,
 
 		/// <summary>
 		/// Execute all rendering commands without presenting the backbuffer.
 		/// </summary>
-		Flush                  = 0x00000004,
+		Flush                  = 0x04,
 	}
 
 	public enum Fatal
@@ -2794,7 +2792,7 @@ namespace Bgfx
 	{
 		public unsafe partial struct GPU
 		{
-			public ushort vendorId;
+			public PciId vendorId;
 			public ushort deviceId;
 		}
 
@@ -2833,8 +2831,8 @@ namespace Bgfx
 		}
 
 		public RendererType rendererType;
-		public ulong supported;
-		public ushort vendorId;
+		public CapsFlags supported;
+		public PciId vendorId;
 		public ushort deviceId;
 		public byte homogeneousDepth;
 		public byte originBottomLeft;
@@ -2866,7 +2864,7 @@ namespace Bgfx
 		public void* ndt;
 		public uint width;
 		public uint height;
-		public uint flags;
+		public SwapChainFlags flags;
 		public TextureFormat formatColor;
 		public ColorSpace colorSpace;
 		public TextureFormat formatDepthStencil;
@@ -2893,17 +2891,17 @@ namespace Bgfx
 
 		public RendererType type;
 		public RendererType backendType;
-		public ushort vendorId;
+		public PciId vendorId;
 		public ushort deviceId;
-		public ulong capabilities;
+		public CapsFlags capabilities;
 		public byte debug;
-		public uint diagnostics;
+		public DiagnosticFlags diagnostics;
 		public byte profile;
 		public byte fallback;
 		public byte videoDecode;
 		public PlatformData platformData;
 		public SwapChain swapChain;
-		public uint reset;
+		public ResetFlags reset;
 		public Limits limits;
 		public IntPtr callback;
 		public IntPtr allocator;
@@ -2985,7 +2983,7 @@ namespace Bgfx
 		public byte* parameterSets;
 		public uint parameterSetsSize;
 		public uint cachedAuBytes;
-		public byte flags;
+		public VideoDecoderInitFlags flags;
 	}
 
 	public unsafe partial struct VideoDecoderAu
@@ -3001,7 +2999,7 @@ namespace Bgfx
 		public VideoDecoderAu* aus;
 		public uint numAus;
 		public long presentationTimeUs;
-		public byte flags;
+		public VideoDecodeFrameFlags flags;
 	}
 
 	public unsafe partial struct UniformInfo
@@ -3018,7 +3016,7 @@ namespace Bgfx
 		public ushort mip;
 		public ushort layer;
 		public ushort numLayers;
-		public byte flags;
+		public AttachmentFlags flags;
 	}
 
 	public unsafe partial struct Transform
@@ -3494,8 +3492,8 @@ namespace Bgfx
 		///
 		/// <remarks>Never passes NULL for <c>swapChain</c>. Use the overload without <c>swapChain</c> to pass NULL.</remarks>
 		///
-		public static void Reset(uint flags, in SwapChain swapChain)
-			=> bgfx.Native.reset(flags, in swapChain);
+		public static void Reset(ResetFlags flags, in SwapChain swapChain)
+			=> bgfx.Native.reset((uint)flags, in swapChain);
 
 		/// <summary>
 		/// Reset graphic settings and back-buffer size.
@@ -3509,8 +3507,8 @@ namespace Bgfx
 		///
 		/// <remarks>Passes NULL for <c>swapChain</c>.</remarks>
 		///
-		public static void Reset(uint flags = (uint)ResetFlags.None)
-			=> bgfx.Native.reset(flags);
+		public static void Reset(ResetFlags flags = ResetFlags.None)
+			=> bgfx.Native.reset((uint)flags);
 
 		/// <summary>
 		/// Advance to next frame. This is the main frame-advancement call on the
@@ -3543,8 +3541,8 @@ namespace Bgfx
 		///
 		/// <returns>Current frame number. This might be used in conjunction with double/multi buffering data outside the library and passing it to library via `bgfx::makeRef` calls.</returns>
 		///
-		public static uint Frame(byte flags = (byte)FrameFlags.None)
-			=> bgfx.Native.frame(flags);
+		public static uint Frame(FrameFlags flags = FrameFlags.None)
+			=> bgfx.Native.frame((byte)flags);
 
 		/// <summary>
 		/// Returns current renderer backend API type.
@@ -3671,8 +3669,8 @@ namespace Bgfx
 		/// <param name="handle">Frame buffer the debug text and statistics are drawn on. Invalid handle selects the window bgfx was initialized with.</param>
 		/// <param name="scale">Debug text scale factor. 0 is the same as 1.</param>
 		///
-		public static void SetDebug(uint debug, FrameBufferHandle? handle = null, byte scale = 0)
-			=> bgfx.Native.set_debug(debug, handle ?? FrameBufferHandle.Invalid, scale);
+		public static void SetDebug(DebugFlags debug, FrameBufferHandle? handle = null, byte scale = 0)
+			=> bgfx.Native.set_debug((uint)debug, handle ?? FrameBufferHandle.Invalid, scale);
 
 		/// <summary>
 		/// Clear internal debug text buffer.
@@ -3730,8 +3728,8 @@ namespace Bgfx
 		/// <param name="mem">Index buffer data.</param>
 		/// <param name="flags">Buffer creation flags.   - `BGFX_BUFFER_NONE` - No flags.   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.   - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.   - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of       data is passed. If this flag is not specified, and more data is passed on update, the buffer       will be trimmed to fit the existing buffer size. This flag has effect only on dynamic       buffers.   - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on       index buffers.</param>
 		///
-		public static unsafe IndexBufferHandle CreateIndexBuffer(Memory* mem, ushort flags = (ushort)BufferFlags.None)
-			=> bgfx.Native.create_index_buffer(mem, flags);
+		public static unsafe IndexBufferHandle CreateIndexBuffer(Memory* mem, BufferFlags flags = BufferFlags.None)
+			=> bgfx.Native.create_index_buffer(mem, (ushort)flags);
 
 		/// <summary>
 		/// Create static index buffer.
@@ -3744,8 +3742,8 @@ namespace Bgfx
 		///
 		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 		///
-		public static unsafe IndexBufferHandle CreateIndexBuffer<T>(ReadOnlySpan<T> mem, ushort flags = (ushort)BufferFlags.None) where T : unmanaged
-			=> bgfx.Native.create_index_buffer(bgfx.CopyOf(mem, nameof(mem)), flags);
+		public static unsafe IndexBufferHandle CreateIndexBuffer<T>(ReadOnlySpan<T> mem, BufferFlags flags = BufferFlags.None) where T : unmanaged
+			=> bgfx.Native.create_index_buffer(bgfx.CopyOf(mem, nameof(mem)), (ushort)flags);
 
 		/// <summary>
 		/// Read back contents of buffer.
@@ -3819,8 +3817,8 @@ namespace Bgfx
 		///
 		/// <returns>Static vertex buffer handle.</returns>
 		///
-		public static unsafe VertexBufferHandle CreateVertexBuffer(Memory* mem, in VertexLayout layout, ushort flags = (ushort)BufferFlags.None)
-			=> bgfx.Native.create_vertex_buffer(mem, in layout, flags);
+		public static unsafe VertexBufferHandle CreateVertexBuffer(Memory* mem, in VertexLayout layout, BufferFlags flags = BufferFlags.None)
+			=> bgfx.Native.create_vertex_buffer(mem, in layout, (ushort)flags);
 
 		/// <summary>
 		/// Create static vertex buffer.
@@ -3836,8 +3834,8 @@ namespace Bgfx
 		///
 		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 		///
-		public static unsafe VertexBufferHandle CreateVertexBuffer<T>(ReadOnlySpan<T> mem, in VertexLayout layout, ushort flags = (ushort)BufferFlags.None) where T : unmanaged
-			=> bgfx.Native.create_vertex_buffer(bgfx.CopyOf(mem, nameof(mem)), in layout, flags);
+		public static unsafe VertexBufferHandle CreateVertexBuffer<T>(ReadOnlySpan<T> mem, in VertexLayout layout, BufferFlags flags = BufferFlags.None) where T : unmanaged
+			=> bgfx.Native.create_vertex_buffer(bgfx.CopyOf(mem, nameof(mem)), in layout, (ushort)flags);
 
 		/// <summary>
 		/// Set static vertex buffer debug name.
@@ -3867,8 +3865,8 @@ namespace Bgfx
 		///
 		/// <returns>Dynamic index buffer handle.</returns>
 		///
-		public static DynamicIndexBufferHandle CreateDynamicIndexBuffer(uint num, ushort flags = (ushort)BufferFlags.None)
-			=> bgfx.Native.create_dynamic_index_buffer(num, flags);
+		public static DynamicIndexBufferHandle CreateDynamicIndexBuffer(uint num, BufferFlags flags = BufferFlags.None)
+			=> bgfx.Native.create_dynamic_index_buffer(num, (ushort)flags);
 
 		/// <summary>
 		/// Create a dynamic index buffer and initialize it.
@@ -3879,8 +3877,8 @@ namespace Bgfx
 		///
 		/// <returns>Dynamic index buffer handle.</returns>
 		///
-		public static unsafe DynamicIndexBufferHandle CreateDynamicIndexBuffer(Memory* mem, ushort flags = (ushort)BufferFlags.None)
-			=> bgfx.Native.create_dynamic_index_buffer_mem(mem, flags);
+		public static unsafe DynamicIndexBufferHandle CreateDynamicIndexBuffer(Memory* mem, BufferFlags flags = BufferFlags.None)
+			=> bgfx.Native.create_dynamic_index_buffer_mem(mem, (ushort)flags);
 
 		/// <summary>
 		/// Create a dynamic index buffer and initialize it.
@@ -3895,8 +3893,8 @@ namespace Bgfx
 		///
 		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 		///
-		public static unsafe DynamicIndexBufferHandle CreateDynamicIndexBuffer<T>(ReadOnlySpan<T> mem, ushort flags = (ushort)BufferFlags.None) where T : unmanaged
-			=> bgfx.Native.create_dynamic_index_buffer_mem(bgfx.CopyOf(mem, nameof(mem)), flags);
+		public static unsafe DynamicIndexBufferHandle CreateDynamicIndexBuffer<T>(ReadOnlySpan<T> mem, BufferFlags flags = BufferFlags.None) where T : unmanaged
+			=> bgfx.Native.create_dynamic_index_buffer_mem(bgfx.CopyOf(mem, nameof(mem)), (ushort)flags);
 
 		/// <summary>
 		/// Update dynamic index buffer.
@@ -3943,8 +3941,8 @@ namespace Bgfx
 		///
 		/// <returns>Dynamic vertex buffer handle.</returns>
 		///
-		public static DynamicVertexBufferHandle CreateDynamicVertexBuffer(uint num, in VertexLayout layout, ushort flags = (ushort)BufferFlags.None)
-			=> bgfx.Native.create_dynamic_vertex_buffer(num, in layout, flags);
+		public static DynamicVertexBufferHandle CreateDynamicVertexBuffer(uint num, in VertexLayout layout, BufferFlags flags = BufferFlags.None)
+			=> bgfx.Native.create_dynamic_vertex_buffer(num, in layout, (ushort)flags);
 
 		/// <summary>
 		/// Create dynamic vertex buffer and initialize it.
@@ -3956,8 +3954,8 @@ namespace Bgfx
 		///
 		/// <returns>Dynamic vertex buffer handle.</returns>
 		///
-		public static unsafe DynamicVertexBufferHandle CreateDynamicVertexBuffer(Memory* mem, in VertexLayout layout, ushort flags = (ushort)BufferFlags.None)
-			=> bgfx.Native.create_dynamic_vertex_buffer_mem(mem, in layout, flags);
+		public static unsafe DynamicVertexBufferHandle CreateDynamicVertexBuffer(Memory* mem, in VertexLayout layout, BufferFlags flags = BufferFlags.None)
+			=> bgfx.Native.create_dynamic_vertex_buffer_mem(mem, in layout, (ushort)flags);
 
 		/// <summary>
 		/// Create dynamic vertex buffer and initialize it.
@@ -3973,8 +3971,8 @@ namespace Bgfx
 		///
 		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 		///
-		public static unsafe DynamicVertexBufferHandle CreateDynamicVertexBuffer<T>(ReadOnlySpan<T> mem, in VertexLayout layout, ushort flags = (ushort)BufferFlags.None) where T : unmanaged
-			=> bgfx.Native.create_dynamic_vertex_buffer_mem(bgfx.CopyOf(mem, nameof(mem)), in layout, flags);
+		public static unsafe DynamicVertexBufferHandle CreateDynamicVertexBuffer<T>(ReadOnlySpan<T> mem, in VertexLayout layout, BufferFlags flags = BufferFlags.None) where T : unmanaged
+			=> bgfx.Native.create_dynamic_vertex_buffer_mem(bgfx.CopyOf(mem, nameof(mem)), in layout, (ushort)flags);
 
 		/// <summary>
 		/// Update dynamic vertex buffer.
@@ -4257,8 +4255,8 @@ namespace Bgfx
 		///
 		/// <returns>True if a texture with the same parameters can be created.</returns>
 		///
-		public static bool IsTextureValid(ushort depth, bool cubeMap, ushort numLayers, TextureFormat format, ulong flags)
-			=> bgfx.Native.is_texture_valid(depth, cubeMap, numLayers, format, flags);
+		public static bool IsTextureValid(ushort depth, bool cubeMap, ushort numLayers, TextureFormat format, TextureFlags flags)
+			=> bgfx.Native.is_texture_valid(depth, cubeMap, numLayers, format, (ulong)flags);
 
 		/// <summary>
 		/// Validate video codec parameters. Use to check whether the requested
@@ -4313,6 +4311,7 @@ namespace Bgfx
 		///
 		/// <param name="mem">DDS, KTX or PVR texture binary data.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 		/// <param name="skip">Skip top level mips when parsing texture.</param>
 		/// <param name="info">When non-`NULL` is specified it returns parsed texture information.</param>
 		///
@@ -4320,8 +4319,8 @@ namespace Bgfx
 		///
 		/// <remarks>Never passes NULL for <c>info</c>. Use the overload without <c>info</c> to pass NULL.</remarks>
 		///
-		public static unsafe TextureHandle CreateTexture(Memory* mem, ulong flags, byte skip, out TextureInfo info)
-			=> bgfx.Native.create_texture(mem, flags, skip, out info);
+		public static unsafe TextureHandle CreateTexture(Memory* mem, TextureFlags flags, SamplerFlags samplerFlags, byte skip, out TextureInfo info)
+			=> bgfx.Native.create_texture(mem, (ulong)flags | (ulong)samplerFlags, skip, out info);
 
 		/// <summary>
 		/// Create texture from memory buffer.
@@ -4329,6 +4328,7 @@ namespace Bgfx
 		///
 		/// <param name="mem">DDS, KTX or PVR texture binary data.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 		/// <param name="skip">Skip top level mips when parsing texture.</param>
 		/// <param name="info">When non-`NULL` is specified it returns parsed texture information.</param>
 		///
@@ -4338,8 +4338,8 @@ namespace Bgfx
 		///
 		/// <remarks>Never passes NULL for <c>info</c>. Use the overload without <c>info</c> to pass NULL. Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 		///
-		public static unsafe TextureHandle CreateTexture<T>(ReadOnlySpan<T> mem, ulong flags, byte skip, out TextureInfo info) where T : unmanaged
-			=> bgfx.Native.create_texture(bgfx.CopyOf(mem, nameof(mem)), flags, skip, out info);
+		public static unsafe TextureHandle CreateTexture<T>(ReadOnlySpan<T> mem, TextureFlags flags, SamplerFlags samplerFlags, byte skip, out TextureInfo info) where T : unmanaged
+			=> bgfx.Native.create_texture(bgfx.CopyOf(mem, nameof(mem)), (ulong)flags | (ulong)samplerFlags, skip, out info);
 
 		/// <summary>
 		/// Create texture from memory buffer.
@@ -4347,14 +4347,15 @@ namespace Bgfx
 		///
 		/// <param name="mem">DDS, KTX or PVR texture binary data.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 		/// <param name="skip">Skip top level mips when parsing texture.</param>
 		///
 		/// <returns>Texture handle.</returns>
 		///
 		/// <remarks>Passes NULL for <c>info</c>.</remarks>
 		///
-		public static unsafe TextureHandle CreateTexture(Memory* mem, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None, byte skip = 0)
-			=> bgfx.Native.create_texture(mem, flags, skip);
+		public static unsafe TextureHandle CreateTexture(Memory* mem, TextureFlags flags = TextureFlags.None, SamplerFlags samplerFlags = SamplerFlags.None, byte skip = 0)
+			=> bgfx.Native.create_texture(mem, (ulong)flags | (ulong)samplerFlags, skip);
 
 		/// <summary>
 		/// Create texture from memory buffer.
@@ -4362,6 +4363,7 @@ namespace Bgfx
 		///
 		/// <param name="mem">DDS, KTX or PVR texture binary data.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 		/// <param name="skip">Skip top level mips when parsing texture.</param>
 		///
 		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
@@ -4370,8 +4372,8 @@ namespace Bgfx
 		///
 		/// <remarks>Passes NULL for <c>info</c>. Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 		///
-		public static unsafe TextureHandle CreateTexture<T>(ReadOnlySpan<T> mem, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None, byte skip = 0) where T : unmanaged
-			=> bgfx.Native.create_texture(bgfx.CopyOf(mem, nameof(mem)), flags, skip);
+		public static unsafe TextureHandle CreateTexture<T>(ReadOnlySpan<T> mem, TextureFlags flags = TextureFlags.None, SamplerFlags samplerFlags = SamplerFlags.None, byte skip = 0) where T : unmanaged
+			=> bgfx.Native.create_texture(bgfx.CopyOf(mem, nameof(mem)), (ulong)flags | (ulong)samplerFlags, skip);
 
 		/// <summary>
 		/// Create 2D texture.
@@ -4383,13 +4385,14 @@ namespace Bgfx
 		/// <param name="numLayers">Number of layers in texture array.</param>
 		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 		/// <param name="mem">Texture data. If `mem` is non-NULL, created texture will be immutable. If `mem` is NULL content of the texture is uninitialized. When `numLayers` is more than 1, expected memory layout is texture and all mips together for each array element.</param>
 		/// <param name="external">Native API pointer to texture.</param>
 		///
 		/// <returns>Texture handle.</returns>
 		///
-		public static unsafe TextureHandle CreateTexture2D(ushort width, ushort height, bool hasMips, ushort numLayers, TextureFormat format, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None, Memory* mem = null, ulong external = 0)
-			=> bgfx.Native.create_texture_2d(width, height, hasMips, numLayers, format, flags, mem, external);
+		public static unsafe TextureHandle CreateTexture2D(ushort width, ushort height, bool hasMips, ushort numLayers, TextureFormat format, TextureFlags flags = TextureFlags.None, SamplerFlags samplerFlags = SamplerFlags.None, Memory* mem = null, ulong external = 0)
+			=> bgfx.Native.create_texture_2d(width, height, hasMips, numLayers, format, (ulong)flags | (ulong)samplerFlags, mem, external);
 
 		/// <summary>
 		/// Create 2D texture.
@@ -4401,6 +4404,7 @@ namespace Bgfx
 		/// <param name="numLayers">Number of layers in texture array.</param>
 		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 		/// <param name="mem">Texture data. If `mem` is non-NULL, created texture will be immutable. If `mem` is NULL content of the texture is uninitialized. When `numLayers` is more than 1, expected memory layout is texture and all mips together for each array element.</param>
 		/// <param name="external">Native API pointer to texture.</param>
 		///
@@ -4410,8 +4414,8 @@ namespace Bgfx
 		///
 		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 		///
-		public static unsafe TextureHandle CreateTexture2D<T>(ushort width, ushort height, bool hasMips, ushort numLayers, TextureFormat format, ulong flags, ReadOnlySpan<T> mem, ulong external = 0) where T : unmanaged
-			=> bgfx.Native.create_texture_2d(width, height, hasMips, numLayers, format, flags, bgfx.CopyOf(mem, nameof(mem)), external);
+		public static unsafe TextureHandle CreateTexture2D<T>(ushort width, ushort height, bool hasMips, ushort numLayers, TextureFormat format, TextureFlags flags, SamplerFlags samplerFlags, ReadOnlySpan<T> mem, ulong external = 0) where T : unmanaged
+			=> bgfx.Native.create_texture_2d(width, height, hasMips, numLayers, format, (ulong)flags | (ulong)samplerFlags, bgfx.CopyOf(mem, nameof(mem)), external);
 
 		/// <summary>
 		/// Create texture with size based on back-buffer ratio. Texture will maintain ratio
@@ -4423,11 +4427,12 @@ namespace Bgfx
 		/// <param name="numLayers">Number of layers in texture array.</param>
 		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 		///
 		/// <returns>Texture handle.</returns>
 		///
-		public static TextureHandle CreateTexture2D(BackbufferRatio ratio, bool hasMips, ushort numLayers, TextureFormat format, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None)
-			=> bgfx.Native.create_texture_2d_scaled(ratio, hasMips, numLayers, format, flags);
+		public static TextureHandle CreateTexture2D(BackbufferRatio ratio, bool hasMips, ushort numLayers, TextureFormat format, TextureFlags flags = TextureFlags.None, SamplerFlags samplerFlags = SamplerFlags.None)
+			=> bgfx.Native.create_texture_2d_scaled(ratio, hasMips, numLayers, format, (ulong)flags | (ulong)samplerFlags);
 
 		/// <summary>
 		/// Allocate transient 2D texture. It's valid until `bgfx::frame` is called, and freed by
@@ -4441,11 +4446,12 @@ namespace Bgfx
 		/// <param name="numLayers">Number of layers in texture array.</param>
 		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST` is required, `BGFX_TEXTURE_READ_BACK` is not allowed.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST` is required, `BGFX_TEXTURE_READ_BACK` is not allowed.</param>
 		///
 		/// <returns>Texture handle, or invalid handle when no texture handle is available.</returns>
 		///
-		public static TextureHandle AllocTransientTexture2D(ushort width, ushort height, bool hasMips, ushort numLayers, TextureFormat format, ulong flags)
-			=> bgfx.Native.alloc_transient_texture_2d(width, height, hasMips, numLayers, format, flags);
+		public static TextureHandle AllocTransientTexture2D(ushort width, ushort height, bool hasMips, ushort numLayers, TextureFormat format, TextureFlags flags, SamplerFlags samplerFlags)
+			=> bgfx.Native.alloc_transient_texture_2d(width, height, hasMips, numLayers, format, (ulong)flags | (ulong)samplerFlags);
 
 		/// <summary>
 		/// Create 3D texture.
@@ -4457,13 +4463,14 @@ namespace Bgfx
 		/// <param name="hasMips">Indicates that texture contains full mip-map chain. Ignored when `BGFX_TEXTURE_MIP_COUNT` is set in flags.</param>
 		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 		/// <param name="mem">Texture data. If `mem` is non-NULL, created texture will be immutable. If `mem` is NULL content of the texture is uninitialized. When `_numLayers` is more than 1, expected memory layout is texture and all mips together for each array element.</param>
 		/// <param name="external">Native API pointer to texture.</param>
 		///
 		/// <returns>Texture handle.</returns>
 		///
-		public static unsafe TextureHandle CreateTexture3D(ushort width, ushort height, ushort depth, bool hasMips, TextureFormat format, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None, Memory* mem = null, ulong external = 0)
-			=> bgfx.Native.create_texture_3d(width, height, depth, hasMips, format, flags, mem, external);
+		public static unsafe TextureHandle CreateTexture3D(ushort width, ushort height, ushort depth, bool hasMips, TextureFormat format, TextureFlags flags = TextureFlags.None, SamplerFlags samplerFlags = SamplerFlags.None, Memory* mem = null, ulong external = 0)
+			=> bgfx.Native.create_texture_3d(width, height, depth, hasMips, format, (ulong)flags | (ulong)samplerFlags, mem, external);
 
 		/// <summary>
 		/// Create 3D texture.
@@ -4475,6 +4482,7 @@ namespace Bgfx
 		/// <param name="hasMips">Indicates that texture contains full mip-map chain. Ignored when `BGFX_TEXTURE_MIP_COUNT` is set in flags.</param>
 		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 		/// <param name="mem">Texture data. If `mem` is non-NULL, created texture will be immutable. If `mem` is NULL content of the texture is uninitialized. When `_numLayers` is more than 1, expected memory layout is texture and all mips together for each array element.</param>
 		/// <param name="external">Native API pointer to texture.</param>
 		///
@@ -4484,8 +4492,8 @@ namespace Bgfx
 		///
 		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 		///
-		public static unsafe TextureHandle CreateTexture3D<T>(ushort width, ushort height, ushort depth, bool hasMips, TextureFormat format, ulong flags, ReadOnlySpan<T> mem, ulong external = 0) where T : unmanaged
-			=> bgfx.Native.create_texture_3d(width, height, depth, hasMips, format, flags, bgfx.CopyOf(mem, nameof(mem)), external);
+		public static unsafe TextureHandle CreateTexture3D<T>(ushort width, ushort height, ushort depth, bool hasMips, TextureFormat format, TextureFlags flags, SamplerFlags samplerFlags, ReadOnlySpan<T> mem, ulong external = 0) where T : unmanaged
+			=> bgfx.Native.create_texture_3d(width, height, depth, hasMips, format, (ulong)flags | (ulong)samplerFlags, bgfx.CopyOf(mem, nameof(mem)), external);
 
 		/// <summary>
 		/// Allocate transient 3D texture. It's valid until `bgfx::frame` is called, and freed by
@@ -4499,11 +4507,12 @@ namespace Bgfx
 		/// <param name="hasMips">Indicates that texture contains full mip-map chain.</param>
 		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST` is required, `BGFX_TEXTURE_READ_BACK` is not allowed.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST` is required, `BGFX_TEXTURE_READ_BACK` is not allowed.</param>
 		///
 		/// <returns>Texture handle, or invalid handle when no texture handle is available.</returns>
 		///
-		public static TextureHandle AllocTransientTexture3D(ushort width, ushort height, ushort depth, bool hasMips, TextureFormat format, ulong flags)
-			=> bgfx.Native.alloc_transient_texture_3d(width, height, depth, hasMips, format, flags);
+		public static TextureHandle AllocTransientTexture3D(ushort width, ushort height, ushort depth, bool hasMips, TextureFormat format, TextureFlags flags, SamplerFlags samplerFlags)
+			=> bgfx.Native.alloc_transient_texture_3d(width, height, depth, hasMips, format, (ulong)flags | (ulong)samplerFlags);
 
 		/// <summary>
 		/// Create Cube texture.
@@ -4514,13 +4523,14 @@ namespace Bgfx
 		/// <param name="numLayers">Number of layers in texture array.</param>
 		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 		/// <param name="mem">Texture data. If `mem` is non-NULL, created texture will be immutable. If `mem` is NULL content of the texture is uninitialized. When `numLayers` is more than</param>
 		/// <param name="external">Native API pointer to texture.</param>
 		///
 		/// <returns>Texture handle.</returns>
 		///
-		public static unsafe TextureHandle CreateTextureCube(ushort size, bool hasMips, ushort numLayers, TextureFormat format, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None, Memory* mem = null, ulong external = 0)
-			=> bgfx.Native.create_texture_cube(size, hasMips, numLayers, format, flags, mem, external);
+		public static unsafe TextureHandle CreateTextureCube(ushort size, bool hasMips, ushort numLayers, TextureFormat format, TextureFlags flags = TextureFlags.None, SamplerFlags samplerFlags = SamplerFlags.None, Memory* mem = null, ulong external = 0)
+			=> bgfx.Native.create_texture_cube(size, hasMips, numLayers, format, (ulong)flags | (ulong)samplerFlags, mem, external);
 
 		/// <summary>
 		/// Create Cube texture.
@@ -4531,6 +4541,7 @@ namespace Bgfx
 		/// <param name="numLayers">Number of layers in texture array.</param>
 		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 		/// <param name="mem">Texture data. If `mem` is non-NULL, created texture will be immutable. If `mem` is NULL content of the texture is uninitialized. When `numLayers` is more than</param>
 		/// <param name="external">Native API pointer to texture.</param>
 		///
@@ -4540,8 +4551,8 @@ namespace Bgfx
 		///
 		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 		///
-		public static unsafe TextureHandle CreateTextureCube<T>(ushort size, bool hasMips, ushort numLayers, TextureFormat format, ulong flags, ReadOnlySpan<T> mem, ulong external = 0) where T : unmanaged
-			=> bgfx.Native.create_texture_cube(size, hasMips, numLayers, format, flags, bgfx.CopyOf(mem, nameof(mem)), external);
+		public static unsafe TextureHandle CreateTextureCube<T>(ushort size, bool hasMips, ushort numLayers, TextureFormat format, TextureFlags flags, SamplerFlags samplerFlags, ReadOnlySpan<T> mem, ulong external = 0) where T : unmanaged
+			=> bgfx.Native.create_texture_cube(size, hasMips, numLayers, format, (ulong)flags | (ulong)samplerFlags, bgfx.CopyOf(mem, nameof(mem)), external);
 
 		/// <summary>
 		/// Allocate transient cube texture. It's valid until `bgfx::frame` is called, and freed by
@@ -4554,11 +4565,12 @@ namespace Bgfx
 		/// <param name="numLayers">Number of layers in texture array.</param>
 		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST` is required, `BGFX_TEXTURE_READ_BACK` is not allowed.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST` is required, `BGFX_TEXTURE_READ_BACK` is not allowed.</param>
 		///
 		/// <returns>Texture handle, or invalid handle when no texture handle is available.</returns>
 		///
-		public static TextureHandle AllocTransientTextureCube(ushort size, bool hasMips, ushort numLayers, TextureFormat format, ulong flags)
-			=> bgfx.Native.alloc_transient_texture_cube(size, hasMips, numLayers, format, flags);
+		public static TextureHandle AllocTransientTextureCube(ushort size, bool hasMips, ushort numLayers, TextureFormat format, TextureFlags flags, SamplerFlags samplerFlags)
+			=> bgfx.Native.alloc_transient_texture_cube(size, hasMips, numLayers, format, (ulong)flags | (ulong)samplerFlags);
 
 		/// <summary>
 		/// Update 2D texture.
@@ -4666,8 +4678,8 @@ namespace Bgfx
 		/// <param name="mem">Texture update data.</param>
 		/// <param name="pitch">Pitch of input image (bytes). When pitch is set to UINT16_MAX, it will be calculated internally based on width.</param>
 		///
-		public static unsafe void UpdateTextureCube(TextureHandle handle, ushort layer, byte side, byte mip, ushort x, ushort y, ushort width, ushort height, Memory* mem, ushort pitch = ushort.MaxValue)
-			=> bgfx.Native.update_texture_cube(handle, layer, side, mip, x, y, width, height, mem, pitch);
+		public static unsafe void UpdateTextureCube(TextureHandle handle, ushort layer, CubeMap side, byte mip, ushort x, ushort y, ushort width, ushort height, Memory* mem, ushort pitch = ushort.MaxValue)
+			=> bgfx.Native.update_texture_cube(handle, layer, (byte)side, mip, x, y, width, height, mem, pitch);
 
 		/// <summary>
 		/// Update Cube texture.
@@ -4691,8 +4703,8 @@ namespace Bgfx
 		///
 		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 		///
-		public static unsafe void UpdateTextureCube<T>(TextureHandle handle, ushort layer, byte side, byte mip, ushort x, ushort y, ushort width, ushort height, ReadOnlySpan<T> mem, ushort pitch = ushort.MaxValue) where T : unmanaged
-			=> bgfx.Native.update_texture_cube(handle, layer, side, mip, x, y, width, height, bgfx.CopyOf(mem, nameof(mem)), pitch);
+		public static unsafe void UpdateTextureCube<T>(TextureHandle handle, ushort layer, CubeMap side, byte mip, ushort x, ushort y, ushort width, ushort height, ReadOnlySpan<T> mem, ushort pitch = ushort.MaxValue) where T : unmanaged
+			=> bgfx.Native.update_texture_cube(handle, layer, (byte)side, mip, x, y, width, height, bgfx.CopyOf(mem, nameof(mem)), pitch);
 
 		/// <summary>
 		/// Clear a texture subresource range to zero.
@@ -4775,11 +4787,12 @@ namespace Bgfx
 		/// <param name="height">Texture height.</param>
 		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
 		/// <param name="textureFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 		///
 		/// <returns>Frame buffer handle.</returns>
 		///
-		public static FrameBufferHandle CreateFrameBuffer(ushort width, ushort height, TextureFormat format, ulong textureFlags = (ulong)SamplerFlags.UClamp | (ulong)SamplerFlags.VClamp)
-			=> bgfx.Native.create_frame_buffer(width, height, format, textureFlags);
+		public static FrameBufferHandle CreateFrameBuffer(ushort width, ushort height, TextureFormat format, TextureFlags textureFlags = TextureFlags.None, SamplerFlags samplerFlags = SamplerFlags.UClamp | SamplerFlags.VClamp)
+			=> bgfx.Native.create_frame_buffer(width, height, format, (ulong)textureFlags | (ulong)samplerFlags);
 
 		/// <summary>
 		/// Create frame buffer with size based on back-buffer ratio. Frame buffer will maintain ratio
@@ -4789,11 +4802,12 @@ namespace Bgfx
 		/// <param name="ratio">Frame buffer size in respect to back-buffer size. See: `BackbufferRatio::Enum`.</param>
 		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
 		/// <param name="textureFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="samplerFlags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 		///
 		/// <returns>Frame buffer handle.</returns>
 		///
-		public static FrameBufferHandle CreateFrameBuffer(BackbufferRatio ratio, TextureFormat format, ulong textureFlags = (ulong)SamplerFlags.UClamp | (ulong)SamplerFlags.VClamp)
-			=> bgfx.Native.create_frame_buffer_scaled(ratio, format, textureFlags);
+		public static FrameBufferHandle CreateFrameBuffer(BackbufferRatio ratio, TextureFormat format, TextureFlags textureFlags = TextureFlags.None, SamplerFlags samplerFlags = SamplerFlags.UClamp | SamplerFlags.VClamp)
+			=> bgfx.Native.create_frame_buffer_scaled(ratio, format, (ulong)textureFlags | (ulong)samplerFlags);
 
 		/// <summary>
 		/// Create MRT frame buffer from texture handles (simple).
@@ -5183,8 +5197,8 @@ namespace Bgfx
 		/// <param name="depth">Depth clear value.</param>
 		/// <param name="stencil">Stencil clear value.</param>
 		///
-		public static void SetViewClear(ushort id, ushort flags, uint rgba = 0x000000ff, float depth = 1.0f, byte stencil = 0)
-			=> bgfx.Native.set_view_clear(id, flags, rgba, depth, stencil);
+		public static void SetViewClear(ushort id, ClearFlags flags, uint rgba = 0x000000ff, float depth = 1.0f, byte stencil = 0)
+			=> bgfx.Native.set_view_clear(id, (ushort)flags, rgba, depth, stencil);
 
 		/// <summary>
 		/// Set view clear flags with different clear color for each
@@ -5206,8 +5220,8 @@ namespace Bgfx
 		/// <param name="c6">Palette index for frame buffer attachment 6.</param>
 		/// <param name="c7">Palette index for frame buffer attachment 7.</param>
 		///
-		public static void SetViewClear(ushort id, ushort flags, float depth, byte stencil, byte c0 = byte.MaxValue, byte c1 = byte.MaxValue, byte c2 = byte.MaxValue, byte c3 = byte.MaxValue, byte c4 = byte.MaxValue, byte c5 = byte.MaxValue, byte c6 = byte.MaxValue, byte c7 = byte.MaxValue)
-			=> bgfx.Native.set_view_clear_mrt(id, flags, depth, stencil, c0, c1, c2, c3, c4, c5, c6, c7);
+		public static void SetViewClear(ushort id, ClearFlags flags, float depth, byte stencil, byte c0 = byte.MaxValue, byte c1 = byte.MaxValue, byte c2 = byte.MaxValue, byte c3 = byte.MaxValue, byte c4 = byte.MaxValue, byte c5 = byte.MaxValue, byte c6 = byte.MaxValue, byte c7 = byte.MaxValue)
+			=> bgfx.Native.set_view_clear_mrt(id, (ushort)flags, depth, stencil, c0, c1, c2, c3, c4, c5, c6, c7);
 
 		/// <summary>
 		/// Set view sorting mode.
@@ -5492,8 +5506,8 @@ namespace Bgfx
 		/// <param name="state">State flags. Default state for primitive type is   triangles. See: `BGFX_STATE_DEFAULT`.   - `BGFX_STATE_DEPTH_TEST_*` - Depth test function.   - `BGFX_STATE_BLEND_*` - See remark 1 about BGFX_STATE_BLEND_FUNC.   - `BGFX_STATE_BLEND_EQUATION_*` - See remark 2.   - `BGFX_STATE_CULL_*` - Backface culling mode.   - `BGFX_STATE_WRITE_*` - Enable R, G, B, A or Z write.   - `BGFX_STATE_MSAA` - Enable hardware multisample antialiasing.   - `BGFX_STATE_PT_[TRISTRIP/LINES/POINTS]` - Primitive type.</param>
 		/// <param name="rgba">Sets blend factor used by `BGFX_STATE_BLEND_FACTOR` and   `BGFX_STATE_BLEND_INV_FACTOR` blend modes.</param>
 		///
-		public static void SetState(ulong state, uint rgba = 0)
-			=> bgfx.Native.set_state(state, rgba);
+		public static void SetState(StateFlags state, uint rgba = 0)
+			=> bgfx.Native.set_state((ulong)state, rgba);
 
 		/// <summary>
 		/// Set condition for rendering.
@@ -5512,8 +5526,8 @@ namespace Bgfx
 		/// <param name="fstencil">Front stencil state.</param>
 		/// <param name="bstencil">Back stencil state. If back is set to `BGFX_STENCIL_NONE` fstencil is applied to both front and back facing primitives.</param>
 		///
-		public static void SetStencil(uint fstencil, uint bstencil = (uint)StencilFlags.None)
-			=> bgfx.Native.set_stencil(fstencil, bstencil);
+		public static void SetStencil(StencilFlags fstencil, StencilFlags bstencil = StencilFlags.None)
+			=> bgfx.Native.set_stencil((uint)fstencil, (uint)bstencil);
 
 		/// <summary>
 		/// Set multisample coverage mask for draw primitive. Samples whose bit is clear
@@ -5818,8 +5832,8 @@ namespace Bgfx
 		/// <param name="handle">Texture handle.</param>
 		/// <param name="flags">Texture sampling mode. Default value UINT32_MAX uses   texture sampling settings from the texture.   - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap     mode.   - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic     sampling.</param>
 		///
-		public static void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, uint flags = uint.MaxValue)
-			=> bgfx.Native.set_texture(stage, sampler, handle, flags);
+		public static void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, SamplerFlags flags = (SamplerFlags)uint.MaxValue)
+			=> bgfx.Native.set_texture(stage, sampler, handle, (uint)flags);
 
 		/// <summary>
 		/// Set texture stage for draw primitive, selecting a sub-range of the
@@ -5837,8 +5851,8 @@ namespace Bgfx
 		/// <param name="lodMin">Lowest (most detailed) level of detail the sampler may use, in quarter-mip steps, relative to `firstMip`.</param>
 		/// <param name="lodMax">Highest (least detailed) level of detail the sampler may use, in quarter-mip steps, relative to `firstMip`. `UINT8_MAX` leaves it unclamped.</param>
 		///
-		public static void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, ushort firstLayer, ushort numLayers, byte firstMip, byte numMips, uint flags = uint.MaxValue, byte lodMin = 0, byte lodMax = byte.MaxValue)
-			=> bgfx.Native.set_texture_view(stage, sampler, handle, firstLayer, numLayers, firstMip, numMips, flags, lodMin, lodMax);
+		public static void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, ushort firstLayer, ushort numLayers, byte firstMip, byte numMips, SamplerFlags flags = (SamplerFlags)uint.MaxValue, byte lodMin = 0, byte lodMax = byte.MaxValue)
+			=> bgfx.Native.set_texture_view(stage, sampler, handle, firstLayer, numLayers, firstMip, numMips, (uint)flags, lodMin, lodMax);
 
 		/// <summary>
 		/// Submit an empty primitive for rendering. Uniforms and draw state
@@ -5863,8 +5877,8 @@ namespace Bgfx
 		/// <param name="depth">Depth for sorting.</param>
 		/// <param name="flags">Which states to discard for next draw. See `BGFX_DISCARD_*`.</param>
 		///
-		public static void Submit(ushort id, ProgramHandle program, uint depth = 0, byte flags = (byte)DiscardFlags.All)
-			=> bgfx.Native.submit(id, program, depth, flags);
+		public static void Submit(ushort id, ProgramHandle program, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.submit(id, program, depth, (byte)flags);
 
 		/// <summary>
 		/// Submit primitive with occlusion query for rendering.
@@ -5876,8 +5890,8 @@ namespace Bgfx
 		/// <param name="depth">Depth for sorting.</param>
 		/// <param name="flags">Which states to discard for next draw. See `BGFX_DISCARD_*`.</param>
 		///
-		public static void Submit(ushort id, ProgramHandle program, OcclusionQueryHandle occlusionQuery, uint depth = 0, byte flags = (byte)DiscardFlags.All)
-			=> bgfx.Native.submit_occlusion_query(id, program, occlusionQuery, depth, flags);
+		public static void Submit(ushort id, ProgramHandle program, OcclusionQueryHandle occlusionQuery, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.submit_occlusion_query(id, program, occlusionQuery, depth, (byte)flags);
 
 		/// <summary>
 		/// Submit primitive for rendering with index and instance data info from
@@ -5895,8 +5909,8 @@ namespace Bgfx
 		/// <param name="depth">Depth for sorting.</param>
 		/// <param name="flags">Which states to discard for next draw. See `BGFX_DISCARD_*`.</param>
 		///
-		public static void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, uint depth = 0, byte flags = (byte)DiscardFlags.All)
-			=> bgfx.Native.submit_indirect(id, program, indirectHandle, start, num, depth, flags);
+		public static void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.submit_indirect(id, program, indirectHandle, start, num, depth, (byte)flags);
 
 		/// <summary>
 		/// Submit primitive for rendering with index and instance data info and
@@ -5916,8 +5930,8 @@ namespace Bgfx
 		/// <param name="depth">Depth for sorting.</param>
 		/// <param name="flags">Which states to discard for next draw. See `BGFX_DISCARD_*`.</param>
 		///
-		public static void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start, IndexBufferHandle numHandle, uint numIndex = 0, uint numMax = uint.MaxValue, uint depth = 0, byte flags = (byte)DiscardFlags.All)
-			=> bgfx.Native.submit_indirect_count(id, program, indirectHandle, start, numHandle, numIndex, numMax, depth, flags);
+		public static void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start, IndexBufferHandle numHandle, uint numIndex = 0, uint numMax = uint.MaxValue, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.submit_indirect_count(id, program, indirectHandle, start, numHandle, numIndex, numMax, depth, (byte)flags);
 
 		/// <summary>
 		/// Set compute index buffer.
@@ -6022,8 +6036,8 @@ namespace Bgfx
 		/// <param name="numZ">Number of groups Z.</param>
 		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 		///
-		public static void Dispatch(ushort id, ProgramHandle program, uint numX = 1, uint numY = 1, uint numZ = 1, byte flags = (byte)DiscardFlags.All)
-			=> bgfx.Native.dispatch(id, program, numX, numY, numZ, flags);
+		public static void Dispatch(ushort id, ProgramHandle program, uint numX = 1, uint numY = 1, uint numZ = 1, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.dispatch(id, program, numX, numY, numZ, (byte)flags);
 
 		/// <summary>
 		/// Dispatch compute indirect.
@@ -6036,8 +6050,8 @@ namespace Bgfx
 		/// <param name="num">Number of dispatches.</param>
 		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 		///
-		public static void Dispatch(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, byte flags = (byte)DiscardFlags.All)
-			=> bgfx.Native.dispatch_indirect(id, program, indirectHandle, start, num, flags);
+		public static void Dispatch(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.dispatch_indirect(id, program, indirectHandle, start, num, (byte)flags);
 
 		/// <summary>
 		/// Discard previously set state for draw or compute call.
@@ -6045,8 +6059,8 @@ namespace Bgfx
 		///
 		/// <param name="flags">Draw/compute states to discard.</param>
 		///
-		public static void Discard(byte flags = (byte)DiscardFlags.All)
-			=> bgfx.Native.discard(flags);
+		public static void Discard(DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.discard((byte)flags);
 
 		/// <summary>
 		/// Blit texture region between two textures.
@@ -10395,8 +10409,8 @@ namespace Bgfx
 		/// <param name="mip">Mip level.</param>
 		/// <param name="flags">Attachment flags. See: `BGFX_ATTACHMENT_*`</param>
 		///
-		public void Init(TextureHandle handle, Access access = Access.Write, ushort layer = 0, ushort numLayers = 1, ushort mip = 0, byte flags = (byte)AttachmentFlags.AutoGenMips)
-			=> bgfx.Native.attachment_init(ref this, handle, access, layer, numLayers, mip, flags);
+		public void Init(TextureHandle handle, Access access = Access.Write, ushort layer = 0, ushort numLayers = 1, ushort mip = 0, AttachmentFlags flags = AttachmentFlags.AutoGenMips)
+			=> bgfx.Native.attachment_init(ref this, handle, access, layer, numLayers, mip, (byte)flags);
 	}
 
 	public partial struct VertexLayout
@@ -10734,8 +10748,8 @@ namespace Bgfx
 		/// <param name="mem">Texture update data.</param>
 		/// <param name="pitch">Pitch of input image (bytes). When pitch is set to UINT16_MAX, it will be calculated internally based on width.</param>
 		///
-		public unsafe void UpdateCube(ushort layer, byte side, byte mip, ushort x, ushort y, ushort width, ushort height, Memory* mem, ushort pitch = ushort.MaxValue)
-			=> bgfx.Native.update_texture_cube(this, layer, side, mip, x, y, width, height, mem, pitch);
+		public unsafe void UpdateCube(ushort layer, CubeMap side, byte mip, ushort x, ushort y, ushort width, ushort height, Memory* mem, ushort pitch = ushort.MaxValue)
+			=> bgfx.Native.update_texture_cube(this, layer, (byte)side, mip, x, y, width, height, mem, pitch);
 
 		/// <summary>
 		/// Update Cube texture.
@@ -10758,8 +10772,8 @@ namespace Bgfx
 		///
 		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 		///
-		public unsafe void UpdateCube<T>(ushort layer, byte side, byte mip, ushort x, ushort y, ushort width, ushort height, ReadOnlySpan<T> mem, ushort pitch = ushort.MaxValue) where T : unmanaged
-			=> bgfx.Native.update_texture_cube(this, layer, side, mip, x, y, width, height, bgfx.CopyOf(mem, nameof(mem)), pitch);
+		public unsafe void UpdateCube<T>(ushort layer, CubeMap side, byte mip, ushort x, ushort y, ushort width, ushort height, ReadOnlySpan<T> mem, ushort pitch = ushort.MaxValue) where T : unmanaged
+			=> bgfx.Native.update_texture_cube(this, layer, (byte)side, mip, x, y, width, height, bgfx.CopyOf(mem, nameof(mem)), pitch);
 
 		/// <summary>
 		/// Clear a texture subresource range to zero.
@@ -11004,8 +11018,8 @@ namespace Bgfx
 		/// <param name="depth">Depth clear value.</param>
 		/// <param name="stencil">Stencil clear value.</param>
 		///
-		public void SetClear(ushort flags, uint rgba = 0x000000ff, float depth = 1.0f, byte stencil = 0)
-			=> bgfx.Native.set_view_clear(Id, flags, rgba, depth, stencil);
+		public void SetClear(ClearFlags flags, uint rgba = 0x000000ff, float depth = 1.0f, byte stencil = 0)
+			=> bgfx.Native.set_view_clear(Id, (ushort)flags, rgba, depth, stencil);
 
 		/// <summary>
 		/// Set view clear flags with different clear color for each
@@ -11026,8 +11040,8 @@ namespace Bgfx
 		/// <param name="c6">Palette index for frame buffer attachment 6.</param>
 		/// <param name="c7">Palette index for frame buffer attachment 7.</param>
 		///
-		public void SetClear(ushort flags, float depth, byte stencil, byte c0 = byte.MaxValue, byte c1 = byte.MaxValue, byte c2 = byte.MaxValue, byte c3 = byte.MaxValue, byte c4 = byte.MaxValue, byte c5 = byte.MaxValue, byte c6 = byte.MaxValue, byte c7 = byte.MaxValue)
-			=> bgfx.Native.set_view_clear_mrt(Id, flags, depth, stencil, c0, c1, c2, c3, c4, c5, c6, c7);
+		public void SetClear(ClearFlags flags, float depth, byte stencil, byte c0 = byte.MaxValue, byte c1 = byte.MaxValue, byte c2 = byte.MaxValue, byte c3 = byte.MaxValue, byte c4 = byte.MaxValue, byte c5 = byte.MaxValue, byte c6 = byte.MaxValue, byte c7 = byte.MaxValue)
+			=> bgfx.Native.set_view_clear_mrt(Id, (ushort)flags, depth, stencil, c0, c1, c2, c3, c4, c5, c6, c7);
 
 		/// <summary>
 		/// Set view sorting mode.
@@ -11164,8 +11178,8 @@ namespace Bgfx
 		/// <param name="state">State flags. Default state for primitive type is   triangles. See: `BGFX_STATE_DEFAULT`.   - `BGFX_STATE_DEPTH_TEST_*` - Depth test function.   - `BGFX_STATE_BLEND_*` - See remark 1 about BGFX_STATE_BLEND_FUNC.   - `BGFX_STATE_BLEND_EQUATION_*` - See remark 2.   - `BGFX_STATE_CULL_*` - Backface culling mode.   - `BGFX_STATE_WRITE_*` - Enable R, G, B, A or Z write.   - `BGFX_STATE_MSAA` - Enable hardware multisample antialiasing.   - `BGFX_STATE_PT_[TRISTRIP/LINES/POINTS]` - Primitive type.</param>
 		/// <param name="rgba">Sets blend factor used by `BGFX_STATE_BLEND_FACTOR` and   `BGFX_STATE_BLEND_INV_FACTOR` blend modes.</param>
 		///
-		public void SetState(ulong state, uint rgba = 0)
-			=> bgfx.Native.encoder_set_state(this, state, rgba);
+		public void SetState(StateFlags state, uint rgba = 0)
+			=> bgfx.Native.encoder_set_state(this, (ulong)state, rgba);
 
 		/// <summary>
 		/// Set condition for rendering.
@@ -11184,8 +11198,8 @@ namespace Bgfx
 		/// <param name="fstencil">Front stencil state.</param>
 		/// <param name="bstencil">Back stencil state. If back is set to `BGFX_STENCIL_NONE` fstencil is applied to both front and back facing primitives.</param>
 		///
-		public void SetStencil(uint fstencil, uint bstencil = (uint)StencilFlags.None)
-			=> bgfx.Native.encoder_set_stencil(this, fstencil, bstencil);
+		public void SetStencil(StencilFlags fstencil, StencilFlags bstencil = StencilFlags.None)
+			=> bgfx.Native.encoder_set_stencil(this, (uint)fstencil, (uint)bstencil);
 
 		/// <summary>
 		/// Set multisample coverage mask for draw primitive. Samples whose bit is clear
@@ -11490,8 +11504,8 @@ namespace Bgfx
 		/// <param name="handle">Texture handle.</param>
 		/// <param name="flags">Texture sampling mode. Default value UINT32_MAX uses   texture sampling settings from the texture.   - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap     mode.   - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic     sampling.</param>
 		///
-		public void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, uint flags = uint.MaxValue)
-			=> bgfx.Native.encoder_set_texture(this, stage, sampler, handle, flags);
+		public void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, SamplerFlags flags = (SamplerFlags)uint.MaxValue)
+			=> bgfx.Native.encoder_set_texture(this, stage, sampler, handle, (uint)flags);
 
 		/// <summary>
 		/// Set texture stage for draw primitive, selecting a sub-range of the
@@ -11509,8 +11523,8 @@ namespace Bgfx
 		/// <param name="lodMin">Lowest (most detailed) level of detail the sampler may use, in quarter-mip steps, relative to `firstMip`.</param>
 		/// <param name="lodMax">Highest (least detailed) level of detail the sampler may use, in quarter-mip steps, relative to `firstMip`. `UINT8_MAX` leaves it unclamped.</param>
 		///
-		public void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, ushort firstLayer, ushort numLayers, byte firstMip, byte numMips, uint flags = uint.MaxValue, byte lodMin = 0, byte lodMax = byte.MaxValue)
-			=> bgfx.Native.encoder_set_texture_view(this, stage, sampler, handle, firstLayer, numLayers, firstMip, numMips, flags, lodMin, lodMax);
+		public void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, ushort firstLayer, ushort numLayers, byte firstMip, byte numMips, SamplerFlags flags = (SamplerFlags)uint.MaxValue, byte lodMin = 0, byte lodMax = byte.MaxValue)
+			=> bgfx.Native.encoder_set_texture_view(this, stage, sampler, handle, firstLayer, numLayers, firstMip, numMips, (uint)flags, lodMin, lodMax);
 
 		/// <summary>
 		/// Submit an empty primitive for rendering. Uniforms and draw state
@@ -11537,8 +11551,8 @@ namespace Bgfx
 		/// <param name="depth">Depth for sorting.</param>
 		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 		///
-		public void Submit(ushort id, ProgramHandle program, uint depth = 0, byte flags = (byte)DiscardFlags.All)
-			=> bgfx.Native.encoder_submit(this, id, program, depth, flags);
+		public void Submit(ushort id, ProgramHandle program, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.encoder_submit(this, id, program, depth, (byte)flags);
 
 		/// <summary>
 		/// Submit primitive with occlusion query for rendering.
@@ -11550,8 +11564,8 @@ namespace Bgfx
 		/// <param name="depth">Depth for sorting.</param>
 		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 		///
-		public void Submit(ushort id, ProgramHandle program, OcclusionQueryHandle occlusionQuery, uint depth = 0, byte flags = (byte)DiscardFlags.All)
-			=> bgfx.Native.encoder_submit_occlusion_query(this, id, program, occlusionQuery, depth, flags);
+		public void Submit(ushort id, ProgramHandle program, OcclusionQueryHandle occlusionQuery, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.encoder_submit_occlusion_query(this, id, program, occlusionQuery, depth, (byte)flags);
 
 		/// <summary>
 		/// Submit primitive for rendering with index and instance data info from
@@ -11569,8 +11583,8 @@ namespace Bgfx
 		/// <param name="depth">Depth for sorting.</param>
 		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 		///
-		public void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, uint depth = 0, byte flags = (byte)DiscardFlags.All)
-			=> bgfx.Native.encoder_submit_indirect(this, id, program, indirectHandle, start, num, depth, flags);
+		public void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.encoder_submit_indirect(this, id, program, indirectHandle, start, num, depth, (byte)flags);
 
 		/// <summary>
 		/// Submit primitive for rendering with index and instance data info and
@@ -11590,8 +11604,8 @@ namespace Bgfx
 		/// <param name="depth">Depth for sorting.</param>
 		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 		///
-		public void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start, IndexBufferHandle numHandle, uint numIndex = 0, uint numMax = uint.MaxValue, uint depth = 0, byte flags = (byte)DiscardFlags.All)
-			=> bgfx.Native.encoder_submit_indirect_count(this, id, program, indirectHandle, start, numHandle, numIndex, numMax, depth, flags);
+		public void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start, IndexBufferHandle numHandle, uint numIndex = 0, uint numMax = uint.MaxValue, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.encoder_submit_indirect_count(this, id, program, indirectHandle, start, numHandle, numIndex, numMax, depth, (byte)flags);
 
 		/// <summary>
 		/// Set compute index buffer.
@@ -11696,8 +11710,8 @@ namespace Bgfx
 		/// <param name="numZ">Number of groups Z.</param>
 		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 		///
-		public void Dispatch(ushort id, ProgramHandle program, uint numX = 1, uint numY = 1, uint numZ = 1, byte flags = (byte)DiscardFlags.All)
-			=> bgfx.Native.encoder_dispatch(this, id, program, numX, numY, numZ, flags);
+		public void Dispatch(ushort id, ProgramHandle program, uint numX = 1, uint numY = 1, uint numZ = 1, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.encoder_dispatch(this, id, program, numX, numY, numZ, (byte)flags);
 
 		/// <summary>
 		/// Dispatch compute indirect.
@@ -11710,8 +11724,8 @@ namespace Bgfx
 		/// <param name="num">Number of dispatches.</param>
 		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 		///
-		public void Dispatch(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, byte flags = (byte)DiscardFlags.All)
-			=> bgfx.Native.encoder_dispatch_indirect(this, id, program, indirectHandle, start, num, flags);
+		public void Dispatch(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.encoder_dispatch_indirect(this, id, program, indirectHandle, start, num, (byte)flags);
 
 		/// <summary>
 		/// Discard previously set state for draw or compute call.
@@ -11719,8 +11733,8 @@ namespace Bgfx
 		///
 		/// <param name="flags">Discard or preserve states. See `BGFX_DISCARD_*`.</param>
 		///
-		public void Discard(byte flags = (byte)DiscardFlags.All)
-			=> bgfx.Native.encoder_discard(this, flags);
+		public void Discard(DiscardFlags flags = DiscardFlags.All)
+			=> bgfx.Native.encoder_discard(this, (byte)flags);
 
 		/// <summary>
 		/// Blit texture region between two textures.

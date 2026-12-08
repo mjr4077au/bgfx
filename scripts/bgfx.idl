@@ -514,7 +514,7 @@ flag.Attachment { bits = 8 }
 	                 --- ignored for any other texture.
 	()
 
-flag.PciId { bits = 16, const, section = "Initialization and Shutdown" }
+flag.PciId { bits = 16, const, exclusive, section = "Initialization and Shutdown" }
 	.None                (0x0000) --- Autoselect adapter.
 	.SoftwareRasterizer  (0x0001) --- Software rasterizer.
 	.Amd                 (0x1002) --- AMD adapter.
@@ -528,7 +528,7 @@ flag.PciId { bits = 16, const, section = "Initialization and Shutdown" }
 	.Qualcomm            (0x5143) --- Qualcomm adapter.
 	()
 
-flag.CubeMap { bits = 8, const }
+flag.CubeMap { bits = 8, const, exclusive }
 	.PositiveX (0x00) --- Cubemap +x.
 	.NegativeX (0x01) --- Cubemap -x.
 	.PositiveY (0x02) --- Cubemap +y.
@@ -889,7 +889,7 @@ enum.RenderFrame { underscore, comment = "", section = "Platform specific" }
 
 --- GPU info.
 struct.GPU  { namespace = "Caps" }
-	.vendorId    "uint16_t" --- Vendor PCI id. See `BGFX_PCI_ID_*`.
+	.vendorId    "uint16_t" { flags = "PciId" } --- Vendor PCI id. See `BGFX_PCI_ID_*`.
 	.deviceId    "uint16_t" --- Device id.
 
 --- Renderer runtime limits.
@@ -930,9 +930,9 @@ struct.Limits  { namespace = "Caps" }
 --- Renderer capabilities.
 struct.Caps { section = "Capabilities" }
 	.rendererType "RendererType::Enum" --- Renderer backend type. See: `bgfx::RendererType`
-	.supported    "uint64_t"           --- Supported functionality.
+	.supported    "uint64_t" { flags = "Caps" } --- Supported functionality.
 	                                   ---   @attention See `BGFX_CAPS_*` flags at https://bkaradzic.github.io/bgfx/bgfx.html#available-caps
-	.vendorId     "uint16_t"           --- Selected GPU vendor PCI id.
+	.vendorId     "uint16_t" { flags = "PciId" } --- Selected GPU vendor PCI id.
 	.deviceId     "uint16_t"           --- Selected GPU device id.
 	.homogeneousDepth "bool"           --- True when NDC depth is in [-1, 1] range, otherwise its [0, 1].
 	.originBottomLeft "bool"           --- True when NDC origin is at bottom left.
@@ -1007,7 +1007,7 @@ struct.SwapChain { ctor, section = "Swap Chain" }
 	                                          --- `NULL` uses the one the main window was initialized with.
 	.width              "uint32_t"            --- Swap chain width.
 	.height             "uint32_t"            --- Swap chain height.
-	.flags              "uint32_t"            --- See: `BGFX_SWAP_CHAIN_*`.
+	.flags              "uint32_t" { flags = "SwapChain" } --- See: `BGFX_SWAP_CHAIN_*`.
 	.formatColor        "TextureFormat::Enum" --- Color format.
 	.colorSpace         "ColorSpace::Enum"
 		--- Color space the color buffer's values are in. `ColorSpace::Count` leaves it
@@ -1077,7 +1077,7 @@ struct.Init { ctor, section = "Initialization and Shutdown" }
 	.backendType  "RendererType::Enum" --- Select native API a layered rendering backend (WebGPU) runs on. When
 	                                   --- set to RendererType::Count implementation's default will be selected.
 
-	.vendorId     "uint16_t"           --- Vendor PCI ID. If set to `BGFX_PCI_ID_NONE`, discrete and integrated
+	.vendorId     "uint16_t" { flags = "PciId" } --- Vendor PCI ID. If set to `BGFX_PCI_ID_NONE`, discrete and integrated
 	                                   --- GPUs will be prioritised.
 	                                   ---   - `BGFX_PCI_ID_NONE` - Autoselect adapter.
 	                                   ---   - `BGFX_PCI_ID_SOFTWARE_RASTERIZER` - Software rasterizer.
@@ -1089,16 +1089,16 @@ struct.Init { ctor, section = "Initialization and Shutdown" }
 
 	.deviceId     "uint16_t"           --- Device ID. If set to 0 it will select first device, or device with
 	                                   --- matching ID.
-	.capabilities "uint64_t"           --- Capabilities initialization mask (default: UINT64_MAX).
+	.capabilities "uint64_t" { flags = "Caps" } --- Capabilities initialization mask (default: UINT64_MAX).
 	.debug        "bool"               --- Enable device for debugging.
-	.diagnostics  "uint32_t"           --- Diagnostic flags. See: `BGFX_DIAGNOSTIC_*`.
+	.diagnostics  "uint32_t" { flags = "Diagnostic" } --- Diagnostic flags. See: `BGFX_DIAGNOSTIC_*`.
 	.profile      "bool"               --- Enable device for profiling.
 	.fallback     "bool"               --- Enable fallback to next available renderer.
 	.videoDecode  "bool"               --- Enable video decoding.
 	.platformData "PlatformData"       --- Platform data.
 	.swapChain    "SwapChain"          --- Swap chain for the window bgfx creates its device on.
 	                                   --- See: `bgfx::SwapChain`.
-	.reset        "uint32_t"           --- Device and frame global settings. Anything that is a
+	.reset        "uint32_t" { flags = "Reset" } --- Device and frame global settings. Anything that is a
 	                                   --- property of one surface belongs in `swapChain` instead.
 	                                   --- See: `BGFX_RESET_*`.
 	.limits       "Limits"             --- Configurable runtime limits parameters.
@@ -1256,7 +1256,7 @@ struct.VideoDecoderInit { section = "Textures" }
 	.cachedAuBytes     "uint32_t"         --- Soft cap (in bytes) on the streaming access-unit FIFO (when
 	                                      --- `BGFX_VIDEO_DECODER_INIT_RETAIN` is NOT set). 0 selects the
 	                                      --- default. Ignored in RETAIN mode (the retain cache is unbounded).
-	.flags             "uint8_t"          --- Decoder lifetime flags. See: `BGFX_VIDEO_DECODER_INIT_*`.
+	.flags             "uint8_t" { flags = "VideoDecoderInit" } --- Decoder lifetime flags. See: `BGFX_VIDEO_DECODER_INIT_*`.
 
 --- One access unit entry inside a `VideoDecoderFrame` batch. The bitstream
 --- for the AU lives at offset `Σ aus[0..ii].size` inside the frame's
@@ -1288,7 +1288,7 @@ struct.VideoDecoderFrame { section = "Textures" }
 	.numAus             "uint32_t"                     --- Number of access units in this batch. 0 for presentation-only ticks.
 	.presentationTimeUs "int64_t"                      --- Current playback wall-clock time. Driver dispatches the picture whose `ptsUs`
 	                                                   --- best matches. Must be monotonically non-decreasing between non-`SET` calls.
-	.flags              "uint8_t"                      --- Per-frame submission flags. See: `BGFX_VIDEO_DECODE_FRAME_*`.
+	.flags              "uint8_t" { flags = "VideoDecodeFrame" } --- Per-frame submission flags. See: `BGFX_VIDEO_DECODE_FRAME_*`.
 
 --- Uniform info.
 struct.UniformInfo { section = "Uniforms" }
@@ -1303,7 +1303,7 @@ struct.Attachment { shortname, section = "Frame Buffers" }
 	.mip       "uint16_t"      --- Mip level.
 	.layer     "uint16_t"      --- Cubemap side or depth layer/slice to use.
 	.numLayers "uint16_t"      --- Number of texture layer/slice(s) in array to use.
-	.flags     "uint8_t"       --- Attachment flags. See: `BGFX_ATTACHMENT_*`
+	.flags     "uint8_t" { flags = "Attachment" } --- Attachment flags. See: `BGFX_ATTACHMENT_*`
 
 --- Init attachment.
 func.Attachment.init
@@ -1318,7 +1318,7 @@ func.Attachment.init
 	.mip "uint16_t"         --- Mip level.
 	 { default = 0 }
 	.flags "uint8_t"        --- Attachment flags. See: `BGFX_ATTACHMENT_*`
-	 { default = "BGFX_ATTACHMENT_AUTO_GEN_MIPS" }
+	 { default = "BGFX_ATTACHMENT_AUTO_GEN_MIPS", flags = "Attachment" }
 
 --- Transform data.
 struct.Transform
@@ -1618,7 +1618,7 @@ func.shutdown { section = "Initialization and Shutdown" }
 func.reset { section = "Reset" }
 	"void"
 	.flags     "uint32_t"            --- See: `BGFX_RESET_*` for more info.
-	 { default = "BGFX_RESET_NONE" } ---   - `BGFX_RESET_NONE` - No reset flags.
+	 { default = "BGFX_RESET_NONE", flags = "Reset" } ---   - `BGFX_RESET_NONE` - No reset flags.
 	                                 ---   - `BGFX_RESET_VSYNC` - Enable V-Sync.
 	                                 ---   - `BGFX_RESET_MAXANISOTROPY` - Turn on/off max anisotropy.
 	                                 ---   - `BGFX_RESET_CAPTURE` - Begin screen capture.
@@ -1677,7 +1677,7 @@ func.frame { section = "Frame" }
 	                                 --- double/multi buffering data outside the library and passing it to
 	                                 --- library via `bgfx::makeRef` calls.
 	.flags "uint8_t"                 --- Frame flags. See: `BGFX_FRAME_*` for more info.
-	 { default = "BGFX_FRAME_NONE" } ---   - `BGFX_FRAME_NONE` - No frame flag.
+	 { default = "BGFX_FRAME_NONE", flags = "Frame" } ---   - `BGFX_FRAME_NONE` - No frame flag.
 	                                 ---   - `BGFX_FRAME_DEBUG_CAPTURE` - Capture frame with graphics debugger.
 	                                 ---   - `BGFX_FRAME_DISCARD` - Discard all draw calls.
 	                                 ---   - `BGFX_FRAME_FLUSH` - Execute all rendering commands
@@ -1752,7 +1752,7 @@ func.makeRef { cname = "make_ref_release", section = "Resources" }
 --- Set debug flags.
 func.setDebug { section = "Debug Features" }
 	"void"
-	.debug "uint32_t" --- Available flags:
+	.debug "uint32_t" { flags = "Debug" } --- Available flags:
 	                  ---   - `BGFX_DEBUG_IFH` - Infinitely fast hardware. When this flag is set
 	                  ---     all rendering calls will be skipped. This is useful when profiling
 	                  ---     to quickly assess potential bottlenecks between CPU and GPU.
@@ -1809,7 +1809,7 @@ func.createIndexBuffer { section = "Index Buffers" }
 	"IndexBufferHandle"
 	.mem   "const Memory*"            --- Index buffer data.
 	.flags "uint16_t"                 --- Buffer creation flags.
-	 { default = "BGFX_BUFFER_NONE" } ---   - `BGFX_BUFFER_NONE` - No flags.
+	 { default = "BGFX_BUFFER_NONE", flags = "Buffer" } ---   - `BGFX_BUFFER_NONE` - No flags.
 	                                  ---   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.
 	                                  ---   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer
 	                                  ---       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.
@@ -1871,7 +1871,7 @@ func.createVertexBuffer { section = "Vertex Buffers" }
 	.mem         "const Memory*"        --- Vertex buffer data.
 	.layout      "const VertexLayout &" --- Vertex layout.
 	.flags       "uint16_t"             --- Buffer creation flags.
-	 { default = "BGFX_BUFFER_NONE" }   ---  - `BGFX_BUFFER_NONE` - No flags.
+	 { default = "BGFX_BUFFER_NONE", flags = "Buffer" } ---  - `BGFX_BUFFER_NONE` - No flags.
 	                                    ---  - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.
 	                                    ---  - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer
 	                                    ---      is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.
@@ -1899,7 +1899,7 @@ func.createDynamicIndexBuffer { section = "Index Buffers" }
 	"DynamicIndexBufferHandle"        --- Dynamic index buffer handle.
 	.num   "uint32_t"                 --- Number of indices.
 	.flags "uint16_t"                 --- Buffer creation flags.
-	 { default = "BGFX_BUFFER_NONE" } ---   - `BGFX_BUFFER_NONE` - No flags.
+	 { default = "BGFX_BUFFER_NONE", flags = "Buffer" } ---   - `BGFX_BUFFER_NONE` - No flags.
 	                                  ---   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.
 	                                  ---   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer
 	                                  ---       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.
@@ -1916,7 +1916,7 @@ func.createDynamicIndexBuffer { cname = "create_dynamic_index_buffer_mem", secti
 	"DynamicIndexBufferHandle"        --- Dynamic index buffer handle.
 	.mem   "const Memory*"            --- Index buffer data.
 	.flags "uint16_t"                 --- Buffer creation flags.
-	 { default = "BGFX_BUFFER_NONE" } ---   - `BGFX_BUFFER_NONE` - No flags.
+	 { default = "BGFX_BUFFER_NONE", flags = "Buffer" } ---   - `BGFX_BUFFER_NONE` - No flags.
 	                                  ---   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.
 	                                  ---   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer
 	                                  ---       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.
@@ -1946,7 +1946,7 @@ func.createDynamicVertexBuffer { section = "Vertex Buffers" }
 	.num           "uint32_t"          --- Number of vertices.
 	.layout      "const VertexLayout&" --- Vertex layout.
 	.flags         "uint16_t"          --- Buffer creation flags.
-	 { default = "BGFX_BUFFER_NONE" }  ---   - `BGFX_BUFFER_NONE` - No flags.
+	 { default = "BGFX_BUFFER_NONE", flags = "Buffer" } ---   - `BGFX_BUFFER_NONE` - No flags.
 	                                   ---   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.
 	                                   ---   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer
 	                                   ---       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.
@@ -1964,7 +1964,7 @@ func.createDynamicVertexBuffer { cname = "create_dynamic_vertex_buffer_mem", sec
 	.mem         "const Memory*"       --- Vertex buffer data.
 	.layout      "const VertexLayout&" --- Vertex layout.
 	.flags       "uint16_t"            --- Buffer creation flags.
-	 { default = "BGFX_BUFFER_NONE" }  ---   - `BGFX_BUFFER_NONE` - No flags.
+	 { default = "BGFX_BUFFER_NONE", flags = "Buffer" } ---   - `BGFX_BUFFER_NONE` - No flags.
 	                                   ---   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.
 	                                   ---   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer
 	                                   ---       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.
@@ -2131,7 +2131,7 @@ func.isTextureValid { section = "Textures" }
 	.cubeMap   "bool"                --- Indicates that texture contains cubemap.
 	.numLayers "uint16_t"            --- Number of layers in texture array.
 	.format    "TextureFormat::Enum" --- Texture format. See: `TextureFormat::Enum`.
-	.flags     "uint64_t"            --- Texture flags. See `BGFX_TEXTURE_*`.
+	.flags     "uint64_t" { flags = "Texture" } --- Texture flags. See `BGFX_TEXTURE_*`.
 
 --- Validate video codec parameters. Use to check whether the requested
 --- combination of codec / bit depth / chroma / dimensions / DPB layout can
@@ -2170,7 +2170,7 @@ func.createTexture { section = "Textures" }
 	"TextureHandle"                            --- Texture handle.
 	.mem   "const Memory*"                     --- DDS, KTX or PVR texture binary data.
 	.flags "uint64_t"                          --- Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`)
-	 { default = "BGFX_TEXTURE_NONE|BGFX_SAMPLER_NONE" } --- flags. Default texture sampling mode is linear, and wrap mode is repeat.
+	 { default = "BGFX_TEXTURE_NONE|BGFX_SAMPLER_NONE", flags = { "Texture", "Sampler" } } --- flags. Default texture sampling mode is linear, and wrap mode is repeat.
 	                                           --- - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap
 	                                           ---   mode.
 	                                           --- - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic
@@ -2190,7 +2190,7 @@ func.createTexture2D { section = "Textures" }
 	.numLayers "uint16_t"                      --- Number of layers in texture array.
 	.format    "TextureFormat::Enum"           --- Texture format. See: `TextureFormat::Enum`.
 	.flags     "uint64_t"                      --- Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`)
-	 { default = "BGFX_TEXTURE_NONE|BGFX_SAMPLER_NONE" } --- flags. Default texture sampling mode is linear, and wrap mode is repeat.
+	 { default = "BGFX_TEXTURE_NONE|BGFX_SAMPLER_NONE", flags = { "Texture", "Sampler" } } --- flags. Default texture sampling mode is linear, and wrap mode is repeat.
 	                                           --- - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap
 	                                           ---   mode.
 	                                           --- - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic
@@ -2211,7 +2211,7 @@ func.createTexture2D { cname = "create_texture_2d_scaled", section = "Textures" 
 	.numLayers "uint16_t"                      --- Number of layers in texture array.
 	.format    "TextureFormat::Enum"           --- Texture format. See: `TextureFormat::Enum`.
 	.flags     "uint64_t"                      --- Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`)
-	 { default = "BGFX_TEXTURE_NONE|BGFX_SAMPLER_NONE" }
+	 { default = "BGFX_TEXTURE_NONE|BGFX_SAMPLER_NONE", flags = { "Texture", "Sampler" } }
 	                                           --- flags. Default texture sampling mode is linear, and wrap mode is repeat.
 	                                           --- - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap
 	                                           ---   mode.
@@ -2228,7 +2228,7 @@ func.allocTransientTexture2D { section = "Textures" }
 	.hasMips   "bool"                --- Indicates that texture contains full mip-map chain.
 	.numLayers "uint16_t"            --- Number of layers in texture array.
 	.format    "TextureFormat::Enum" --- Texture format. See: `TextureFormat::Enum`.
-	.flags     "uint64_t"            --- Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`)
+	.flags     "uint64_t" { flags = { "Texture", "Sampler" } } --- Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`)
 	                                 --- flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST`
 	                                 --- is required, `BGFX_TEXTURE_READ_BACK` is not allowed.
 
@@ -2242,7 +2242,7 @@ func.createTexture3D { section = "Textures" }
 	                                           --- Ignored when `BGFX_TEXTURE_MIP_COUNT` is set in _flags.
 	.format    "TextureFormat::Enum"           --- Texture format. See: `TextureFormat::Enum`.
 	.flags     "uint64_t"                      --- Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`)
-	 { default = "BGFX_TEXTURE_NONE|BGFX_SAMPLER_NONE" }
+	 { default = "BGFX_TEXTURE_NONE|BGFX_SAMPLER_NONE", flags = { "Texture", "Sampler" } }
 	                                           --- flags. Default texture sampling mode is linear, and wrap mode is repeat.
 	                                           --- - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap
 	                                           ---   mode.
@@ -2264,7 +2264,7 @@ func.allocTransientTexture3D { section = "Textures" }
 	.depth     "uint16_t"            --- Depth.
 	.hasMips   "bool"                --- Indicates that texture contains full mip-map chain.
 	.format    "TextureFormat::Enum" --- Texture format. See: `TextureFormat::Enum`.
-	.flags     "uint64_t"            --- Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`)
+	.flags     "uint64_t" { flags = { "Texture", "Sampler" } } --- Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`)
 	                                 --- flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST`
 	                                 --- is required, `BGFX_TEXTURE_READ_BACK` is not allowed.
 
@@ -2277,7 +2277,7 @@ func.createTextureCube { section = "Textures" }
 	.numLayers "uint16_t"                      --- Number of layers in texture array.
 	.format    "TextureFormat::Enum"           --- Texture format. See: `TextureFormat::Enum`.
 	.flags     "uint64_t"                      --- Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`)
-	 { default = "BGFX_TEXTURE_NONE|BGFX_SAMPLER_NONE" }
+	 { default = "BGFX_TEXTURE_NONE|BGFX_SAMPLER_NONE", flags = { "Texture", "Sampler" } }
 	                                           --- flags. Default texture sampling mode is linear, and wrap mode is repeat.
 	                                           --- - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap
 	                                           ---   mode.
@@ -2297,7 +2297,7 @@ func.allocTransientTextureCube { section = "Textures" }
 	.hasMips   "bool"                --- Indicates that texture contains full mip-map chain.
 	.numLayers "uint16_t"            --- Number of layers in texture array.
 	.format    "TextureFormat::Enum" --- Texture format. See: `TextureFormat::Enum`.
-	.flags     "uint64_t"            --- Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`)
+	.flags     "uint64_t" { flags = { "Texture", "Sampler" } } --- Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`)
 	                                 --- flags. One of `BGFX_TEXTURE_RT*`, `BGFX_TEXTURE_COMPUTE_WRITE` or `BGFX_TEXTURE_BLIT_DST`
 	                                 --- is required, `BGFX_TEXTURE_READ_BACK` is not allowed.
 
@@ -2343,7 +2343,7 @@ func.updateTextureCube { section = "Textures" }
 	"void"
 	.handle "TextureHandle" --- Texture handle.
 	.layer  "uint16_t"      --- Layer in texture array.
-	.side   "uint8_t"       --- Cubemap side `BGFX_CUBE_MAP_<POSITIVE or NEGATIVE>_<X, Y or Z>`,
+	.side   "uint8_t" { flags = "CubeMap" } --- Cubemap side `BGFX_CUBE_MAP_<POSITIVE or NEGATIVE>_<X, Y or Z>`,
 	                        ---   where 0 is +X, 1 is -X, 2 is +Y, 3 is -Y, 4 is +Z, and 5 is -Z.
 	                        ---
 	                        ---                  +----------+
@@ -2439,7 +2439,7 @@ func.createFrameBuffer { section = "Frame Buffers" }
 	.height       "uint16_t"            --- Texture height.
 	.format       "TextureFormat::Enum" --- Texture format. See: `TextureFormat::Enum`.
 	.textureFlags "uint64_t"            --- Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`)
-	 { default = "BGFX_SAMPLER_U_CLAMP|BGFX_SAMPLER_V_CLAMP" }
+	 { default = "BGFX_SAMPLER_U_CLAMP|BGFX_SAMPLER_V_CLAMP", flags = { "Texture", "Sampler" } }
 	                                    --- flags. Default texture sampling mode is linear, and wrap mode is repeat.
 	                                    --- - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap
 	                                    ---   mode.
@@ -2454,7 +2454,7 @@ func.createFrameBuffer { cname = "create_frame_buffer_scaled", section = "Frame 
 	                                    --- `BackbufferRatio::Enum`.
 	.format "TextureFormat::Enum"       --- Texture format. See: `TextureFormat::Enum`.
 	.textureFlags "uint64_t"            --- Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`)
-	 { default = "BGFX_SAMPLER_U_CLAMP|BGFX_SAMPLER_V_CLAMP" }
+	 { default = "BGFX_SAMPLER_U_CLAMP|BGFX_SAMPLER_V_CLAMP", flags = { "Texture", "Sampler" } }
 	                                    --- flags. Default texture sampling mode is linear, and wrap mode is repeat.
 	                                    --- - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap
 	                                    ---   mode.
@@ -2743,7 +2743,7 @@ func.setViewSampleMask { section = "Views" }
 func.setViewClear { section = "Views" }
 	"void"
 	.id      "ViewId"   --- View id.
-	.flags   "uint16_t" --- Clear flags. Use `BGFX_CLEAR_NONE` to remove any clear
+	.flags   "uint16_t" { flags = "Clear" } --- Clear flags. Use `BGFX_CLEAR_NONE` to remove any clear
 	                    --- operation. See: `BGFX_CLEAR_*`.
 	.rgba    "uint32_t" --- Color clear value.
 	 { default = "0x000000ff" }
@@ -2759,7 +2759,7 @@ func.setViewClear { section = "Views" }
 func.setViewClear { cname = "set_view_clear_mrt", section = "Views" }
 	"void"
 	.id      "ViewId"   --- View id.
-	.flags   "uint16_t" --- Clear flags. Use `BGFX_CLEAR_NONE` to remove any clear
+	.flags   "uint16_t" { flags = "Clear" } --- Clear flags. Use `BGFX_CLEAR_NONE` to remove any clear
 	                    --- operation. See: `BGFX_CLEAR_*`.
 	.depth   "float"    --- Depth clear value.
 	.stencil "uint8_t"  --- Stencil clear value.
@@ -2911,7 +2911,7 @@ func.Encoder.setMarker { section = "Debug" }
 ---
 func.Encoder.setState { section = "State" }
 	"void"
-	.state "uint64_t" --- State flags. Default state for primitive type is
+	.state "uint64_t" { flags = "State" } --- State flags. Default state for primitive type is
 	                  ---   triangles. See: `BGFX_STATE_DEFAULT`.
 	                  ---   - `BGFX_STATE_DEPTH_TEST_*` - Depth test function.
 	                  ---   - `BGFX_STATE_BLEND_*` - See remark 1 about BGFX_STATE_BLEND_FUNC.
@@ -2933,8 +2933,8 @@ func.Encoder.setCondition { section = "Conditional Rendering" }
 --- Set stencil test state.
 func.Encoder.setStencil { section = "Stencil" }
 	"void"
-	.fstencil "uint32_t" --- Front stencil state.
-	.bstencil "uint32_t" --- Back stencil state. If back is set to `BGFX_STENCIL_NONE`
+	.fstencil "uint32_t" { flags = "Stencil" } --- Front stencil state.
+	.bstencil "uint32_t" { flags = "Stencil" } --- Back stencil state. If back is set to `BGFX_STENCIL_NONE`
 	                     --- _fstencil is applied to both front and back facing primitives.
 	 { default = "BGFX_STENCIL_NONE" }
 
@@ -3219,7 +3219,7 @@ func.Encoder.setTexture { section = "Draw/Textures" }
 	.sampler "UniformHandle"  --- Program sampler.
 	.handle  "TextureHandle"  --- Texture handle.
 	.flags   "uint32_t"       --- Texture sampling mode. Default value UINT32_MAX uses
-	 { default = UINT32_MAX } ---   texture sampling settings from the texture.
+	 { default = UINT32_MAX, flags = "Sampler" } ---   texture sampling settings from the texture.
 	                          ---   - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap
 	                          ---     mode.
 	                          ---   - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic
@@ -3237,7 +3237,7 @@ func.Encoder.setTexture { cname = "set_texture_view", section = "Draw/Textures" 
 	.firstMip   "uint8_t"        --- First (most detailed) mip level.
 	.numMips    "uint8_t"        --- Number of mip levels.
 	.flags      "uint32_t"       --- Texture sampling mode. Default value UINT32_MAX uses
-	 { default = UINT32_MAX }    ---   texture sampling settings from the texture.
+	 { default = UINT32_MAX, flags = "Sampler" } ---   texture sampling settings from the texture.
 	                             ---   - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap
 	                             ---     mode.
 	                             ---   - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic
@@ -3268,7 +3268,7 @@ func.Encoder.submit { section = "Submit" }
 	.depth         "uint32_t"      --- Depth for sorting.
 	 { default = 0 }
 	.flags         "uint8_t"       --- Discard or preserve states. See `BGFX_DISCARD_*`.
-	 { default = "BGFX_DISCARD_ALL" }
+	 { default = "BGFX_DISCARD_ALL", flags = "Discard" }
 
 --- Submit primitive with occlusion query for rendering.
 func.Encoder.submit { cname = "submit_occlusion_query", section = "Submit" }
@@ -3279,7 +3279,7 @@ func.Encoder.submit { cname = "submit_occlusion_query", section = "Submit" }
 	.depth          "uint32_t"             --- Depth for sorting.
 	 { default = 0 }
 	.flags          "uint8_t"              --- Discard or preserve states. See `BGFX_DISCARD_*`.
-	 { default = "BGFX_DISCARD_ALL" }
+	 { default = "BGFX_DISCARD_ALL", flags = "Discard" }
 
 --- Submit primitive for rendering with index and instance data info from
 --- indirect buffer.
@@ -3298,7 +3298,7 @@ func.Encoder.submit { cname = "submit_indirect", section = "Submit" }
 	.depth          "uint32_t"             --- Depth for sorting.
 	 { default = 0 }
 	.flags          "uint8_t"              --- Discard or preserve states. See `BGFX_DISCARD_*`.
-	 { default = "BGFX_DISCARD_ALL" }
+	 { default = "BGFX_DISCARD_ALL", flags = "Discard" }
 
 --- Submit primitive for rendering with index and instance data info and
 --- draw count from indirect buffers.
@@ -3320,7 +3320,7 @@ func.Encoder.submit { cname = "submit_indirect_count", section = "Submit" }
 	.depth          "uint32_t"             --- Depth for sorting.
 	{ default = 0 }
 	.flags          "uint8_t"              --- Discard or preserve states. See `BGFX_DISCARD_*`.
-	{ default = "BGFX_DISCARD_ALL" }
+	{ default = "BGFX_DISCARD_ALL", flags = "Discard" }
 
 --- Set compute index buffer.
 func.Encoder.setBuffer { cname = "set_compute_index_buffer", section = "Compute/Buffers" }
@@ -3412,7 +3412,7 @@ func.Encoder.dispatch { section = "Dispatch" }
 	.numZ    "uint32_t"      --- Number of groups Z.
 	 { default = 1 }
 	.flags   "uint8_t"       --- Discard or preserve states. See `BGFX_DISCARD_*`.
-	 { default = "BGFX_DISCARD_ALL" }
+	 { default = "BGFX_DISCARD_ALL", flags = "Discard" }
 
 --- Dispatch compute indirect.
 func.Encoder.dispatch { cname = "dispatch_indirect", section = "Dispatch" }
@@ -3425,13 +3425,13 @@ func.Encoder.dispatch { cname = "dispatch_indirect", section = "Dispatch" }
 	.num            "uint32_t"             --- Number of dispatches.
 	 { default = 1 }
 	.flags   "uint8_t"                     --- Discard or preserve states. See `BGFX_DISCARD_*`.
-	 { default = "BGFX_DISCARD_ALL" }
+	 { default = "BGFX_DISCARD_ALL", flags = "Discard" }
 
 --- Discard previously set state for draw or compute call.
 func.Encoder.discard { section = "Miscellaneous" }
 	"void"
 	.flags   "uint8_t" --- Discard or preserve states. See `BGFX_DISCARD_*`.
-	 { default = "BGFX_DISCARD_ALL" }
+	 { default = "BGFX_DISCARD_ALL", flags = "Discard" }
 
 --- Blit texture region between two textures.
 ---
@@ -3612,7 +3612,7 @@ func.setMarker { section = "Debug" }
 ---
 func.setState { section = "State" }
 	"void"
-	.state "uint64_t" --- State flags. Default state for primitive type is
+	.state "uint64_t" { flags = "State" } --- State flags. Default state for primitive type is
 	                  ---   triangles. See: `BGFX_STATE_DEFAULT`.
 	                  ---   - `BGFX_STATE_DEPTH_TEST_*` - Depth test function.
 	                  ---   - `BGFX_STATE_BLEND_*` - See remark 1 about BGFX_STATE_BLEND_FUNC.
@@ -3634,8 +3634,8 @@ func.setCondition { section = "Conditional Rendering" }
 --- Set stencil test state.
 func.setStencil { section = "Stencil" }
 	"void"
-	.fstencil "uint32_t" --- Front stencil state.
-	.bstencil "uint32_t" --- Back stencil state. If back is set to `BGFX_STENCIL_NONE`
+	.fstencil "uint32_t" { flags = "Stencil" } --- Front stencil state.
+	.bstencil "uint32_t" { flags = "Stencil" } --- Back stencil state. If back is set to `BGFX_STENCIL_NONE`
 	                     --- _fstencil is applied to both front and back facing primitives.
 	 { default = "BGFX_STENCIL_NONE" }
 
@@ -3896,7 +3896,7 @@ func.setTexture { section = "Draw/Textures" }
 	.sampler "UniformHandle"  --- Program sampler.
 	.handle  "TextureHandle"  --- Texture handle.
 	.flags   "uint32_t"       --- Texture sampling mode. Default value UINT32_MAX uses
-	 { default = UINT32_MAX } ---   texture sampling settings from the texture.
+	 { default = UINT32_MAX, flags = "Sampler" } ---   texture sampling settings from the texture.
 	                          ---   - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap
 	                          ---     mode.
 	                          ---   - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic
@@ -3914,7 +3914,7 @@ func.setTexture { cname = "set_texture_view", section = "Draw/Textures" }
 	.firstMip   "uint8_t"        --- First (most detailed) mip level.
 	.numMips    "uint8_t"        --- Number of mip levels.
 	.flags      "uint32_t"       --- Texture sampling mode. Default value UINT32_MAX uses
-	 { default = UINT32_MAX }    ---   texture sampling settings from the texture.
+	 { default = UINT32_MAX, flags = "Sampler" } ---   texture sampling settings from the texture.
 	                             ---   - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap
 	                             ---     mode.
 	                             ---   - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic
@@ -3943,7 +3943,7 @@ func.submit { section = "Submit" }
 	.depth         "uint32_t"      --- Depth for sorting.
 	{ default = 0 }
 	.flags         "uint8_t"       --- Which states to discard for next draw. See `BGFX_DISCARD_*`.
-	{ default = "BGFX_DISCARD_ALL" }
+	{ default = "BGFX_DISCARD_ALL", flags = "Discard" }
 
 --- Submit primitive with occlusion query for rendering.
 func.submit { cname = "submit_occlusion_query", section = "Submit" }
@@ -3954,7 +3954,7 @@ func.submit { cname = "submit_occlusion_query", section = "Submit" }
 	.depth          "uint32_t"             --- Depth for sorting.
 	{ default = 0 }
 	.flags          "uint8_t"              --- Which states to discard for next draw. See `BGFX_DISCARD_*`.
-	{ default = "BGFX_DISCARD_ALL" }
+	{ default = "BGFX_DISCARD_ALL", flags = "Discard" }
 
 --- Submit primitive for rendering with index and instance data info from
 --- indirect buffer.
@@ -3973,7 +3973,7 @@ func.submit { cname = "submit_indirect", section = "Submit" }
 	.depth          "uint32_t"             --- Depth for sorting.
 	{ default = 0 }
 	.flags          "uint8_t"              --- Which states to discard for next draw. See `BGFX_DISCARD_*`.
-	{ default = "BGFX_DISCARD_ALL" }
+	{ default = "BGFX_DISCARD_ALL", flags = "Discard" }
 
 --- Submit primitive for rendering with index and instance data info and
 --- draw count from indirect buffers.
@@ -3995,7 +3995,7 @@ func.submit { cname = "submit_indirect_count", section = "Submit" }
 	.depth          "uint32_t"             --- Depth for sorting.
 	{ default = 0 }
 	.flags          "uint8_t"              --- Which states to discard for next draw. See `BGFX_DISCARD_*`.
-	{ default = "BGFX_DISCARD_ALL" }
+	{ default = "BGFX_DISCARD_ALL", flags = "Discard" }
 
 --- Set compute index buffer.
 func.setBuffer { cname = "set_compute_index_buffer", section = "Compute/Buffers" }
@@ -4087,7 +4087,7 @@ func.dispatch { section = "Dispatch" }
 	.numZ    "uint32_t"      --- Number of groups Z.
 	 { default = 1 }
 	.flags   "uint8_t"       --- Discard or preserve states. See `BGFX_DISCARD_*`.
-	 { default = "BGFX_DISCARD_ALL" }
+	 { default = "BGFX_DISCARD_ALL", flags = "Discard" }
 
 --- Dispatch compute indirect.
 func.dispatch { cname = "dispatch_indirect", section = "Dispatch" }
@@ -4100,13 +4100,13 @@ func.dispatch { cname = "dispatch_indirect", section = "Dispatch" }
 	.num            "uint32_t"             --- Number of dispatches.
 	 { default = 1 }
 	.flags   "uint8_t"                     --- Discard or preserve states. See `BGFX_DISCARD_*`.
-	 { default = "BGFX_DISCARD_ALL" }
+	 { default = "BGFX_DISCARD_ALL", flags = "Discard" }
 
 --- Discard previously set state for draw or compute call.
 func.discard { section = "Miscellaneous" }
 	"void"
 	.flags   "uint8_t"     --- Draw/compute states to discard.
-	 { default = "BGFX_DISCARD_ALL" }
+	 { default = "BGFX_DISCARD_ALL", flags = "Discard" }
 
 --- Blit texture region between two textures.
 ---

@@ -461,7 +461,9 @@ local function rename_args(func, text)
 	end))
 end
 
-local function yield_doc(func, omit)
+-- `aliases` names the parameters an argument is split into beyond the first, each documented
+-- as the argument is.
+local function yield_doc(func, omit, aliases)
 	if func.comments == nil then
 		return
 	end
@@ -477,14 +479,12 @@ local function yield_doc(func, omit)
 
 	for _, arg in ipairs(func.args) do
 		if arg.comment ~= nil and not (omit and omit[arg.name]) then
-			local comment = table.concat(arg.comment, " ")
+			local comment = xml_escape(rename_args(func, table.concat(arg.comment, " ")))
 
-			yield("/// <param name=\""
-				.. doc_name(arg.name)
-				.. "\">"
-				.. xml_escape(rename_args(func, comment))
-				.. "</param>"
-				)
+			yield("/// <param name=\"" .. doc_name(arg.name) .. "\">" .. comment .. "</param>")
+			for _, alias in ipairs(aliases and aliases[arg.name] or {}) do
+				yield("/// <param name=\"" .. alias .. "\">" .. comment .. "</param>")
+			end
 
 			hasParams = true
 		end
@@ -715,10 +715,17 @@ local function FlagBlock(typ)
 	elseif typ.bits == 16 then
 		format = "0x%04x"
 		enumType = " : ushort"
+	elseif typ.bits == 8 then
+		-- as wide as the flags, so a uint8_t field can be typed with it
+		format = "0x%02x"
+		enumType = " : byte"
 	end
 
-	yield("[Flags]")
-	yield("public enum " .. typ.name .. "Flags" .. enumType)
+	-- values to pick one of, the IDL's `exclusive`, aren't bits to combine: PciId, CubeMap
+	if not typ.exclusive then
+		yield("[Flags]")
+	end
+	yield("public enum " .. typ.name .. (typ.exclusive and "" or "Flags") .. enumType)
 	yield("{")
 
 	for idx, flag in ipairs(typ.flag) do
@@ -788,9 +795,38 @@ local function convert_array(member)
 	end
 end
 
+-- The C# enum a flag family is declared as, and its underlying type: `Clear` is ClearFlags, a
+-- ushort. A family is a flag type, or the prefix combined flag types share, `State` for
+-- StateWrite, StateDepthTest and the rest, the way FlagBlock groups them.
+local flag_families
+
+local function flag_family(name)
+	if flag_families == nil then
+		flag_families = {}
+		local underlying = { [8] = "byte", [16] = "ushort", [32] = "uint", [64] = "ulong" }
+		for _, typ in ipairs(idl.types) do
+			if typ.bits ~= nil and typ.flag ~= nil then
+				local prefix = typ.name:match "(%u%l+%u%l+)(.*)"
+				if not combined[prefix] then
+					prefix = typ.name:match "(%u%l+)(.*)"
+				end
+				local family = combined[prefix] and prefix or typ.name
+				flag_families[family] = { enum = family .. (typ.exclusive and "" or "Flags"), ctype = assert(underlying[typ.bits]) }
+			end
+		end
+	end
+
+	return assert(flag_families[name], "No flag family " .. tostring(name))
+end
+
 local function convert_struct_member(member)
 	if member.array then
 		return "fixed " .. convert_struct_type(member) .. " " .. member.name .. convert_array(member)
+	elseif member.flags then
+		-- an enum of the same width, so the layout doesn't change
+		local family = flag_family(member.flags)
+		assert(family.ctype == convert_struct_type(member), member.name .. " isn't as wide as " .. family.enum)
+		return family.enum .. " " .. member.name
 	else
 		return convert_struct_type(member) .. " " .. member.name
 	end
@@ -1022,7 +1058,7 @@ local function flag_expr(macro)
 				if not combined[prefix] then
 					prefix, name = typ.name:match "(%u%l+)(.*)"
 				end
-				local enum = typ.name .. "Flags"
+				local enum = typ.name .. (typ.exclusive and "" or "Flags")
 				if combined[prefix] then
 					enum = prefix .. "Flags"
 				else
@@ -1172,6 +1208,70 @@ end
 
 -- The parameters one form declares, and how each is passed on to the declaration of the
 -- same shape.
+-- The default of a flags parameter, spelled with the members of its family's enum. A value
+-- the IDL gives as a number is cast, UINT32_MAX for setTexture's "the texture's own sampler
+-- flags" included, and a family the default says nothing about gets none of its flags.
+local function flag_default(value, family)
+	if value == nil then
+		return nil
+	end
+
+	-- no flags is the family's None, where it has one
+	flag_expr("") -- fills flag_exprs
+	local none = "(" .. family.enum .. ")0"
+	for _, expr in pairs(flag_exprs) do
+		if expr == family.enum .. ".None" then
+			none = expr
+		end
+	end
+
+	value = tostring(value)
+	if value == "0" then
+		return none
+	elseif value:match "^%-?%d+$" or value:match "^0x%x+$" then
+		return "(" .. family.enum .. ")" .. value
+	elseif int_limits[value] then
+		return "(" .. family.enum .. ")" .. int_limits[value]
+	end
+
+	local terms = {}
+	for macro in value:gmatch "[^|]+" do
+		local expr = assert(flag_expr(macro), "No C# spelling for the default " .. macro)
+		if expr:match "^[^.]+" == family.enum then
+			terms[#terms+1] = expr
+		end
+	end
+	return #terms > 0 and table.concat(terms, " | ") or none
+end
+
+-- An argument the IDL says carries flags (`flags`) takes its family's enum. One carrying two
+-- families, BGFX_TEXTURE_* and BGFX_SAMPLER_* for texture creation, is a parameter for each,
+-- since C# has no `|` between two enums: `flags`, then `samplerFlags`. They're joined when
+-- they're passed on, and each is documented as the argument is.
+local function flag_params(arg, value)
+	local families = type(arg.flags) == "table" and arg.flags or { arg.flags }
+	local ctype = convert_type(arg)
+	local params, fwd = {}, {}
+
+	for ii, name in ipairs(families) do
+		local family = flag_family(name)
+		local pname = ii == 1 and param_name(arg.name) or (name:sub(1, 1):lower() .. name:sub(2) .. "Flags")
+		if #families == 1 then
+			assert(family.ctype == ctype, arg.name .. " isn't as wide as " .. family.enum)
+		end
+		params[#params+1] = {
+			arg = arg,
+			decl = family.enum .. " " .. pname,
+			default = flag_default(value, family),
+			alias = ii > 1 and pname or nil,
+		}
+		fwd[#fwd+1] = "(" .. ctype .. ")" .. pname
+	end
+
+	params[1].fwd = table.concat(fwd, " | ")
+	return params
+end
+
 local function form_params(func, form, memory)
 	local counts = form == "span" and counted_by(func) or {}
 	local optional = form == "null" and optional_args(func) or {}
@@ -1179,7 +1279,17 @@ local function form_params(func, form, memory)
 	local params = {}
 
 	for _, arg in ipairs(func.args) do
-		if not counts[arg.name] and not optional[arg.name] then
+		-- `false` is a default too
+		local value = arg.default
+		if value == nil then
+			value = defaults[arg.name]
+		end
+
+		if arg.flags and not counts[arg.name] and not optional[arg.name] then
+			for _, p in ipairs(flag_params(arg, value)) do
+				params[#params+1] = p
+			end
+		elseif not counts[arg.name] and not optional[arg.name] then
 			local name = param_name(arg.name)
 			local p = { arg = arg }
 			if form == "span" and is_span_arg(arg) then
@@ -1195,11 +1305,6 @@ local function form_params(func, form, memory)
 			else
 				p.decl = convert_func_arg(arg)
 				p.fwd = arg.ctype == "..." and "args" or forward_arg(arg)
-				-- `false` is a default too
-				local value = arg.default
-				if value == nil then
-					value = defaults[arg.name]
-				end
 				p.default = cs_default(arg, value)
 			end
 			-- marshalling is the declaration's business, a managed method has no use for it
@@ -1266,13 +1371,21 @@ local function yield_api(func, form, name, opts, memory)
 	if opts.this_fwd then
 		call[#call+1] = opts.this_fwd
 	end
+	local aliases = {}
 	for ii, p in ipairs(params) do
 		if ii == 1 and opts.self then
 			omit[p.arg.name] = true
 			call[#call+1] = opts.self
 		else
 			decls[#decls+1] = p.decl .. (p.default and (" = " .. p.default) or "")
-			call[#call+1] = p.fwd
+			-- the second half of an argument split in two is passed on with the first
+			if p.fwd ~= nil then
+				call[#call+1] = p.fwd
+			end
+			if p.alias then
+				aliases[p.arg.name] = aliases[p.arg.name] or {}
+				table.insert(aliases[p.arg.name], p.alias)
+			end
 		end
 	end
 
@@ -1294,7 +1407,7 @@ local function yield_api(func, form, name, opts, memory)
 	local unsafe = memory or signature:find("%*") or convert_ret_type(func.ret):find("%*")
 	local modifiers = "public " .. (opts.static and "static " or "") .. (unsafe and "unsafe " or "")
 
-	yield_doc(func, omit)
+	yield_doc(func, omit, aliases)
 	if opts.extension and func.comments ~= nil then
 		yield("/// <param name=\"" .. opts.extension.name .. "\">The <see cref=\"" .. opts.extension.type
 			.. "\"/> to change, which is returned to chain on.</param>")
