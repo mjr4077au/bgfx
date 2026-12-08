@@ -5340,7 +5340,7 @@ namespace Bgfx
 		/// <param name="firstIndex">First index to render.</param>
 		/// <param name="numIndices">Number of indices to render.</param>
 		///
-		public static void SetIndexBuffer(IndexBufferHandle handle, uint firstIndex, uint numIndices)
+		public static void SetIndexBuffer(IndexBufferHandle handle, uint firstIndex = 0, uint numIndices = uint.MaxValue)
 			=> bgfx.set_index_buffer(handle, firstIndex, numIndices);
 
 		/// <summary>
@@ -5351,7 +5351,7 @@ namespace Bgfx
 		/// <param name="firstIndex">First index to render.</param>
 		/// <param name="numIndices">Number of indices to render.</param>
 		///
-		public static void SetIndexBuffer(DynamicIndexBufferHandle handle, uint firstIndex, uint numIndices)
+		public static void SetIndexBuffer(DynamicIndexBufferHandle handle, uint firstIndex = 0, uint numIndices = uint.MaxValue)
 			=> bgfx.set_dynamic_index_buffer(handle, firstIndex, numIndices);
 
 		/// <summary>
@@ -5362,7 +5362,7 @@ namespace Bgfx
 		/// <param name="firstIndex">First index to render.</param>
 		/// <param name="numIndices">Number of indices to render.</param>
 		///
-		public static void SetIndexBuffer(in TransientIndexBuffer tib, uint firstIndex, uint numIndices)
+		public static void SetIndexBuffer(in TransientIndexBuffer tib, uint firstIndex = 0, uint numIndices = uint.MaxValue)
 			=> bgfx.set_transient_index_buffer(in tib, firstIndex, numIndices);
 
 		/// <summary>
@@ -5374,7 +5374,7 @@ namespace Bgfx
 		/// <param name="startVertex">First vertex to render.</param>
 		/// <param name="numVertices">Number of vertices to render.</param>
 		///
-		public static void SetVertexBuffer(byte stream, VertexBufferHandle handle, uint startVertex, uint numVertices)
+		public static void SetVertexBuffer(byte stream, VertexBufferHandle handle, uint startVertex = 0, uint numVertices = uint.MaxValue)
 			=> bgfx.set_vertex_buffer(stream, handle, startVertex, numVertices);
 
 		/// <summary>
@@ -5399,7 +5399,7 @@ namespace Bgfx
 		/// <param name="startVertex">First vertex to render.</param>
 		/// <param name="numVertices">Number of vertices to render.</param>
 		///
-		public static void SetVertexBuffer(byte stream, DynamicVertexBufferHandle handle, uint startVertex, uint numVertices)
+		public static void SetVertexBuffer(byte stream, DynamicVertexBufferHandle handle, uint startVertex = 0, uint numVertices = uint.MaxValue)
 			=> bgfx.set_dynamic_vertex_buffer(stream, handle, startVertex, numVertices);
 
 		/// <summary>
@@ -5424,7 +5424,7 @@ namespace Bgfx
 		/// <param name="startVertex">First vertex to render.</param>
 		/// <param name="numVertices">Number of vertices to render.</param>
 		///
-		public static void SetVertexBuffer(byte stream, in TransientVertexBuffer tvb, uint startVertex, uint numVertices)
+		public static void SetVertexBuffer(byte stream, in TransientVertexBuffer tvb, uint startVertex = 0, uint numVertices = uint.MaxValue)
 			=> bgfx.set_transient_vertex_buffer(stream, in tvb, startVertex, numVertices);
 
 		/// <summary>
@@ -5460,7 +5460,7 @@ namespace Bgfx
 		/// <param name="start">First instance data.</param>
 		/// <param name="num">Number of data instances.</param>
 		///
-		public static void SetInstanceDataBuffer(in InstanceDataBuffer idb, uint start, uint num)
+		public static void SetInstanceDataBuffer(in InstanceDataBuffer idb, uint start = 0, uint num = uint.MaxValue)
 			=> bgfx.set_instance_data_buffer(in idb, start, num);
 
 		/// <summary>

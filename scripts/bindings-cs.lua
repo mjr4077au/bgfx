@@ -1015,11 +1015,54 @@ local function is_handle(arg)
 	return typ ~= nil and typ.handle ~= nil
 end
 
+-- A C++ overload offered for convenience, `cpponly`, has no C function to call. Where the
+-- IDL says what it passes on (`passes`), the function it forwards to takes those values as
+-- defaults instead, which is the same call in C#: setIndexBuffer(handle) is setIndexBuffer
+-- with firstIndex 0 and numIndices UINT32_MAX. That's the function whose arguments are the
+-- overload's followed by exactly the ones it passes.
+local passed
+
+local function passed_defaults(func)
+	if passed == nil then
+		passed = {}
+		for _, cpp in ipairs(idl.funcs) do
+			if cpp.cpponly and cpp.passes then
+				local found
+				for _, f in ipairs(idl.funcs) do
+					local match = not f.cpponly and f.name == cpp.name and f.class == cpp.class
+						and #f.args > #cpp.args
+					for ii, arg in ipairs(match and f.args or {}) do
+						if ii <= #cpp.args then
+							match = match and arg.fulltype == cpp.args[ii].fulltype
+						else
+							match = match and cpp.passes[doc_name(arg.name)] ~= nil
+						end
+					end
+					local num = 0
+					for _ in pairs(cpp.passes) do
+						num = num + 1
+					end
+					if match and #f.args == #cpp.args + num then
+						assert(found == nil, cpp.name .. " passes on to more than one function")
+						found = f
+					end
+				end
+				assert(found, "Nothing for " .. cpp.name .. " to pass on to")
+				passed[found] = {}
+				for name, value in pairs(cpp.passes) do
+					passed[found]["_" .. name] = value
+				end
+			end
+		end
+	end
+
+	return passed[func] or {}
+end
+
 -- The default the IDL gives an argument, as a C# constant of the parameter's type, or nil
 -- where C# has none to offer. An optional pointer is left to the overload that leaves it
 -- out, a by-reference parameter can't have one, and BGFX_INVALID_HANDLE isn't a constant.
-local function cs_default(arg)
-	local value = arg.default
+local function cs_default(arg, value)
 	if value == nil or is_optional(arg) or arg.ref or arg.single or arg.out then
 		return nil
 	end
@@ -1073,6 +1116,7 @@ end
 local function form_params(func, form)
 	local counts = form == "span" and counted_by(func) or {}
 	local optional = form == "null" and optional_args(func) or {}
+	local defaults = passed_defaults(func)
 	local params = {}
 
 	for _, arg in ipairs(func.args) do
@@ -1089,7 +1133,12 @@ local function form_params(func, form)
 			else
 				p.decl = convert_func_arg(arg)
 				p.fwd = arg.ctype == "..." and "args" or forward_arg(arg)
-				p.default = cs_default(arg)
+				-- `false` is a default too
+				local value = arg.default
+				if value == nil then
+					value = defaults[arg.name]
+				end
+				p.default = cs_default(arg, value)
 			end
 			-- marshalling is the declaration's business, a managed method has no use for it
 			p.decl = p.decl:gsub("%[MarshalAs%([^%]]*%)%]%s*", "")

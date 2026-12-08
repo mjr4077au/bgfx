@@ -3057,7 +3057,7 @@ func.setFrameUniform { section = "Draw/Uniforms" }
 	 { default = 1 }
 
 --- Set index buffer for draw primitive.
-func.Encoder.setIndexBuffer { cpponly, section = "Draw/Buffers" }
+func.Encoder.setIndexBuffer { cpponly, section = "Draw/Buffers", passes = { firstIndex = 0, numIndices = UINT32_MAX } }
 	"void"
 	.handle     "IndexBufferHandle" --- Index buffer.
 
@@ -3069,7 +3069,7 @@ func.Encoder.setIndexBuffer { section = "Draw/Buffers" }
 	.numIndices "uint32_t"          --- Number of indices to render.
 
 --- Set index buffer for draw primitive.
-func.Encoder.setIndexBuffer { cpponly, section = "Draw/Buffers" }
+func.Encoder.setIndexBuffer { cpponly, section = "Draw/Buffers", passes = { firstIndex = 0, numIndices = UINT32_MAX } }
 	"void"
 	.handle     "DynamicIndexBufferHandle" --- Dynamic index buffer.
 
@@ -3081,7 +3081,7 @@ func.Encoder.setIndexBuffer { cname = "set_dynamic_index_buffer", section = "Dra
 	.numIndices "uint32_t"                 --- Number of indices to render.
 
 --- Set index buffer for draw primitive.
-func.Encoder.setIndexBuffer { cpponly, section = "Draw/Buffers" }
+func.Encoder.setIndexBuffer { cpponly, section = "Draw/Buffers", passes = { firstIndex = 0, numIndices = UINT32_MAX } }
 	"void"
 	.tib        "const TransientIndexBuffer*" { single } --- Transient index buffer.
 
@@ -3093,7 +3093,7 @@ func.Encoder.setIndexBuffer { cname = "set_transient_index_buffer", section = "D
 	.numIndices "uint32_t"                    --- Number of indices to render.
 
 --- Set vertex buffer for draw primitive.
-func.Encoder.setVertexBuffer { cpponly }
+func.Encoder.setVertexBuffer { cpponly, passes = { startVertex = 0, numVertices = UINT32_MAX } }
 	"void"
 	.stream      "uint8_t"            --- Vertex stream.
 	.handle      "VertexBufferHandle" --- Vertex buffer.
@@ -3119,7 +3119,7 @@ func.Encoder.setVertexBuffer { cname = "set_vertex_buffer_with_layout", section 
 	 { default = "BGFX_INVALID_HANDLE" }
 
 --- Set vertex buffer for draw primitive.
-func.Encoder.setVertexBuffer { cpponly }
+func.Encoder.setVertexBuffer { cpponly, passes = { startVertex = 0, numVertices = UINT32_MAX } }
 	"void"
 	.stream      "uint8_t"                   --- Vertex stream.
 	.handle      "DynamicVertexBufferHandle" --- Dynamic vertex buffer.
@@ -3145,7 +3145,7 @@ func.Encoder.setVertexBuffer { cname = "set_dynamic_vertex_buffer_with_layout", 
 	 { default = "BGFX_INVALID_HANDLE" }
 
 --- Set vertex buffer for draw primitive.
-func.Encoder.setVertexBuffer { cpponly }
+func.Encoder.setVertexBuffer { cpponly, passes = { startVertex = 0, numVertices = UINT32_MAX } }
 	"void"
 	.stream      "uint8_t"                      --- Vertex stream.
 	.tvb         "const TransientVertexBuffer*" { single } --- Transient vertex buffer.
@@ -3179,7 +3179,7 @@ func.Encoder.setVertexCount { section = "Draw/Buffers" }
 	.numVertices "uint32_t" --- Number of vertices.
 
 --- Set instance data buffer for draw primitive.
-func.Encoder.setInstanceDataBuffer { cpponly, section = "Draw/Buffers" }
+func.Encoder.setInstanceDataBuffer { cpponly, section = "Draw/Buffers", passes = { start = 0, num = UINT32_MAX } }
 	"void"
 	.idb   "const InstanceDataBuffer*" { single } --- Transient instance data buffer.
 
@@ -3733,7 +3733,7 @@ func.setUniformRef { section = "Draw/Uniforms" }
 	 { default = "UINT16_MAX" }
 
 --- Set index buffer for draw primitive.
-func.setIndexBuffer { cpponly, section = "Draw/Buffers" }
+func.setIndexBuffer { cpponly, section = "Draw/Buffers", passes = { firstIndex = 0, numIndices = UINT32_MAX } }
 	"void"
 	.handle     "IndexBufferHandle" --- Index buffer.
 
@@ -3745,7 +3745,7 @@ func.setIndexBuffer { section = "Draw/Buffers" }
 	.numIndices "uint32_t"          --- Number of indices to render.
 
 --- Set index buffer for draw primitive.
-func.setIndexBuffer { cpponly, section = "Draw/Buffers" }
+func.setIndexBuffer { cpponly, section = "Draw/Buffers", passes = { firstIndex = 0, numIndices = UINT32_MAX } }
 	"void"
 	.handle     "DynamicIndexBufferHandle" --- Dynamic index buffer.
 
@@ -3757,7 +3757,7 @@ func.setIndexBuffer { cname = "set_dynamic_index_buffer", section = "Draw/Buffer
 	.numIndices "uint32_t"                 --- Number of indices to render.
 
 --- Set index buffer for draw primitive.
-func.setIndexBuffer { cpponly, section = "Draw/Buffers" }
+func.setIndexBuffer { cpponly, section = "Draw/Buffers", passes = { firstIndex = 0, numIndices = UINT32_MAX } }
 	"void"
 	.tib        "const TransientIndexBuffer*" { single } --- Transient index buffer.
 
@@ -3769,7 +3769,7 @@ func.setIndexBuffer { cname = "set_transient_index_buffer", section = "Draw/Buff
 	.numIndices "uint32_t"                    --- Number of indices to render.
 
 --- Set vertex buffer for draw primitive.
-func.setVertexBuffer { cpponly }
+func.setVertexBuffer { cpponly, passes = { startVertex = 0, numVertices = UINT32_MAX } }
 	"void"
 	.stream      "uint8_t"            --- Vertex stream.
 	.handle      "VertexBufferHandle" --- Vertex buffer.
@@ -3795,7 +3795,7 @@ func.setVertexBuffer { cname = "set_vertex_buffer_with_layout", section = "Draw/
 	 { default = "BGFX_INVALID_HANDLE" }
 
 --- Set vertex buffer for draw primitive.
-func.setVertexBuffer { cpponly }
+func.setVertexBuffer { cpponly, passes = { startVertex = 0, numVertices = UINT32_MAX } }
 	"void"
 	.stream      "uint8_t"                   --- Vertex stream.
 	.handle      "DynamicVertexBufferHandle" --- Dynamic vertex buffer.
@@ -3822,7 +3822,7 @@ func.setVertexBuffer { cname = "set_dynamic_vertex_buffer_with_layout", section 
 
 
 --- Set vertex buffer for draw primitive.
-func.setVertexBuffer { cpponly }
+func.setVertexBuffer { cpponly, passes = { startVertex = 0, numVertices = UINT32_MAX } }
 	"void"
 	.stream      "uint8_t"                      --- Vertex stream.
 	.tvb         "const TransientVertexBuffer*" { single } --- Transient vertex buffer.
@@ -3856,7 +3856,7 @@ func.setVertexCount { section = "Draw/Buffers" }
 	.numVertices "uint32_t" --- Number of vertices.
 
 --- Set instance data buffer for draw primitive.
-func.setInstanceDataBuffer { cpponly, section = "Draw/Buffers" }
+func.setInstanceDataBuffer { cpponly, section = "Draw/Buffers", passes = { start = 0, num = UINT32_MAX } }
 	"void"
 	.idb   "const InstanceDataBuffer*" { single } --- Transient instance data buffer.
 
