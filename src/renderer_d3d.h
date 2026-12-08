@@ -81,6 +81,106 @@ namespace bgfx
 #endif // BX_PLATFORM_WINDOWS || BX_PLATFORM_WINRT
 	}
 
+	/// Returns the length of `_str` less a UTF-8 sequence cut short at its end, as truncating
+	/// it to fit a buffer can leave one, or the length of `_str` when it doesn't end in one.
+	inline int32_t trimUtf8Tail(const bx::StringView& _str)
+	{
+		const uint8_t* ptr = (const uint8_t*)_str.getPtr();
+		const int32_t  len = _str.getLength();
+
+		for (int32_t ii = len-1, num = 1; 0 <= ii && 4 > num; --ii, ++num)
+		{
+			const uint8_t ch = ptr[ii];
+
+			if (0x80 != (ch & 0xc0) )
+			{
+				// The lead byte, and the length of the sequence it begins.
+				const int32_t seqLen = 0xc0 == (ch & 0xe0) ? 2
+					: 0xe0 == (ch & 0xf0) ? 3
+					: 0xf0 == (ch & 0xf8) ? 4
+					: 1
+					;
+
+				return seqLen > num ? ii : len;
+			}
+		}
+
+		return len;
+	}
+
+	/// Converts UTF-8 to the NUL terminated wide string D3D debug names and annotations take.
+	/// When `_str` isn't valid UTF-8 its bytes are taken as Latin-1, which is how `mbstowcs`
+	/// read them in the C runtime's default locale, unless all that's wrong is a sequence cut
+	/// short at the end and what's before it is UTF-8 that isn't plain ASCII: then the cut
+	/// sequence is dropped. `_max` must be greater than the length of `_str`. Returns the
+	/// number of wide characters written, not counting the terminator.
+	inline int32_t utf8ToWide(wchar_t* _out, int32_t _max, const bx::StringView& _str)
+	{
+		BX_ASSERT(_max > _str.getLength(), "Wide string buffer is too small (%d), needs %d.", _max, _str.getLength()+1);
+
+		uint16_t* utf16 = sizeof(wchar_t) == sizeof(uint16_t)
+			? reinterpret_cast<uint16_t*>(_out)
+			: (uint16_t*)BX_STACK_ALLOC(_max*sizeof(uint16_t) )
+			;
+
+		int32_t len = bx::toUtf16(utf16, _max, _str) - 1;
+
+		if (0 > len)
+		{
+			// A name truncated to fit a buffer can end part way through a sequence. Plain ASCII
+			// before it doesn't make the name UTF-8, Latin-1 has it too.
+			const bx::StringView head(_str.getPtr(), trimUtf8Tail(_str) );
+			const uint8_t* ptr = (const uint8_t*)head.getPtr();
+
+			bool ascii = true;
+			for (int32_t ii = 0; ii < head.getLength() && ascii; ++ii)
+			{
+				ascii = 0x80 > ptr[ii];
+			}
+
+			if (!ascii
+			&&  head.getLength() < _str.getLength() )
+			{
+				len = bx::toUtf16(utf16, _max, head) - 1;
+			}
+		}
+
+		if (0 > len)
+		{
+			const uint8_t* ptr = (const uint8_t*)_str.getPtr();
+			len = bx::min(_str.getLength(), _max-1);
+
+			for (int32_t ii = 0; ii < len; ++ii)
+			{
+				_out[ii] = wchar_t(ptr[ii]);
+			}
+
+			_out[len] = L'\0';
+		}
+		else if constexpr (sizeof(wchar_t) != sizeof(uint16_t) )
+		{
+			// wchar_t is UTF-32 here (Linux), join surrogate pairs.
+			len = 0;
+
+			for (const uint16_t* ptr = utf16; 0 != *ptr; ++ptr)
+			{
+				uint32_t codePoint = *ptr;
+
+				if (codePoint >= 0xd800
+				&&  codePoint <= 0xdbff)
+				{
+					codePoint = 0x10000 + ( (codePoint - 0xd800) << 10) + (*++ptr - 0xdc00);
+				}
+
+				_out[len++] = wchar_t(codePoint);
+			}
+
+			_out[len] = L'\0';
+		}
+
+		return len;
+	}
+
 #define _DX_CHECK(_call)                                                                   \
 			BX_MACRO_BLOCK_BEGIN                                                           \
 				HRESULT __hr__ = _call;                                                    \

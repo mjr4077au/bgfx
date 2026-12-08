@@ -12,20 +12,6 @@
 
 namespace bgfx { namespace d3d11
 {
-	inline const wchar_t* toViewNameW(wchar_t* _out, const char* _viewName)
-	{
-		size_t len = mbstowcs(_out, _viewName, BGFX_CONFIG_MAX_VIEW_NAME-1);
-
-		if (size_t(-1) == len)
-		{
-			len = mbstowcs(_out, _viewName, BGFX_CONFIG_MAX_VIEW_NAME_RESERVED);
-		}
-
-		_out[size_t(-1) == len ? 0 : len] = L'\0';
-
-		return _out;
-	}
-
 	struct PrimInfo
 	{
 		D3D11_PRIMITIVE_TOPOLOGY m_type;
@@ -514,6 +500,7 @@ namespace bgfx { namespace d3d11
 	static const GUID IID_ID3DUserDefinedAnnotation = { 0xb2daad8b, 0x03d4, 0x4dbf, { 0x95, 0xeb, 0x32, 0xab, 0x4b, 0x63, 0xd0, 0xab } };
 	static const GUID IID_IDXGIDeviceRenderDoc      = { 0xa7aa6116, 0x9c8d, 0x4bba, { 0x90, 0x83, 0xb4, 0xd8, 0x16, 0xb7, 0x1b, 0x78 } };
 	static const GUID WKPDID_D3DDebugObjectName     = { 0x429b8c22, 0x9188, 0x4b0c, { 0x87, 0x42, 0xac, 0xb0, 0xbf, 0x85, 0xc2, 0x00 } };
+	static const GUID WKPDID_D3DDebugObjectNameW    = { 0x4cca5fd8, 0x921f, 0x42c8, { 0x85, 0x66, 0x70, 0xca, 0xf2, 0xa9, 0xb7, 0x41 } };
 
 	enum D3D11_FORMAT_SUPPORT2
 	{
@@ -609,6 +596,12 @@ namespace bgfx { namespace d3d11
 
 			_interface->SetPrivateData(WKPDID_D3DDebugObjectName, 0, NULL); // destroy first...
 			_interface->SetPrivateData(WKPDID_D3DDebugObjectName, size, temp);
+
+			// The narrow name has no stated encoding, tools that read the wide one don't guess.
+			wchar_t* wtemp = (wchar_t*)BX_STACK_ALLOC( (size+1)*sizeof(wchar_t) );
+			const int32_t len = utf8ToWide(wtemp, size+1, bx::StringView(temp, size) );
+			_interface->SetPrivateData(WKPDID_D3DDebugObjectNameW, 0, NULL);
+			_interface->SetPrivateData(WKPDID_D3DDebugObjectNameW, len*sizeof(wchar_t), wtemp);
 		}
 	}
 
@@ -2246,10 +2239,8 @@ namespace bgfx { namespace d3d11
 		{
 			if constexpr (BX_ENABLED(BGFX_CONFIG_DEBUG_ANNOTATION) )
 			{
-				uint32_t size = _len*sizeof(wchar_t);
-				wchar_t* name = (wchar_t*)BX_STACK_ALLOC(size+2);
-				name[_len] = L'\0';
-				mbstowcs(name, _marker, _len);
+				wchar_t* name = (wchar_t*)BX_STACK_ALLOC( (_len+1)*sizeof(wchar_t) );
+				utf8ToWide(name, _len+1, bx::StringView(_marker, _len) );
 				PIX_SETMARKER(kColorMarker, name);
 			}
 		}

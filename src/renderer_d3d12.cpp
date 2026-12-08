@@ -916,8 +916,8 @@ namespace bgfx { namespace d3d12
 			va_end(argList);
 			temp[size] = '\0';
 
-			wchar_t* wtemp = (wchar_t*)BX_STACK_ALLOC( (size+1)*2);
-			mbstowcs(wtemp, temp, size+1);
+			wchar_t* wtemp = (wchar_t*)BX_STACK_ALLOC( (size+1)*sizeof(wchar_t) );
+			utf8ToWide(wtemp, size+1, bx::StringView(temp, size) );
 			_object->SetName(wtemp);
 		}
 	}
