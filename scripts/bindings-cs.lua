@@ -14,6 +14,32 @@ local function is_opaque(typename)
 	local typ = all_types[typename]
 	return typ ~= nil and typ.struct ~= nil and #typ.struct == 0
 end
+
+-- An interface the application implements, CallbackI or bx::AllocatorI, with its virtual
+-- functions in the order of the C vtbl, or nil when the IDL describes none of them.
+local function vfuncs_of(name)
+	local vfuncs = {}
+	for _, func in ipairs(idl.vfuncs) do
+		if func.class == name then
+			vfuncs[#vfuncs+1] = func
+		end
+	end
+	return vfuncs
+end
+
+local function interface_of(fulltype)
+	local name = fulltype:match "^(.-)%s*%*$"
+	local iface = name and idl.interfaces[name]
+	if iface ~= nil and #vfuncs_of(iface.name) > 0 then
+		return iface
+	end
+	return nil
+end
+
+-- C# names it as a class it derives from: without its namespace or the I, Callback.
+local function interface_class(iface)
+	return ((iface.name:match "([%w_]+)$"):gsub("I$", ""))
+end
 local csharp_template = [[
 /*
  * Copyright 2011-2026 Branimir Karadzic. All rights reserved.
@@ -60,6 +86,16 @@ public static partial class bgfx
 		return System.Text.Encoding.UTF8.GetString(str, len);
 	}
 
+	// A string bgfx passes that it never changes or frees, a source file's path: decoded the first
+	// time, and kept, as there are only so many.
+	internal static string LiteralToString(IntPtr ptr)
+		=> ptr == IntPtr.Zero ? null : literals.GetOrAdd(ptr, decodeLiteral);
+
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<IntPtr, string> literals
+		= new System.Collections.Concurrent.ConcurrentDictionary<IntPtr, string>();
+
+	private static readonly Func<IntPtr, string> decodeLiteral = Utf8ToString;
+
 	// A span copied into memory bgfx owns, for a function taking `const Memory*`. Unlike a
 	// reference, the span only has to live as long as the call. bgfx can't copy nothing, and
 	// only asserts so in a debug build.
@@ -74,6 +110,96 @@ public static partial class bgfx
 		{
 			return Native.copy(ptr, checked((uint)((long)data.Length * sizeof(T))));
 		}
+	}
+
+	// A `printf` format and its va_list as a string, formatted by the C runtime's vsnprintf: C#
+	// can't read a va_list. Outside Windows a va_list can be read only once, so a message longer
+	// than the buffer is cut short there; on Windows it's formatted again, at its length. With no
+	// C runtime to call, it's the format as it is.
+	internal static unsafe string FormatVargs(IntPtr format, IntPtr argList)
+	{
+		const int size = 2048;
+		byte* buffer = stackalloc byte[size];
+		int len;
+		try
+		{
+			len = Crt.Vsnprintf(buffer, size, format, argList);
+			if (len >= size && Crt.Windows)
+			{
+				byte[] longer = new byte[len + 1];
+				fixed (byte* ptr = longer)
+				{
+					return System.Text.Encoding.UTF8.GetString(ptr, Crt.Vsnprintf(ptr, longer.Length, format, argList));
+				}
+			}
+		}
+		catch (DllNotFoundException)
+		{
+			return Utf8ToString(format);
+		}
+		catch (EntryPointNotFoundException)
+		{
+			return Utf8ToString(format);
+		}
+
+		return len < 0
+			? Utf8ToString(format)
+			: System.Text.Encoding.UTF8.GetString(buffer, Math.Min(len, size - 1));
+	}
+
+	// C99's vsnprintf, which returns the length it needs, from the C runtime of each platform.
+	// A va_list is passed as a pointer on every one of them. The UCRT's vsnprintf is inline in
+	// its headers, and calls what it exports with C99's behaviour and no locale.
+	private static unsafe class Crt
+	{
+		internal static readonly bool Windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+		private static readonly bool MacOS = RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
+
+		private const ulong StandardSnprintfBehavior = 1UL << 1;
+
+		// Not glibc, the C library of Android, musl and the BSDs, once it's been looked for.
+		private static bool notGlibc;
+
+		internal static int Vsnprintf(byte* buffer, int size, IntPtr format, IntPtr argList)
+		{
+			var count = (UIntPtr)(uint)size;
+			if (Windows)
+			{
+				return Ucrt(StandardSnprintfBehavior, buffer, count, format, IntPtr.Zero, argList);
+			}
+			else if (MacOS)
+			{
+				return LibSystem(buffer, count, format, argList);
+			}
+			else if (!notGlibc)
+			{
+				// not found before it's called, so the va_list is still unread
+				try
+				{
+					return Glibc(buffer, count, format, argList);
+				}
+				catch (DllNotFoundException)
+				{
+					notGlibc = true;
+				}
+			}
+
+			return Libc(buffer, count, format, argList);
+		}
+
+		[DllImport("ucrtbase.dll", EntryPoint = "__stdio_common_vsprintf", CallingConvention = CallingConvention.Cdecl)]
+		private static extern int Ucrt(ulong options, byte* buffer, UIntPtr count, IntPtr format, IntPtr locale, IntPtr argList);
+
+		[DllImport("/usr/lib/libSystem.dylib", EntryPoint = "vsnprintf", CallingConvention = CallingConvention.Cdecl)]
+		private static extern int LibSystem(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
+
+		[DllImport("libc.so.6", EntryPoint = "vsnprintf", CallingConvention = CallingConvention.Cdecl)]
+		private static extern int Glibc(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
+
+		// "libc" is the C library by whatever name it has: the runtime resolves it to libc.so on
+		// Android and musl, and libc.so.7 on FreeBSD.
+		[DllImport("libc", EntryPoint = "vsnprintf", CallingConvention = CallingConvention.Cdecl)]
+		private static extern int Libc(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
 	}
 
 	$api
@@ -95,6 +221,7 @@ public static partial class bgfx
 }
 
 $methods
+$interfaces
 }
 ]]
 
@@ -1156,6 +1283,18 @@ function converter.types(typ)
 				yield("\t}")
 				yield("")
 				yield("\tprivate byte " .. storage .. ";")
+			elseif interface_of(member.fulltype) then
+				-- A pointer to an interface C# implements, Init's callback: a property of the
+				-- class, over the C interface bgfx is handed, kept private for the same reason.
+				local storage = (csKeywords[member.name] and "@" or "") .. member.name
+				local class = interface_class(interface_of(member.fulltype))
+				yield("\tpublic " .. class .. " " .. field_name(member.name))
+				yield("\t{")
+				yield("\t\tget => " .. class .. ".FromInterface(" .. storage .. ");")
+				yield("\t\tset => " .. storage .. " = " .. class .. ".InterfaceOf(value);")
+				yield("\t}")
+				yield("")
+				yield("\tprivate IntPtr " .. storage .. ";")
 			else
 				-- an array of structs, bools or flags is stored as primitives, private for the same
 				-- reason, and read through a method that checks the index
@@ -2066,6 +2205,466 @@ sections.methods = function()
 			local pair = scopes()[typ.name]
 			if pair then
 				yield_scope(pair, methods[typ.name] or {})
+				yield("")
+			end
+		end
+	end)
+	for line in co do
+		lines[#lines+1] = line
+	end
+
+	return table.concat(lines, "\n")
+end
+
+-- The C# types of what bgfx passes a virtual function, as the delegate its thunk is called
+-- through declares them: blittable, so nothing is marshalled. A C bool is a byte.
+local vfunc_primitives = {
+	int8_t = "sbyte", int16_t = "short", int32_t = "int", int64_t = "long",
+	uint8_t = "byte", uint16_t = "ushort", uint32_t = "uint", uint64_t = "ulong",
+	float = "float", double = "double", size_t = "UIntPtr", bool = "byte", void = "void",
+}
+
+local function vfunc_native_type(arg)
+	if vfunc_primitives[arg.fulltype] then
+		return vfunc_primitives[arg.fulltype]
+	elseif hasSuffix(arg.fulltype, "::Enum") then
+		return (arg.fulltype:gsub("::Enum$", ""))
+	elseif hasSuffix(arg.fulltype, "*") or arg.fulltype == "va_list" or arg.fulltype == "JobFn" then
+		return "IntPtr"
+	end
+	return nil
+end
+
+-- Drops the full stop a sentence of IDL prose ends with, to go on with it.
+local function unstop(text)
+	return (text:gsub("%.$", ""))
+end
+
+-- The parameters of a virtual function's method, each with the expression its thunk passes for
+-- it. Most arguments are a parameter each. A buffer and its size are a span, a `printf` format
+-- and its va_list the message they format, and a job function and its user data a Job.
+local function vfunc_params(func)
+	local params = {}
+	local args = func.args
+	local ii = 1
+	while ii <= #args do
+		local arg, next_arg = args[ii], args[ii + 1]
+		local name = param_name(arg.name)
+		local comment = arg.comment and table.concat(arg.comment, " ")
+		local p
+		if (arg.fulltype == "void*" or arg.fulltype == "const void*") and next_arg ~= nil
+			and next_arg.name == "_size" and next_arg.fulltype == "uint32_t" then
+			local span = arg.fulltype == "void*" and "Span<byte>" or "ReadOnlySpan<byte>"
+			local size = next_arg.comment and table.concat(next_arg.comment, " ")
+			p = { type = span, name = name, consumes = 2,
+				expr = "new " .. span .. "((void*)" .. name .. ", checked((int)" .. param_name(next_arg.name) .. "))",
+				doc = comment and size and (unstop(comment) .. "; its length is the "
+					.. unstop(size):gsub("^%u", string.lower) .. ".") or comment }
+		elseif arg.fulltype == "const char*" and next_arg ~= nil and next_arg.fulltype == "va_list" then
+			p = { type = "string", name = "message", consumes = 2,
+				expr = "bgfx.FormatVargs(" .. name .. ", " .. param_name(next_arg.name) .. ")",
+				doc = "The message, formatted by the C runtime's `vsnprintf`." }
+		elseif arg.fulltype == "JobFn" and next_arg ~= nil and next_arg.fulltype == "void*" then
+			p = { type = "Job", name = "job", consumes = 2,
+				expr = "new Job(" .. name .. ", " .. param_name(next_arg.name) .. ")",
+				doc = comment and (unstop(comment) .. ", with its user data.") }
+		elseif arg.fulltype == "const char*" then
+			-- a source file's path, the IDL's `literal`, is decoded once, not on every call
+			p = { type = "string", name = name, doc = comment,
+				expr = "bgfx." .. (arg.literal and "LiteralToString" or "Utf8ToString") .. "(" .. name .. ")" }
+		elseif arg.fulltype == "bool" then
+			p = { type = "bool", name = name, expr = name .. " != 0", doc = comment }
+		elseif vfunc_native_type(arg) ~= nil and arg.fulltype ~= "va_list" and arg.fulltype ~= "JobFn" then
+			p = { type = vfunc_native_type(arg), name = name, expr = name, doc = comment }
+		else
+			warn("No C# type for " .. arg.fulltype .. ", so " .. func.class .. " isn't implemented in C#")
+			return nil
+		end
+		p.arg = arg
+		params[#params+1] = p
+		ii = ii + (p.consumes or 1)
+	end
+	return params
+end
+
+-- A virtual function's method returns what C does, a C bool as a bool.
+local function vfunc_return_type(func)
+	return func.ret.fulltype == "bool" and "bool" or vfunc_native_type(func.ret)
+end
+
+local function yield_vfunc_doc(func, params)
+	if func.comments == nil then
+		return
+	end
+
+	-- IDL prose names arguments `_name`: spelled as the parameter they're passed as
+	local renamed = {}
+	for _, arg in ipairs(func.args) do
+		renamed[arg.name] = doc_name(arg.name)
+	end
+	for _, p in ipairs(params) do
+		renamed[p.arg.name] = doc_name(p.name)
+	end
+	local function rename(text)
+		return xml_escape((text:gsub("%f[%w_]_(%w+)%f[^%w_]", function(name)
+			return renamed["_" .. name]
+		end)))
+	end
+
+	yield("/// <summary>")
+	for _, line in ipairs(func.comments) do
+		yield("/// " .. rename(line))
+	end
+	yield("/// </summary>")
+	yield("///")
+	local any = false
+	for _, p in ipairs(params) do
+		if p.doc ~= nil then
+			yield("/// <param name=\"" .. doc_name(p.name) .. "\">" .. rename(p.doc) .. "</param>")
+			any = true
+		end
+	end
+	if any then
+		yield("///")
+	end
+	if func.ret.comment ~= nil then
+		yield("/// <returns>" .. rename(table.concat(func.ret.comment, " ")) .. "</returns>")
+		yield("///")
+	end
+end
+
+-- An abstract method for each virtual function C++ requires, and a virtual one with C++'s
+-- default for each the IDL marks optional: 0, false, nothing done, or for parallelFor, the
+-- job run over all `num` elements on the calling thread. bgfx does the same without calling
+-- the method when a class doesn't override it, so the default is there for an override's base
+-- call.
+local function job_params(params)
+	local job, num
+	for _, p in ipairs(params) do
+		job = job or (p.type == "Job" and p.name)
+		num = num or (p.arg.name == "_num" and p.name)
+	end
+	return job, num
+end
+
+-- Whether a virtual function's method has a default: it's optional, and a job it's handed has
+-- a `num` to run over.
+local function has_default(func, params)
+	local job, num = job_params(params)
+	return func.optional and (not job or num) and true or false
+end
+
+local function yield_vfunc_method(func, params)
+	local decls = {}
+	for _, p in ipairs(params) do
+		decls[#decls+1] = p.type .. " " .. p.name
+	end
+	local job, num = job_params(params)
+
+	local ret = vfunc_return_type(func)
+	local signature = ret .. " " .. params.csname .. "(" .. table.concat(decls, ", ") .. ")"
+	yield_vfunc_doc(func, params)
+	if not has_default(func, params) then
+		if func.optional then
+			warn(func.class .. "." .. func.name .. " has no `num` to run its job over, so it has no default")
+		end
+		yield("protected abstract " .. signature .. ";")
+		return
+	end
+
+	yield("protected virtual " .. signature)
+	if job then
+		yield("\t=> " .. job .. ".Invoke(0, " .. num .. ");")
+	elseif ret == "void" then
+		yield("{")
+		yield("}")
+	else
+		yield("\t=> " .. (ret == "bool" and "false" or ret == "IntPtr" and "IntPtr.Zero" or "0") .. ";")
+	end
+end
+
+-- The delegate a virtual function is called through, and the thunk it calls: the method, on the
+-- object the C interface holds.
+local function yield_vfunc_thunk(func, params)
+	local natives, args = { "IntPtr self" }, {}
+	for _, arg in ipairs(func.args) do
+		natives[#natives+1] = vfunc_native_type(arg) .. " " .. param_name(arg.name)
+	end
+	for _, p in ipairs(params) do
+		args[#args+1] = p.expr
+	end
+
+	local ret = vfunc_native_type(func.ret)
+	local native = "(" .. table.concat(natives, ", ") .. ")"
+	local call = "Of(self)." .. params.csname .. "(" .. table.concat(args, ", ") .. ")"
+	if func.ret.fulltype == "bool" then
+		call = "return " .. call .. " ? (byte)1 : (byte)0"
+	elseif ret ~= "void" then
+		call = "return " .. call
+	end
+
+	yield("[UnmanagedFunctionPointer(CallingConvention.Cdecl)]")
+	yield("private delegate " .. ret .. " " .. pascal(func.name) .. "Fn" .. native .. ";")
+	yield("")
+	yield("private static " .. ret .. " " .. pascal(func.name) .. "Thunk" .. native)
+	yield("{")
+	yield("\ttry")
+	yield("\t{")
+	yield("\t\t" .. call .. ";")
+	yield("\t}")
+	yield("\tcatch (Exception exception)")
+	yield("\t{")
+	yield("\t\tThrew(exception);")
+	if ret ~= "void" then
+		yield("\t\treturn default;")
+	end
+	yield("\t}")
+	yield("}")
+end
+
+-- The struct the interface is handed to bgfx through, for the class's remarks: Init.Callback.
+local function interface_member(iface)
+	for _, typ in ipairs(idl.types) do
+		for _, member in ipairs(typ.struct or {}) do
+			if interface_of(member.fulltype) == iface then
+				return struct_name(typ) .. "." .. field_name(member.name)
+			end
+		end
+	end
+	return nil
+end
+
+local job_template = [[
+/// <summary>
+/// The work bgfx hands <see cref="Callback.ParallelFor"/>: a job function, `bgfx::JobFn`, and the
+/// user data it's called with.
+/// </summary>
+public readonly unsafe struct Job
+{
+	private readonly IntPtr fn;
+	private readonly IntPtr userData;
+
+	internal Job(IntPtr fn, IntPtr userData)
+	{
+		this.fn = fn;
+		this.userData = userData;
+	}
+
+	/// <summary>
+	/// Processes elements in range [begin, end). Call it from any thread, once for each piece
+	/// of the range.
+	/// </summary>
+	/// <param name="begin">First element of range.</param>
+	/// <param name="end">One past last element of range.</param>
+	/// <exception cref="InvalidOperationException">The job is <c>default</c>, not one bgfx handed out.</exception>
+	public void Invoke(uint begin, uint end)
+	{
+		if (fn == IntPtr.Zero)
+		{
+			throw new InvalidOperationException("The job is default, not one bgfx handed out, and has nothing to run.");
+		}
+
+		var last = lastFn;
+		if (last == null || last.Item1 != fn)
+		{
+			last = Tuple.Create(fn, Marshal.GetDelegateForFunctionPointer<JobFn>(fn));
+			lastFn = last;
+		}
+
+		last.Item2(begin, end, userData);
+	}
+
+	// JobFn is opaque to the IDL, which would otherwise declare it in the C header a second
+	// time. bgfx has few job functions, so the delegate for the last one called is kept.
+	[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+	private delegate void JobFn(uint begin, uint end, IntPtr userData);
+
+	private static Tuple<IntPtr, JobFn> lastFn;
+}]]
+
+-- An interface the application implements, CallbackI, as an abstract class C# derives from,
+-- Callback. bgfx calls it through a C interface: a vtbl pointer, here followed by the object's
+-- GCHandle. The vtbl is the class's thunks, in static fields so they're never collected, each
+-- calling the method of the object the C interface holds. Each class derived from it has a
+-- vtbl of its own, where an optional method the class doesn't override has no entry: bgfx then
+-- does what C++ does by default, without calling C#. The C interface is allocated the first
+-- time the object is handed to bgfx, and kept with it for as long as the process runs: bgfx
+-- keeps it until shutdown, and can be initialized again with it.
+local function yield_interface(iface)
+	local class = interface_class(iface)
+	local vfuncs, all_params = vfuncs_of(iface.name), {}
+	local any_default = false
+	for ii, func in ipairs(vfuncs) do
+		all_params[ii] = vfunc_params(func)
+		if all_params[ii] == nil then
+			return
+		end
+		-- a method passed a message, not its format, is named for it: Trace, not TraceVargs
+		local csname = pascal(func.name)
+		for _, p in ipairs(all_params[ii]) do
+			if p.name == "message" then
+				csname = csname:gsub("Vargs$", "")
+			end
+		end
+		all_params[ii].csname = csname
+		any_default = any_default or has_default(func, all_params[ii])
+	end
+
+	-- written here, not IDL prose, so not escaped
+	yield_summary(iface.comments)
+	yield("/// <remarks>")
+	local member = interface_member(iface)
+	if member ~= nil then
+		yield("/// Derive from it, and hand it to bgfx with <see cref=\"" .. member .. "\"/>.")
+	end
+	if any_default then
+		yield("/// A virtual method the class doesn't override isn't called: bgfx does what it would.")
+	end
+	yield("/// bgfx calls it from native code, which an exception thrown from one of its methods can't")
+	yield("/// unwind through: it ends the process with <see cref=\"Environment.FailFast(string, Exception)\"/>.")
+	yield("/// Once handed to bgfx, it's kept for as long as the process runs.")
+	yield("/// </remarks>")
+	yield("public abstract unsafe class " .. class)
+	yield("{")
+	for ii, func in ipairs(vfuncs) do
+		yield_indented(yield_vfunc_method, func, all_params[ii])
+		yield("")
+	end
+	for ii, func in ipairs(vfuncs) do
+		yield_indented(yield_vfunc_thunk, func, all_params[ii])
+		yield("")
+	end
+	yield("\t// The thunks, in the order of the C vtbl, in fields so they're never collected.")
+	for _, func in ipairs(vfuncs) do
+		yield("\tprivate static readonly " .. pascal(func.name) .. "Fn " .. (csKeywords[func.name] and "@" or "") .. func.name .. " = " .. pascal(func.name) .. "Thunk;")
+	end
+	yield("")
+	if any_default then
+		yield("\t// The virtual methods, for telling whether a class overrides one.")
+		for ii, func in ipairs(vfuncs) do
+			if has_default(func, all_params[ii]) then
+				local decls = {}
+				for _, p in ipairs(all_params[ii]) do
+					decls[#decls+1] = p.type .. " " .. p.name
+				end
+				yield("\tprivate delegate " .. vfunc_return_type(func) .. " " .. all_params[ii].csname .. "Method("
+					.. table.concat(decls, ", ") .. ");")
+			end
+		end
+		yield("")
+	end
+	yield("\t// The vtbl of each class derived from this one, by the class.")
+	yield("\tprivate static readonly System.Collections.Generic.Dictionary<Type, IntPtr> vtbls")
+	yield("\t\t= new System.Collections.Generic.Dictionary<Type, IntPtr>();")
+	yield("")
+	yield("\tprivate static IntPtr VtblOf(" .. class .. " value)")
+	yield("\t{")
+	yield("\t\tlock (vtbls)")
+	yield("\t\t{")
+	yield("\t\t\tif (!vtbls.TryGetValue(value.GetType(), out IntPtr vtbl))")
+	yield("\t\t\t{")
+	yield("\t\t\t\tvar entries = (IntPtr*)Marshal.AllocHGlobal(" .. #vfuncs .. " * sizeof(IntPtr));")
+	for ii, func in ipairs(vfuncs) do
+		local field = (csKeywords[func.name] and "@" or "") .. func.name
+		local entry = "Marshal.GetFunctionPointerForDelegate(" .. field .. ")"
+		if has_default(func, all_params[ii]) then
+			local csname = all_params[ii].csname
+			entry = "Overrides(new " .. csname .. "Method(value." .. csname .. ")) ? " .. entry .. " : IntPtr.Zero"
+		end
+		yield("\t\t\t\tentries[" .. (ii - 1) .. "] = " .. entry .. ";")
+	end
+	yield("\t\t\t\tvtbl = (IntPtr)entries;")
+	yield("\t\t\t\tvtbls.Add(value.GetType(), vtbl);")
+	yield("\t\t\t}")
+	yield("")
+	yield("\t\t\treturn vtbl;")
+	yield("\t\t}")
+	yield("\t}")
+	yield("")
+	if any_default then
+		yield("\t// Whether the method a delegate was made for, which is the override when there's one, is")
+		yield("\t// declared by a class derived from this one.")
+		yield("\tprivate static bool Overrides(Delegate method)")
+		yield("\t\t=> method.Method.DeclaringType != typeof(" .. class .. ");")
+		yield("")
+	end
+	yield("\t// The C interface bgfx is handed: the vtbl, and then this object's GCHandle.")
+	yield("\tprivate IntPtr self;")
+	yield("")
+	yield("\tinternal static IntPtr InterfaceOf(" .. class .. " value)")
+	yield("\t{")
+	yield("\t\tif (value == null)")
+	yield("\t\t{")
+	yield("\t\t\treturn IntPtr.Zero;")
+	yield("\t\t}")
+	yield("")
+	yield("\t\tif (value.self == IntPtr.Zero)")
+	yield("\t\t{")
+	yield("\t\t\tvar created = (IntPtr*)Marshal.AllocHGlobal(2 * sizeof(IntPtr));")
+	yield("\t\t\tcreated[0] = VtblOf(value);")
+	yield("\t\t\tcreated[1] = GCHandle.ToIntPtr(GCHandle.Alloc(value));")
+	yield("\t\t\tif (System.Threading.Interlocked.CompareExchange(ref value.self, (IntPtr)created, IntPtr.Zero) != IntPtr.Zero)")
+	yield("\t\t\t{")
+	yield("\t\t\t\tGCHandle.FromIntPtr(created[1]).Free();")
+	yield("\t\t\t\tMarshal.FreeHGlobal((IntPtr)created);")
+	yield("\t\t\t}")
+	yield("\t\t}")
+	yield("")
+	yield("\t\treturn value.self;")
+	yield("\t}")
+	yield("")
+	yield("\t// The object a C interface holds, or null when this class didn't make the C interface, and")
+	yield("\t// it holds no object: its vtbl isn't one of this class's.")
+	yield("\tinternal static " .. class .. " FromInterface(IntPtr self)")
+	yield("\t{")
+	yield("\t\tif (self == IntPtr.Zero)")
+	yield("\t\t{")
+	yield("\t\t\treturn null;")
+	yield("\t\t}")
+	yield("")
+	yield("\t\tlock (vtbls)")
+	yield("\t\t{")
+	yield("\t\t\tif (!vtbls.ContainsValue(*(IntPtr*)self))")
+	yield("\t\t\t{")
+	yield("\t\t\t\treturn null;")
+	yield("\t\t\t}")
+	yield("\t\t}")
+	yield("")
+	yield("\t\treturn Of(self);")
+	yield("\t}")
+	yield("")
+	yield("\t// The object the C interface bgfx called through holds, which this class made.")
+	yield("\tprivate static " .. class .. " Of(IntPtr self)")
+	yield("\t\t=> (" .. class .. ")GCHandle.FromIntPtr(((IntPtr*)self)[1]).Target;")
+	yield("")
+	yield("\t// An exception can't unwind through bgfx, which called the thunk.")
+	yield("\tprivate static void Threw(Exception exception)")
+	yield("\t\t=> Environment.FailFast(\"A bgfx " .. class .. " threw \" + exception.GetType() + \": \" + exception.Message, exception);")
+	yield("}")
+end
+
+-- Whether a virtual function is handed a job function, which C# calls through a Job.
+local function uses_job()
+	for _, func in ipairs(idl.vfuncs) do
+		for _, arg in ipairs(func.args) do
+			if arg.fulltype == "JobFn" then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+sections.interfaces = function()
+	local lines = {}
+	local co = coroutine.wrap(function()
+		if uses_job() then
+			yield(job_template)
+			yield("")
+		end
+		for _, iface in ipairs(idl.interfaces) do
+			if #vfuncs_of(iface.name) > 0 then
+				yield_interface(iface)
 				yield("")
 			end
 		end

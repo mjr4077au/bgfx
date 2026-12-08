@@ -4086,14 +4086,26 @@ namespace Bgfx
 		/// Provide application specific callback interface.
 		/// See: `bgfx::CallbackI`
 		/// </summary>
-		public IntPtr Callback;
+		public Callback Callback
+		{
+			get => Callback.FromInterface(callback);
+			set => callback = Callback.InterfaceOf(value);
+		}
+
+		private IntPtr callback;
 
 		/// <summary>
 		/// Custom allocator. When a custom allocator is not
 		/// specified, bgfx uses the CRT allocator. Bgfx assumes
 		/// custom allocator is thread safe.
 		/// </summary>
-		public IntPtr Allocator;
+		public Allocator Allocator
+		{
+			get => Allocator.FromInterface(allocator);
+			set => allocator = Allocator.InterfaceOf(value);
+		}
+
+		private IntPtr allocator;
 	}
 
 	/// <summary>
@@ -5255,6 +5267,16 @@ namespace Bgfx
 			return System.Text.Encoding.UTF8.GetString(str, len);
 		}
 
+		// A string bgfx passes that it never changes or frees, a source file's path: decoded the first
+		// time, and kept, as there are only so many.
+		internal static string LiteralToString(IntPtr ptr)
+			=> ptr == IntPtr.Zero ? null : literals.GetOrAdd(ptr, decodeLiteral);
+
+		private static readonly System.Collections.Concurrent.ConcurrentDictionary<IntPtr, string> literals
+			= new System.Collections.Concurrent.ConcurrentDictionary<IntPtr, string>();
+
+		private static readonly Func<IntPtr, string> decodeLiteral = Utf8ToString;
+
 		// A span copied into memory bgfx owns, for a function taking `const Memory*`. Unlike a
 		// reference, the span only has to live as long as the call. bgfx can't copy nothing, and
 		// only asserts so in a debug build.
@@ -5269,6 +5291,96 @@ namespace Bgfx
 			{
 				return Native.copy(ptr, checked((uint)((long)data.Length * sizeof(T))));
 			}
+		}
+
+		// A `printf` format and its va_list as a string, formatted by the C runtime's vsnprintf: C#
+		// can't read a va_list. Outside Windows a va_list can be read only once, so a message longer
+		// than the buffer is cut short there; on Windows it's formatted again, at its length. With no
+		// C runtime to call, it's the format as it is.
+		internal static unsafe string FormatVargs(IntPtr format, IntPtr argList)
+		{
+			const int size = 2048;
+			byte* buffer = stackalloc byte[size];
+			int len;
+			try
+			{
+				len = Crt.Vsnprintf(buffer, size, format, argList);
+				if (len >= size && Crt.Windows)
+				{
+					byte[] longer = new byte[len + 1];
+					fixed (byte* ptr = longer)
+					{
+						return System.Text.Encoding.UTF8.GetString(ptr, Crt.Vsnprintf(ptr, longer.Length, format, argList));
+					}
+				}
+			}
+			catch (DllNotFoundException)
+			{
+				return Utf8ToString(format);
+			}
+			catch (EntryPointNotFoundException)
+			{
+				return Utf8ToString(format);
+			}
+
+			return len < 0
+				? Utf8ToString(format)
+				: System.Text.Encoding.UTF8.GetString(buffer, Math.Min(len, size - 1));
+		}
+
+		// C99's vsnprintf, which returns the length it needs, from the C runtime of each platform.
+		// A va_list is passed as a pointer on every one of them. The UCRT's vsnprintf is inline in
+		// its headers, and calls what it exports with C99's behaviour and no locale.
+		private static unsafe class Crt
+		{
+			internal static readonly bool Windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+			private static readonly bool MacOS = RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
+
+			private const ulong StandardSnprintfBehavior = 1UL << 1;
+
+			// Not glibc, the C library of Android, musl and the BSDs, once it's been looked for.
+			private static bool notGlibc;
+
+			internal static int Vsnprintf(byte* buffer, int size, IntPtr format, IntPtr argList)
+			{
+				var count = (UIntPtr)(uint)size;
+				if (Windows)
+				{
+					return Ucrt(StandardSnprintfBehavior, buffer, count, format, IntPtr.Zero, argList);
+				}
+				else if (MacOS)
+				{
+					return LibSystem(buffer, count, format, argList);
+				}
+				else if (!notGlibc)
+				{
+					// not found before it's called, so the va_list is still unread
+					try
+					{
+						return Glibc(buffer, count, format, argList);
+					}
+					catch (DllNotFoundException)
+					{
+						notGlibc = true;
+					}
+				}
+
+				return Libc(buffer, count, format, argList);
+			}
+
+			[DllImport("ucrtbase.dll", EntryPoint = "__stdio_common_vsprintf", CallingConvention = CallingConvention.Cdecl)]
+			private static extern int Ucrt(ulong options, byte* buffer, UIntPtr count, IntPtr format, IntPtr locale, IntPtr argList);
+
+			[DllImport("/usr/lib/libSystem.dylib", EntryPoint = "vsnprintf", CallingConvention = CallingConvention.Cdecl)]
+			private static extern int LibSystem(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
+
+			[DllImport("libc.so.6", EntryPoint = "vsnprintf", CallingConvention = CallingConvention.Cdecl)]
+			private static extern int Glibc(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
+
+			// "libc" is the C library by whatever name it has: the runtime resolves it to libc.so on
+			// Android and musl, and libc.so.7 on FreeBSD.
+			[DllImport("libc", EntryPoint = "vsnprintf", CallingConvention = CallingConvention.Cdecl)]
+			private static extern int Libc(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
 		}
 
 		/// <summary>
@@ -14599,5 +14711,693 @@ namespace Bgfx
 		///
 		public void Blit(ushort id, in TextureRegion dst, in BufferRegion src)
 			=> bgfx.Native.encoder_blit_from_buffer(encoder, id, in dst, in src);
+	}
+
+	/// <summary>
+	/// The work bgfx hands <see cref="Callback.ParallelFor"/>: a job function, `bgfx::JobFn`, and the
+	/// user data it's called with.
+	/// </summary>
+	public readonly unsafe struct Job
+	{
+		private readonly IntPtr fn;
+		private readonly IntPtr userData;
+
+		internal Job(IntPtr fn, IntPtr userData)
+		{
+			this.fn = fn;
+			this.userData = userData;
+		}
+
+		/// <summary>
+		/// Processes elements in range [begin, end). Call it from any thread, once for each piece
+		/// of the range.
+		/// </summary>
+		/// <param name="begin">First element of range.</param>
+		/// <param name="end">One past last element of range.</param>
+		/// <exception cref="InvalidOperationException">The job is <c>default</c>, not one bgfx handed out.</exception>
+		public void Invoke(uint begin, uint end)
+		{
+			if (fn == IntPtr.Zero)
+			{
+				throw new InvalidOperationException("The job is default, not one bgfx handed out, and has nothing to run.");
+			}
+
+			var last = lastFn;
+			if (last == null || last.Item1 != fn)
+			{
+				last = Tuple.Create(fn, Marshal.GetDelegateForFunctionPointer<JobFn>(fn));
+				lastFn = last;
+			}
+
+			last.Item2(begin, end, userData);
+		}
+
+		// JobFn is opaque to the IDL, which would otherwise declare it in the C header a second
+		// time. bgfx has few job functions, so the delegate for the last one called is kept.
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate void JobFn(uint begin, uint end, IntPtr userData);
+
+		private static Tuple<IntPtr, JobFn> lastFn;
+	}
+
+	/// <summary>
+	/// Callback interface to implement application specific behavior.
+	/// Cached items are currently used for OpenGL and Direct3D 12 binary
+	/// shaders.
+	///
+	/// @remarks
+	///   `fatal` and `traceVargs` callbacks can be called from any thread. Other
+	///   callbacks are called from the render thread.
+	///
+	///   `fatal`, `traceVargs`, and `screenShot` must be implemented. Other
+	///   callbacks have default implementation: profiler, and capture callbacks
+	///   do nothing, nothing is cached, and `parallelFor` processes all elements
+	///   on calling thread.
+	/// </summary>
+	/// <remarks>
+	/// Derive from it, and hand it to bgfx with <see cref="Init.Callback"/>.
+	/// A virtual method the class doesn't override isn't called: bgfx does what it would.
+	/// bgfx calls it from native code, which an exception thrown from one of its methods can't
+	/// unwind through: it ends the process with <see cref="Environment.FailFast(string, Exception)"/>.
+	/// Once handed to bgfx, it's kept for as long as the process runs.
+	/// </remarks>
+	public abstract unsafe class Callback
+	{
+		/// <summary>
+		/// This callback is called on unrecoverable errors.
+		/// It's not safe to continue (Excluding code `Fatal::DebugCheck`),
+		/// inform the user and terminate the application.
+		///
+		/// @remarks
+		///   Not thread safe and it can be called from any thread.
+		/// </summary>
+		///
+		/// <param name="filePath">File path where fatal message was generated.</param>
+		/// <param name="line">Line where fatal message was generated.</param>
+		/// <param name="code">Fatal error code.</param>
+		/// <param name="str">More information about error.</param>
+		///
+		protected abstract void Fatal(string filePath, ushort line, Fatal code, string str);
+
+		/// <summary>
+		/// Print debug message.
+		///
+		/// @remarks
+		///   Not thread safe and it can be called from any thread.
+		/// </summary>
+		///
+		/// <param name="filePath">File path where debug message was generated.</param>
+		/// <param name="line">Line where debug message was generated.</param>
+		/// <param name="message">The message, formatted by the C runtime's `vsnprintf`.</param>
+		///
+		protected abstract void Trace(string filePath, ushort line, string message);
+
+		/// <summary>
+		/// Profiler region begin.
+		///
+		/// @remarks
+		///   Not thread safe and it can be called from any thread.
+		/// </summary>
+		///
+		/// <param name="name">Region name, contains dynamic string.</param>
+		/// <param name="abgr">Color of profiler region.</param>
+		/// <param name="filePath">File path where `profilerBegin` was called.</param>
+		/// <param name="line">Line where `profilerBegin` was called.</param>
+		///
+		protected virtual void ProfilerBegin(string name, uint abgr, string filePath, ushort line)
+		{
+		}
+
+		/// <summary>
+		/// Profiler region begin with string literal name.
+		///
+		/// @remarks
+		///   Not thread safe and it can be called from any thread.
+		/// </summary>
+		///
+		/// <param name="name">Region name, contains string literal.</param>
+		/// <param name="abgr">Color of profiler region.</param>
+		/// <param name="filePath">File path where `profilerBeginLiteral` was called.</param>
+		/// <param name="line">Line where `profilerBeginLiteral` was called.</param>
+		///
+		protected virtual void ProfilerBeginLiteral(string name, uint abgr, string filePath, ushort line)
+		{
+		}
+
+		/// <summary>
+		/// Profiler region end.
+		///
+		/// @remarks
+		///   Not thread safe and it can be called from any thread.
+		/// </summary>
+		///
+		protected virtual void ProfilerEnd()
+		{
+		}
+
+		/// <summary>
+		/// Returns the size of a cached item. Returns 0 if no cached item was
+		/// found.
+		/// </summary>
+		///
+		/// <param name="id">Cache id.</param>
+		///
+		/// <returns>Number of bytes to read.</returns>
+		///
+		protected virtual uint CacheReadSize(ulong id)
+			=> 0;
+
+		/// <summary>
+		/// Read cached item.
+		/// </summary>
+		///
+		/// <param name="id">Cache id.</param>
+		/// <param name="data">Buffer where to read data; its length is the size of data to read.</param>
+		///
+		/// <returns>True if data is read.</returns>
+		///
+		protected virtual bool CacheRead(ulong id, Span<byte> data)
+			=> false;
+
+		/// <summary>
+		/// Write cached item.
+		/// </summary>
+		///
+		/// <param name="id">Cache id.</param>
+		/// <param name="data">Data to write; its length is the size of data to write.</param>
+		///
+		protected virtual void CacheWrite(ulong id, ReadOnlySpan<byte> data)
+		{
+		}
+
+		/// <summary>
+		/// Screenshot captured. Screenshot format is always 4-byte BGRA.
+		/// </summary>
+		///
+		/// <param name="filePath">File path.</param>
+		/// <param name="width">Image width.</param>
+		/// <param name="height">Image height.</param>
+		/// <param name="pitch">Number of bytes to skip between the start of each horizontal line of the image.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="data">Image data; its length is the image size.</param>
+		/// <param name="yflip">If true, image origin is bottom left.</param>
+		///
+		protected abstract void ScreenShot(string filePath, uint width, uint height, uint pitch, TextureFormat format, ReadOnlySpan<byte> data, bool yflip);
+
+		/// <summary>
+		/// Called when a video capture begins.
+		/// </summary>
+		///
+		/// <param name="width">Image width.</param>
+		/// <param name="height">Image height.</param>
+		/// <param name="pitch">Number of bytes to skip between the start of each horizontal line of the image.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="yflip">If true, image origin is bottom left.</param>
+		///
+		protected virtual void CaptureBegin(uint width, uint height, uint pitch, TextureFormat format, bool yflip)
+		{
+		}
+
+		/// <summary>
+		/// Called when a video capture ends.
+		/// </summary>
+		///
+		protected virtual void CaptureEnd()
+		{
+		}
+
+		/// <summary>
+		/// Captured frame.
+		/// </summary>
+		///
+		/// <param name="data">Image data; its length is the image size.</param>
+		///
+		protected virtual void CaptureFrame(ReadOnlySpan<byte> data)
+		{
+		}
+
+		/// <summary>
+		/// Process `num` elements of work bgfx can do in parallel. Range
+		/// [0, num) is split into pieces of at most `grain` elements, and `job`
+		/// is called once for each piece, from any thread, in any order. Every
+		/// element must be processed exactly once, and all calls of `job` must
+		/// be completed before function returns.
+		///
+		/// bgfx doesn't create threads for this work. Implement this callback to
+		/// run it on application's threads, or job system. Default
+		/// implementation processes all elements on calling thread.
+		///
+		/// @remarks
+		///   `job` doesn't call bgfx API. It might call graphics driver to compile
+		///   shaders, and pipelines, which can take long time, and which needs
+		///   stack of regular thread (not small stack of fiber).
+		/// </summary>
+		///
+		/// <param name="num">Number of elements.</param>
+		/// <param name="grain">Maximum number of elements per call of `job`.</param>
+		/// <param name="job">Job function, with its user data.</param>
+		///
+		protected virtual void ParallelFor(uint num, uint grain, Job job)
+			=> job.Invoke(0, num);
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate void FatalFn(IntPtr self, IntPtr filePath, ushort line, Fatal code, IntPtr str);
+
+		private static void FatalThunk(IntPtr self, IntPtr filePath, ushort line, Fatal code, IntPtr str)
+		{
+			try
+			{
+				Of(self).Fatal(bgfx.LiteralToString(filePath), line, code, bgfx.Utf8ToString(str));
+			}
+			catch (Exception exception)
+			{
+				Threw(exception);
+			}
+		}
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate void TraceVargsFn(IntPtr self, IntPtr filePath, ushort line, IntPtr format, IntPtr argList);
+
+		private static void TraceVargsThunk(IntPtr self, IntPtr filePath, ushort line, IntPtr format, IntPtr argList)
+		{
+			try
+			{
+				Of(self).Trace(bgfx.LiteralToString(filePath), line, bgfx.FormatVargs(format, argList));
+			}
+			catch (Exception exception)
+			{
+				Threw(exception);
+			}
+		}
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate void ProfilerBeginFn(IntPtr self, IntPtr name, uint abgr, IntPtr filePath, ushort line);
+
+		private static void ProfilerBeginThunk(IntPtr self, IntPtr name, uint abgr, IntPtr filePath, ushort line)
+		{
+			try
+			{
+				Of(self).ProfilerBegin(bgfx.Utf8ToString(name), abgr, bgfx.LiteralToString(filePath), line);
+			}
+			catch (Exception exception)
+			{
+				Threw(exception);
+			}
+		}
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate void ProfilerBeginLiteralFn(IntPtr self, IntPtr name, uint abgr, IntPtr filePath, ushort line);
+
+		private static void ProfilerBeginLiteralThunk(IntPtr self, IntPtr name, uint abgr, IntPtr filePath, ushort line)
+		{
+			try
+			{
+				Of(self).ProfilerBeginLiteral(bgfx.LiteralToString(name), abgr, bgfx.LiteralToString(filePath), line);
+			}
+			catch (Exception exception)
+			{
+				Threw(exception);
+			}
+		}
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate void ProfilerEndFn(IntPtr self);
+
+		private static void ProfilerEndThunk(IntPtr self)
+		{
+			try
+			{
+				Of(self).ProfilerEnd();
+			}
+			catch (Exception exception)
+			{
+				Threw(exception);
+			}
+		}
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate uint CacheReadSizeFn(IntPtr self, ulong id);
+
+		private static uint CacheReadSizeThunk(IntPtr self, ulong id)
+		{
+			try
+			{
+				return Of(self).CacheReadSize(id);
+			}
+			catch (Exception exception)
+			{
+				Threw(exception);
+				return default;
+			}
+		}
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate byte CacheReadFn(IntPtr self, ulong id, IntPtr data, uint size);
+
+		private static byte CacheReadThunk(IntPtr self, ulong id, IntPtr data, uint size)
+		{
+			try
+			{
+				return Of(self).CacheRead(id, new Span<byte>((void*)data, checked((int)size))) ? (byte)1 : (byte)0;
+			}
+			catch (Exception exception)
+			{
+				Threw(exception);
+				return default;
+			}
+		}
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate void CacheWriteFn(IntPtr self, ulong id, IntPtr data, uint size);
+
+		private static void CacheWriteThunk(IntPtr self, ulong id, IntPtr data, uint size)
+		{
+			try
+			{
+				Of(self).CacheWrite(id, new ReadOnlySpan<byte>((void*)data, checked((int)size)));
+			}
+			catch (Exception exception)
+			{
+				Threw(exception);
+			}
+		}
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate void ScreenShotFn(IntPtr self, IntPtr filePath, uint width, uint height, uint pitch, TextureFormat format, IntPtr data, uint size, byte yflip);
+
+		private static void ScreenShotThunk(IntPtr self, IntPtr filePath, uint width, uint height, uint pitch, TextureFormat format, IntPtr data, uint size, byte yflip)
+		{
+			try
+			{
+				Of(self).ScreenShot(bgfx.Utf8ToString(filePath), width, height, pitch, format, new ReadOnlySpan<byte>((void*)data, checked((int)size)), yflip != 0);
+			}
+			catch (Exception exception)
+			{
+				Threw(exception);
+			}
+		}
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate void CaptureBeginFn(IntPtr self, uint width, uint height, uint pitch, TextureFormat format, byte yflip);
+
+		private static void CaptureBeginThunk(IntPtr self, uint width, uint height, uint pitch, TextureFormat format, byte yflip)
+		{
+			try
+			{
+				Of(self).CaptureBegin(width, height, pitch, format, yflip != 0);
+			}
+			catch (Exception exception)
+			{
+				Threw(exception);
+			}
+		}
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate void CaptureEndFn(IntPtr self);
+
+		private static void CaptureEndThunk(IntPtr self)
+		{
+			try
+			{
+				Of(self).CaptureEnd();
+			}
+			catch (Exception exception)
+			{
+				Threw(exception);
+			}
+		}
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate void CaptureFrameFn(IntPtr self, IntPtr data, uint size);
+
+		private static void CaptureFrameThunk(IntPtr self, IntPtr data, uint size)
+		{
+			try
+			{
+				Of(self).CaptureFrame(new ReadOnlySpan<byte>((void*)data, checked((int)size)));
+			}
+			catch (Exception exception)
+			{
+				Threw(exception);
+			}
+		}
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate void ParallelForFn(IntPtr self, uint num, uint grain, IntPtr fn, IntPtr userData);
+
+		private static void ParallelForThunk(IntPtr self, uint num, uint grain, IntPtr fn, IntPtr userData)
+		{
+			try
+			{
+				Of(self).ParallelFor(num, grain, new Job(fn, userData));
+			}
+			catch (Exception exception)
+			{
+				Threw(exception);
+			}
+		}
+
+		// The thunks, in the order of the C vtbl, in fields so they're never collected.
+		private static readonly FatalFn fatal = FatalThunk;
+		private static readonly TraceVargsFn traceVargs = TraceVargsThunk;
+		private static readonly ProfilerBeginFn profilerBegin = ProfilerBeginThunk;
+		private static readonly ProfilerBeginLiteralFn profilerBeginLiteral = ProfilerBeginLiteralThunk;
+		private static readonly ProfilerEndFn profilerEnd = ProfilerEndThunk;
+		private static readonly CacheReadSizeFn cacheReadSize = CacheReadSizeThunk;
+		private static readonly CacheReadFn cacheRead = CacheReadThunk;
+		private static readonly CacheWriteFn cacheWrite = CacheWriteThunk;
+		private static readonly ScreenShotFn screenShot = ScreenShotThunk;
+		private static readonly CaptureBeginFn captureBegin = CaptureBeginThunk;
+		private static readonly CaptureEndFn captureEnd = CaptureEndThunk;
+		private static readonly CaptureFrameFn captureFrame = CaptureFrameThunk;
+		private static readonly ParallelForFn parallelFor = ParallelForThunk;
+
+		// The virtual methods, for telling whether a class overrides one.
+		private delegate void ProfilerBeginMethod(string name, uint abgr, string filePath, ushort line);
+		private delegate void ProfilerBeginLiteralMethod(string name, uint abgr, string filePath, ushort line);
+		private delegate void ProfilerEndMethod();
+		private delegate uint CacheReadSizeMethod(ulong id);
+		private delegate bool CacheReadMethod(ulong id, Span<byte> data);
+		private delegate void CacheWriteMethod(ulong id, ReadOnlySpan<byte> data);
+		private delegate void CaptureBeginMethod(uint width, uint height, uint pitch, TextureFormat format, bool yflip);
+		private delegate void CaptureEndMethod();
+		private delegate void CaptureFrameMethod(ReadOnlySpan<byte> data);
+		private delegate void ParallelForMethod(uint num, uint grain, Job job);
+
+		// The vtbl of each class derived from this one, by the class.
+		private static readonly System.Collections.Generic.Dictionary<Type, IntPtr> vtbls
+			= new System.Collections.Generic.Dictionary<Type, IntPtr>();
+
+		private static IntPtr VtblOf(Callback value)
+		{
+			lock (vtbls)
+			{
+				if (!vtbls.TryGetValue(value.GetType(), out IntPtr vtbl))
+				{
+					var entries = (IntPtr*)Marshal.AllocHGlobal(13 * sizeof(IntPtr));
+					entries[0] = Marshal.GetFunctionPointerForDelegate(fatal);
+					entries[1] = Marshal.GetFunctionPointerForDelegate(traceVargs);
+					entries[2] = Overrides(new ProfilerBeginMethod(value.ProfilerBegin)) ? Marshal.GetFunctionPointerForDelegate(profilerBegin) : IntPtr.Zero;
+					entries[3] = Overrides(new ProfilerBeginLiteralMethod(value.ProfilerBeginLiteral)) ? Marshal.GetFunctionPointerForDelegate(profilerBeginLiteral) : IntPtr.Zero;
+					entries[4] = Overrides(new ProfilerEndMethod(value.ProfilerEnd)) ? Marshal.GetFunctionPointerForDelegate(profilerEnd) : IntPtr.Zero;
+					entries[5] = Overrides(new CacheReadSizeMethod(value.CacheReadSize)) ? Marshal.GetFunctionPointerForDelegate(cacheReadSize) : IntPtr.Zero;
+					entries[6] = Overrides(new CacheReadMethod(value.CacheRead)) ? Marshal.GetFunctionPointerForDelegate(cacheRead) : IntPtr.Zero;
+					entries[7] = Overrides(new CacheWriteMethod(value.CacheWrite)) ? Marshal.GetFunctionPointerForDelegate(cacheWrite) : IntPtr.Zero;
+					entries[8] = Marshal.GetFunctionPointerForDelegate(screenShot);
+					entries[9] = Overrides(new CaptureBeginMethod(value.CaptureBegin)) ? Marshal.GetFunctionPointerForDelegate(captureBegin) : IntPtr.Zero;
+					entries[10] = Overrides(new CaptureEndMethod(value.CaptureEnd)) ? Marshal.GetFunctionPointerForDelegate(captureEnd) : IntPtr.Zero;
+					entries[11] = Overrides(new CaptureFrameMethod(value.CaptureFrame)) ? Marshal.GetFunctionPointerForDelegate(captureFrame) : IntPtr.Zero;
+					entries[12] = Overrides(new ParallelForMethod(value.ParallelFor)) ? Marshal.GetFunctionPointerForDelegate(parallelFor) : IntPtr.Zero;
+					vtbl = (IntPtr)entries;
+					vtbls.Add(value.GetType(), vtbl);
+				}
+
+				return vtbl;
+			}
+		}
+
+		// Whether the method a delegate was made for, which is the override when there's one, is
+		// declared by a class derived from this one.
+		private static bool Overrides(Delegate method)
+			=> method.Method.DeclaringType != typeof(Callback);
+
+		// The C interface bgfx is handed: the vtbl, and then this object's GCHandle.
+		private IntPtr self;
+
+		internal static IntPtr InterfaceOf(Callback value)
+		{
+			if (value == null)
+			{
+				return IntPtr.Zero;
+			}
+
+			if (value.self == IntPtr.Zero)
+			{
+				var created = (IntPtr*)Marshal.AllocHGlobal(2 * sizeof(IntPtr));
+				created[0] = VtblOf(value);
+				created[1] = GCHandle.ToIntPtr(GCHandle.Alloc(value));
+				if (System.Threading.Interlocked.CompareExchange(ref value.self, (IntPtr)created, IntPtr.Zero) != IntPtr.Zero)
+				{
+					GCHandle.FromIntPtr(created[1]).Free();
+					Marshal.FreeHGlobal((IntPtr)created);
+				}
+			}
+
+			return value.self;
+		}
+
+		// The object a C interface holds, or null when this class didn't make the C interface, and
+		// it holds no object: its vtbl isn't one of this class's.
+		internal static Callback FromInterface(IntPtr self)
+		{
+			if (self == IntPtr.Zero)
+			{
+				return null;
+			}
+
+			lock (vtbls)
+			{
+				if (!vtbls.ContainsValue(*(IntPtr*)self))
+				{
+					return null;
+				}
+			}
+
+			return Of(self);
+		}
+
+		// The object the C interface bgfx called through holds, which this class made.
+		private static Callback Of(IntPtr self)
+			=> (Callback)GCHandle.FromIntPtr(((IntPtr*)self)[1]).Target;
+
+		// An exception can't unwind through bgfx, which called the thunk.
+		private static void Threw(Exception exception)
+			=> Environment.FailFast("A bgfx Callback threw " + exception.GetType() + ": " + exception.Message, exception);
+	}
+
+	/// <summary>
+	/// Abstract allocator interface.
+	///
+	/// @remarks
+	///   Bgfx assumes custom allocator is thread safe.
+	/// </summary>
+	/// <remarks>
+	/// Derive from it, and hand it to bgfx with <see cref="Init.Allocator"/>.
+	/// bgfx calls it from native code, which an exception thrown from one of its methods can't
+	/// unwind through: it ends the process with <see cref="Environment.FailFast(string, Exception)"/>.
+	/// Once handed to bgfx, it's kept for as long as the process runs.
+	/// </remarks>
+	public abstract unsafe class Allocator
+	{
+		/// <summary>
+		/// Allocates, resizes, or frees memory block.
+		///
+		/// @remarks
+		///   - Allocate memory block: ptr == NULL &amp;&amp; size &gt; 0
+		///   -   Resize memory block: ptr != NULL &amp;&amp; size &gt; 0
+		///   -     Free memory block: ptr != NULL &amp;&amp; size == 0
+		/// </summary>
+		///
+		/// <param name="ptr">If ptr is NULL new block will be allocated. If ptr is not-NULL, and size is not 0, memory block will be resized.</param>
+		/// <param name="size">If ptr is set, and size is 0, memory will be freed.</param>
+		/// <param name="align">Alignment.</param>
+		/// <param name="filePath">Debug file path info.</param>
+		/// <param name="line">Debug file line info.</param>
+		///
+		/// <returns>Memory block, or NULL when it's freed.</returns>
+		///
+		protected abstract IntPtr Realloc(IntPtr ptr, UIntPtr size, UIntPtr align, string filePath, uint line);
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate IntPtr ReallocFn(IntPtr self, IntPtr ptr, UIntPtr size, UIntPtr align, IntPtr filePath, uint line);
+
+		private static IntPtr ReallocThunk(IntPtr self, IntPtr ptr, UIntPtr size, UIntPtr align, IntPtr filePath, uint line)
+		{
+			try
+			{
+				return Of(self).Realloc(ptr, size, align, bgfx.LiteralToString(filePath), line);
+			}
+			catch (Exception exception)
+			{
+				Threw(exception);
+				return default;
+			}
+		}
+
+		// The thunks, in the order of the C vtbl, in fields so they're never collected.
+		private static readonly ReallocFn realloc = ReallocThunk;
+
+		// The vtbl of each class derived from this one, by the class.
+		private static readonly System.Collections.Generic.Dictionary<Type, IntPtr> vtbls
+			= new System.Collections.Generic.Dictionary<Type, IntPtr>();
+
+		private static IntPtr VtblOf(Allocator value)
+		{
+			lock (vtbls)
+			{
+				if (!vtbls.TryGetValue(value.GetType(), out IntPtr vtbl))
+				{
+					var entries = (IntPtr*)Marshal.AllocHGlobal(1 * sizeof(IntPtr));
+					entries[0] = Marshal.GetFunctionPointerForDelegate(realloc);
+					vtbl = (IntPtr)entries;
+					vtbls.Add(value.GetType(), vtbl);
+				}
+
+				return vtbl;
+			}
+		}
+
+		// The C interface bgfx is handed: the vtbl, and then this object's GCHandle.
+		private IntPtr self;
+
+		internal static IntPtr InterfaceOf(Allocator value)
+		{
+			if (value == null)
+			{
+				return IntPtr.Zero;
+			}
+
+			if (value.self == IntPtr.Zero)
+			{
+				var created = (IntPtr*)Marshal.AllocHGlobal(2 * sizeof(IntPtr));
+				created[0] = VtblOf(value);
+				created[1] = GCHandle.ToIntPtr(GCHandle.Alloc(value));
+				if (System.Threading.Interlocked.CompareExchange(ref value.self, (IntPtr)created, IntPtr.Zero) != IntPtr.Zero)
+				{
+					GCHandle.FromIntPtr(created[1]).Free();
+					Marshal.FreeHGlobal((IntPtr)created);
+				}
+			}
+
+			return value.self;
+		}
+
+		// The object a C interface holds, or null when this class didn't make the C interface, and
+		// it holds no object: its vtbl isn't one of this class's.
+		internal static Allocator FromInterface(IntPtr self)
+		{
+			if (self == IntPtr.Zero)
+			{
+				return null;
+			}
+
+			lock (vtbls)
+			{
+				if (!vtbls.ContainsValue(*(IntPtr*)self))
+				{
+					return null;
+				}
+			}
+
+			return Of(self);
+		}
+
+		// The object the C interface bgfx called through holds, which this class made.
+		private static Allocator Of(IntPtr self)
+			=> (Allocator)GCHandle.FromIntPtr(((IntPtr*)self)[1]).Target;
+
+		// An exception can't unwind through bgfx, which called the thunk.
+		private static void Threw(Exception exception)
+			=> Environment.FailFast("A bgfx Allocator threw " + exception.GetType() + ": " + exception.Message, exception);
 	}
 }
