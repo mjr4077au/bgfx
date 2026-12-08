@@ -24,6 +24,10 @@ local csharp_template = [[
  *
  * AUTO GENERATED! DO NOT EDIT!
  *
+ * Needs .NET Framework 4.7.2 or later, or any .NET Core or .NET: strings are marshalled as
+ * UTF-8, which .NET Framework does from 4.7. On .NET Framework and netstandard2.0, Span<T>
+ * comes from the System.Memory package.
+ *
  */
 
 using System;
@@ -33,6 +37,11 @@ namespace Bgfx
 {
 public static partial class bgfx
 {
+	// UnmanagedType.LPUTF8Str by value, netstandard2.0 and .NET Framework before 4.7 don't
+	// name it. Marshalling it needs .NET Framework 4.7 or later, or any .NET Core or .NET,
+	// and these bindings ask for .NET Framework 4.7.2 (see the top of the file).
+	private const UnmanagedType LPUTF8Str = (UnmanagedType)48;
+
 	$types
 
 	$funcs
@@ -88,6 +97,10 @@ local function xml_escape(text)
 	return (text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
 end
 
+-- bgfx takes strings as UTF-8. `LPStr` would marshal them in the system's ANSI code page on
+-- Windows, and as UTF-8 everywhere else. `LPUTF8Str` is a constant the template declares.
+local utf8_string = "[MarshalAs(LPUTF8Str)] string"
+
 local function convert_type_0(arg)
 
 	if hasTypePrefix(arg.ctype, "uint64_t") then
@@ -111,13 +124,13 @@ local function convert_type_0(arg)
 	elseif arg.ctype == "bgfx_caps_gpu_t" then
 	    return arg.ctype:gsub("bgfx_caps_gpu_t", "uint")
 	elseif arg.ctype == "const char*" then
-		return "[MarshalAs(UnmanagedType.LPStr)] string"
+		return utf8_string
 	elseif hasPrefix(arg.ctype, "char") then
 		return arg.ctype:gsub("char", "byte")
 	elseif hasSuffix(arg.fulltype, "Handle") then
 		return arg.fulltype
 	elseif arg.ctype == "..." then
-		return "[MarshalAs(UnmanagedType.LPStr)] string args"
+		return utf8_string .. " args"
 	elseif arg.ctype == "va_list"
 		or arg.fulltype == "bx::AllocatorI*"
 		or arg.fulltype == "CallbackI*"
@@ -154,7 +167,7 @@ end
 
 local function convert_ret_type(arg)
 	local ctype = convert_type(arg)
-	if hasPrefix(ctype, "[MarshalAs(UnmanagedType.LPStr)]") then
+	if ctype == utf8_string then
 		return "IntPtr"
 	end
 	return ctype

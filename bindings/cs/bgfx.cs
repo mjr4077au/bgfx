@@ -7,6 +7,10 @@
  *
  * AUTO GENERATED! DO NOT EDIT!
  *
+ * Needs .NET Framework 4.7.2 or later, or any .NET Core or .NET: strings are marshalled as
+ * UTF-8, which .NET Framework does from 4.7. On .NET Framework and netstandard2.0, Span<T>
+ * comes from the System.Memory package.
+ *
  */
 
 using System;
@@ -16,6 +20,11 @@ namespace Bgfx
 {
 public static partial class bgfx
 {
+	// UnmanagedType.LPUTF8Str by value, netstandard2.0 and .NET Framework before 4.7 don't
+	// name it. Marshalling it needs .NET Framework 4.7 or later, or any .NET Core or .NET,
+	// and these bindings ask for .NET Framework 4.7.2 (see the top of the file).
+	private const UnmanagedType LPUTF8Str = (UnmanagedType)48;
+
 	[Flags]
 	public enum StateFlags : ulong
 	{
@@ -3908,7 +3917,7 @@ public static partial class bgfx
 	/// <param name="_format">`printf` style format.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_dbg_text_printf", CallingConvention = CallingConvention.Cdecl)]
-	public static extern void dbg_text_printf(ushort _x, ushort _y, byte _attr, [MarshalAs(UnmanagedType.LPStr)] string _format, [MarshalAs(UnmanagedType.LPStr)] string args );
+	public static extern void dbg_text_printf(ushort _x, ushort _y, byte _attr, [MarshalAs(LPUTF8Str)] string _format, [MarshalAs(LPUTF8Str)] string args );
 	
 	/// <summary>
 	/// Print formatted data from variable argument list to internal debug text character-buffer (VGA-compatible text mode).
@@ -3921,7 +3930,7 @@ public static partial class bgfx
 	/// <param name="_argList">Variable arguments list for format string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_dbg_text_vprintf", CallingConvention = CallingConvention.Cdecl)]
-	public static extern void dbg_text_vprintf(ushort _x, ushort _y, byte _attr, [MarshalAs(UnmanagedType.LPStr)] string _format, IntPtr _argList);
+	public static extern void dbg_text_vprintf(ushort _x, ushort _y, byte _attr, [MarshalAs(LPUTF8Str)] string _format, IntPtr _argList);
 	
 	/// <summary>
 	/// Draw image into internal debug text buffer.
@@ -4002,7 +4011,7 @@ public static partial class bgfx
 	/// <param name="_len">Static index buffer name length (if length is INT32_MAX, it's expected that _name is zero terminated string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_index_buffer_name", CallingConvention = CallingConvention.Cdecl)]
-	public static extern void set_index_buffer_name(IndexBufferHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void set_index_buffer_name(IndexBufferHandle _handle, [MarshalAs(LPUTF8Str)] string _name, int _len);
 	
 	/// <summary>
 	/// Destroy static index buffer.
@@ -4071,7 +4080,7 @@ public static partial class bgfx
 	/// <param name="_len">Static vertex buffer name length (if length is INT32_MAX, it's expected that _name is zero terminated string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_vertex_buffer_name", CallingConvention = CallingConvention.Cdecl)]
-	public static extern void set_vertex_buffer_name(VertexBufferHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void set_vertex_buffer_name(VertexBufferHandle _handle, [MarshalAs(LPUTF8Str)] string _name, int _len);
 	
 	/// <summary>
 	/// Destroy static vertex buffer.
@@ -4422,7 +4431,7 @@ public static partial class bgfx
 	/// <param name="_len">Shader name length (if length is INT32_MAX, it's expected that _name is zero terminated string).</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_shader_name", CallingConvention = CallingConvention.Cdecl)]
-	public static extern void set_shader_name(ShaderHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void set_shader_name(ShaderHandle _handle, [MarshalAs(LPUTF8Str)] string _name, int _len);
 	
 	/// <summary>
 	/// Destroy shader.
@@ -4834,7 +4843,7 @@ public static partial class bgfx
 	/// <param name="_len">Texture name length (if length is INT32_MAX, it's expected that _name is zero terminated string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_texture_name", CallingConvention = CallingConvention.Cdecl)]
-	public static extern void set_texture_name(TextureHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void set_texture_name(TextureHandle _handle, [MarshalAs(LPUTF8Str)] string _name, int _len);
 	
 	/// <summary>
 	/// Returns texture direct access pointer.
@@ -5061,7 +5070,7 @@ public static partial class bgfx
 	/// <param name="_len">Frame buffer name length (if length is INT32_MAX, it's expected that _name is zero terminated string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_frame_buffer_name", CallingConvention = CallingConvention.Cdecl)]
-	public static extern void set_frame_buffer_name(FrameBufferHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void set_frame_buffer_name(FrameBufferHandle _handle, [MarshalAs(LPUTF8Str)] string _name, int _len);
 	
 	/// <summary>
 	/// Obtain texture handle of frame buffer attachment.
@@ -5116,7 +5125,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of elements in array.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_uniform", CallingConvention = CallingConvention.Cdecl)]
-	public static extern UniformHandle create_uniform([MarshalAs(UnmanagedType.LPStr)] string _name, UniformType _type, ushort _num);
+	public static extern UniformHandle create_uniform([MarshalAs(LPUTF8Str)] string _name, UniformType _type, ushort _num);
 	
 	/// <summary>
 	/// Create shader uniform parameter.
@@ -5154,7 +5163,7 @@ public static partial class bgfx
 	/// <param name="_num">Number of elements in array.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_create_uniform_with_freq", CallingConvention = CallingConvention.Cdecl)]
-	public static extern UniformHandle create_uniform_with_freq([MarshalAs(UnmanagedType.LPStr)] string _name, UniformFreq _freq, UniformType _type, ushort _num);
+	public static extern UniformHandle create_uniform_with_freq([MarshalAs(LPUTF8Str)] string _name, UniformFreq _freq, UniformType _type, ushort _num);
 	
 	/// <summary>
 	/// Retrieve uniform info.
@@ -5304,7 +5313,7 @@ public static partial class bgfx
 	/// <param name="_len">View name length (if length is INT32_MAX, it's expected that _name is zero terminated string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_view_name", CallingConvention = CallingConvention.Cdecl)]
-	public static extern void set_view_name(ushort _id, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void set_view_name(ushort _id, [MarshalAs(LPUTF8Str)] string _name, int _len);
 	
 	/// <summary>
 	/// Set view rectangle. Draw primitive outside view will be clipped.
@@ -5579,7 +5588,7 @@ public static partial class bgfx
 	/// <param name="_len">Marker name length (if length is INT32_MAX, it's expected that _name is zero terminated string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_encoder_set_marker", CallingConvention = CallingConvention.Cdecl)]
-	public static extern void encoder_set_marker(Encoder _this, [MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void encoder_set_marker(Encoder _this, [MarshalAs(LPUTF8Str)] string _name, int _len);
 	
 	/// <summary>
 	/// Set render states for draw primitive.
@@ -6456,7 +6465,7 @@ public static partial class bgfx
 	/// <param name="_filePath">Will be passed to `bgfx::CallbackI::screenShot` callback. If the device is lost before the screenshot is taken, `bgfx::CallbackI::fatal` reports `Fatal::DeviceLost` in that frame and `screenShot` is not called for this request.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_request_screen_shot", CallingConvention = CallingConvention.Cdecl)]
-	public static extern void request_screen_shot(FrameBufferHandle _handle, [MarshalAs(UnmanagedType.LPStr)] string _filePath);
+	public static extern void request_screen_shot(FrameBufferHandle _handle, [MarshalAs(LPUTF8Str)] string _filePath);
 	
 	/// <summary>
 	/// Render frame. Executes the actual GPU rendering work for one frame.
@@ -6526,7 +6535,7 @@ public static partial class bgfx
 	/// <param name="_len">Marker name length (if length is INT32_MAX, it's expected that _name is zero terminated string.</param>
 	///
 	[DllImport(DllName, EntryPoint="bgfx_set_marker", CallingConvention = CallingConvention.Cdecl)]
-	public static extern void set_marker([MarshalAs(UnmanagedType.LPStr)] string _name, int _len);
+	public static extern void set_marker([MarshalAs(LPUTF8Str)] string _name, int _len);
 	
 	/// <summary>
 	/// Set render states for draw primitive.
