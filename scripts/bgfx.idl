@@ -1636,7 +1636,7 @@ func.reset { section = "Reset" }
 	                                 --- Per-surface settings are not here. `BGFX_SWAP_CHAIN_*` flags belong
 	                                 --- on `SwapChain::flags`, and are ignored if passed here.
 	.swapChain "const SwapChain*"    --- Main window swap chain. When `NULL` the main window is left
-	 { default = NULL }              --- untouched and only the device and frame globals above are
+	 { single, default = NULL }      --- untouched and only the device and frame globals above are
 	                                 --- applied, which is what an application driving its own swap
 	                                 --- chains wants. Otherwise the main window takes on this
 	                                 --- description: resize it, change its format, or change its
