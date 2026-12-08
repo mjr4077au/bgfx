@@ -66,6 +66,8 @@ public static partial class bgfx
 
 	$funcs
 }
+
+$methods
 }
 ]]
 
@@ -1218,7 +1220,7 @@ local function yield_api(func, form, name, opts)
 	local body
 	if convert_type(func.ret) == utf8_string then
 		ret = "string"
-		body = "=> " .. (opts.prefix and "bgfx." or "") .. "Utf8ToString(" .. target .. ");"
+		body = "=> bgfx.Utf8ToString(" .. target .. ");"
 	elseif opts.extension then
 		ret = "ref " .. opts.extension.type
 	else
@@ -1244,9 +1246,14 @@ local function yield_api(func, form, name, opts)
 	end
 end
 
+-- Whether there's a C function to call.
+local function is_exported(func)
+	return not func.cpponly and not (func.cppinline and not func.conly)
+end
+
 -- A function the IDL declares outside any type, as a static method.
 function converter.api(func)
-	if func.cpponly or (func.cppinline and not func.conly) or func.this ~= nil then
+	if not is_exported(func) or func.this ~= nil then
 		return
 	end
 
@@ -1264,6 +1271,183 @@ function converter.api(func)
 end
 
 sections.api = function() return gen_section(idl.funcs, converter.api, "\t") end
+
+-- Drops `word` from a camelCase name where it's whole words: getShaderUniforms less Shader
+-- is getUniforms, updateTexture2D less Texture is update2D, resetView less View is reset.
+local function drop_word(name, word)
+	local from = 2
+	while true do
+		local s, e = name:find(word, from, true)
+		if s == nil then
+			return name
+		end
+		local after = name:sub(e + 1, e + 1)
+		if after == "" or after:match "[%u%d]" then
+			return name:sub(1, s - 1) .. name:sub(e + 1)
+		end
+		from = s + 1
+	end
+end
+
+-- Draw state is set on an encoder, or on the one the API thread uses, for the next draw: it
+-- isn't something done to the handle it's given. The IDL says so two ways, an Encoder method
+-- of the same name, or a Draw section.
+local encoder_twins
+
+local function is_draw_state(func)
+	if encoder_twins == nil then
+		encoder_twins = {}
+		for _, f in ipairs(idl.funcs) do
+			if f.this ~= nil and is_opaque(f.this_type.type) then
+				encoder_twins[f.name] = true
+			end
+		end
+	end
+
+	return encoder_twins[func.name] or (func.section or ""):match "^Draw/" ~= nil
+end
+
+-- Whether an overload of a function takes two of a type, as createProgram takes a vertex and
+-- a fragment shader.
+local function takes_two(name, typename)
+	for _, f in ipairs(idl.funcs) do
+		if f.name == name and f.this == nil then
+			local num = 0
+			for _, arg in ipairs(f.args) do
+				if arg.type == typename then
+					num = num + 1
+				end
+			end
+			if num > 1 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- The type a function the IDL declares outside any type is also a method of: its first
+-- argument's, when that's a handle, a view or an opaque struct, and the function does
+-- something to it. Returns the type, the word its name says the type with, and what the
+-- method passes for the argument.
+local function method_of(func)
+	local arg = func.args[1]
+	if arg == nil or func.this ~= nil or is_draw_state(func) then
+		return nil
+	elseif is_handle(arg) then
+		-- unless an overload takes two of the handle, where a method would read as one doing
+		-- something to the other, and the wrong way round as readily: fsh.CreateProgram(vsh)
+		if takes_two(func.name, arg.type) then
+			return nil
+		end
+		return arg.type, (arg.type:gsub("Handle$", "")), "this"
+	elseif arg.fulltype == "ViewId" then
+		return "View", "View", "Id"
+	elseif is_opaque(arg.type) then
+		return arg.type, arg.type, "this"
+	end
+end
+
+-- Runs a generator, indenting what it yields.
+local function yield_indented(fn, ...)
+	local co = coroutine.create(fn)
+	local args = table.pack(...)
+	while true do
+		local ok, v = coroutine.resume(co, table.unpack(args, 1, args.n))
+		assert(ok, debug.traceback(co, v))
+		if v == nil then
+			break
+		end
+		yield(v == "" and "" or ("\t" .. v))
+	end
+end
+
+local view_template = [[
+/// <summary>
+/// A view, `bgfx::ViewId`. It converts to and from its id, so either can be passed where the
+/// other is taken: `bgfx.Touch(view)`, `View main = 0`.
+/// </summary>
+public readonly partial struct View
+{
+	/// <summary>
+	/// The view's id.
+	/// </summary>
+	public readonly ushort Id;
+
+	/// <summary>
+	/// The view with this id.
+	/// </summary>
+	public View(ushort id)
+	{
+		Id = id;
+	}
+
+	/// <summary>
+	/// The view with this id.
+	/// </summary>
+	public static implicit operator View(ushort id) => new View(id);
+
+	/// <summary>
+	/// The view's id.
+	/// </summary>
+	public static implicit operator ushort(View view) => view.Id;
+
+	/// <inheritdoc/>
+	public override string ToString() => Id.ToString();
+}]]
+
+-- The methods the IDL's functions make on the types they belong to: an opaque struct's member
+-- functions, and the functions outside any type that do something to a handle, view or opaque
+-- struct.
+sections.methods = function()
+	local methods, order = {}, {}
+	local function add(typename, method)
+		if methods[typename] == nil then
+			methods[typename] = {}
+			order[#order+1] = typename
+		end
+		table.insert(methods[typename], method)
+	end
+
+	for _, func in ipairs(idl.funcs) do
+		if is_exported(func) then
+			if func.this ~= nil and is_opaque(func.this_type.type) then
+				add(func.this_type.type, { func = func, name = pascal(func.name), opts = { this_fwd = "this" } })
+			elseif func.this == nil then
+				local typename, word, self = method_of(func)
+				if typename then
+					add(typename, { func = func, name = pascal(drop_word(func.name, word)), opts = { self = self } })
+				end
+			end
+		end
+	end
+
+	local lines = {}
+	local co = coroutine.wrap(function()
+		yield(view_template)
+		yield("")
+		for _, typename in ipairs(order) do
+			-- every part of a partial type has to agree on `readonly`
+			yield("public " .. (typename == "View" and "readonly " or "") .. "partial struct " .. typename)
+			yield("{")
+			for ii, method in ipairs(methods[typename]) do
+				for jj, form in ipairs(api_forms(method.func)) do
+					if ii > 1 or jj > 1 then
+						yield("")
+					end
+					yield_indented(yield_api, method.func, form, method.name, method.opts)
+				end
+			end
+			yield("}")
+			yield("")
+		end
+	end)
+	for line in co do
+		lines[#lines+1] = line
+	end
+
+	return table.concat(lines, "\n")
+end
 
 -- printtable("idl types", idl.types)
 -- printtable("idl funcs", idl.funcs)
