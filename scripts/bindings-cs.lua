@@ -57,6 +57,22 @@ public static partial class bgfx
 		return System.Text.Encoding.UTF8.GetString(str, len);
 	}
 
+	// A span copied into memory bgfx owns, for a function taking `const Memory*`. Unlike a
+	// reference, the span only has to live as long as the call. bgfx can't copy nothing, and
+	// only asserts so in a debug build.
+	internal static unsafe Memory* CopyOf<T>(ReadOnlySpan<T> data, string paramName) where T : unmanaged
+	{
+		if (data.IsEmpty)
+		{
+			throw new ArgumentException("bgfx can't copy an empty span.", paramName);
+		}
+
+		fixed (T* ptr = data)
+		{
+			return Native.copy(ptr, checked((uint)((long)data.Length * sizeof(T))));
+		}
+	}
+
 	$api
 
 	/// <summary>
@@ -483,7 +499,7 @@ end
 -- One IDL comment serves every generated form of a function, so a `Passing NULL` note
 -- written for the pointer follows an optional argument onto a span or by-reference form,
 -- neither of which can be null. Say which form actually does what.
-local function yield_optional_remarks(func, form)
+local function optional_remarks(func, form)
 	local names = {}
 	for _, arg in ipairs(func.args) do
 		if is_optional(arg) and (form == "null"
@@ -494,21 +510,31 @@ local function yield_optional_remarks(func, form)
 	end
 
 	if #names == 0 then
-		return
+		return nil
 	end
 
 	local list = table.concat(names, ", ")
 	if form == "span" then
-		yield("/// <remarks>The span's length supplies the count, and always passes a buffer."
-			.. " Use the overload without " .. list .. " to pass NULL.</remarks>")
+		return "The span's length supplies the count, and always passes a buffer."
+			.. " Use the overload without " .. list .. " to pass NULL."
 	elseif form == "byref" then
-		yield("/// <remarks>Never passes NULL for " .. list .. "."
-			.. " Use the overload without " .. list .. " to pass NULL.</remarks>")
-	else
-		yield("/// <remarks>Passes NULL for " .. list .. ".</remarks>")
+		return "Never passes NULL for " .. list .. "."
+			.. " Use the overload without " .. list .. " to pass NULL."
 	end
 
-	yield("///")
+	return "Passes NULL for " .. list .. "."
+end
+
+-- A member has one `<remarks>`, whatever there is to say.
+local function yield_remarks(sentences)
+	if #sentences > 0 then
+		yield("/// <remarks>" .. table.concat(sentences, " ") .. "</remarks>")
+		yield("///")
+	end
+end
+
+local function yield_optional_remarks(func, form)
+	yield_remarks({ optional_remarks(func, form) })
 end
 local function yield_pinvoke(func, convert, byref)
 	local args = {}
@@ -1111,20 +1137,42 @@ local function cs_default(arg, value)
 	return table.concat(terms, " | ")
 end
 
+local function is_memory(arg)
+	return arg.fulltype == "const Memory*"
+end
+
+local function has_memory(func)
+	for _, arg in ipairs(func.args) do
+		if is_memory(arg) then
+			return true
+		end
+	end
+	return false
+end
+
 -- Each function is offered in the forms the declarations above have: counted buffers as
 -- spans where there are any, otherwise by reference where the IDL allows, and without its
--- optional arguments where it has some.
+-- optional arguments where it has some. A function taking `const Memory*` has each form
+-- twice, the second taking a span that's copied for it, `memory`.
 local function api_forms(func)
 	local forms = { has_span_arg(func) and "span" or "primary" }
 	if has_optional_arg(func) then
 		forms[#forms+1] = "null"
 	end
-	return forms
+
+	local variants = {}
+	for _, form in ipairs(forms) do
+		variants[#variants+1] = { form = form }
+		if has_memory(func) then
+			variants[#variants+1] = { form = form, memory = true }
+		end
+	end
+	return variants
 end
 
 -- The parameters one form declares, and how each is passed on to the declaration of the
 -- same shape.
-local function form_params(func, form)
+local function form_params(func, form, memory)
 	local counts = form == "span" and counted_by(func) or {}
 	local optional = form == "null" and optional_args(func) or {}
 	local defaults = passed_defaults(func)
@@ -1137,6 +1185,9 @@ local function form_params(func, form)
 			if form == "span" and is_span_arg(arg) then
 				p.decl = span_type(arg)
 				p.fwd = name
+			elseif memory and is_memory(arg) then
+				p.decl = "ReadOnlySpan<T> " .. name
+				p.fwd = "bgfx.CopyOf(" .. name .. ", nameof(" .. name .. "))"
 			elseif arg.default == "BGFX_INVALID_HANDLE" and is_handle(arg) then
 				p.decl = arg.type .. "? " .. name
 				p.fwd = name .. " ?? " .. arg.type .. ".Invalid"
@@ -1195,8 +1246,9 @@ end
 --   self      what's passed in place of the first argument, which the method is called on
 --   this_fwd  what's passed as `_this`, for a C++ member function
 --   extension a `this ref` extension method returning its receiver: { type, name }
-local function yield_api(func, form, name, opts)
-	local params = form_params(func, form)
+-- `memory` copies a span for the `const Memory*` argument.
+local function yield_api(func, form, name, opts, memory)
+	local params = form_params(func, form, memory)
 	local prefix = opts.prefix or native
 
 	local omit = params.omit
@@ -1236,9 +1288,10 @@ local function yield_api(func, form, name, opts)
 		body = "=> " .. target .. ";"
 	end
 
-	local signature = ret .. " " .. name .. "(" .. table.concat(decls, ", ") .. ")"
-	-- calling a declaration that returns a pointer is unsafe even when the pointer is dropped
-	local unsafe = signature:find("%*") or convert_ret_type(func.ret):find("%*")
+	local signature = ret .. " " .. name .. (memory and "<T>" or "") .. "(" .. table.concat(decls, ", ") .. ")"
+	-- calling a declaration that returns a pointer is unsafe even when the pointer is dropped,
+	-- and so is passing one on from CopyOf
+	local unsafe = memory or signature:find("%*") or convert_ret_type(func.ret):find("%*")
 	local modifiers = "public " .. (opts.static and "static " or "") .. (unsafe and "unsafe " or "")
 
 	yield_doc(func, omit)
@@ -1247,8 +1300,25 @@ local function yield_api(func, form, name, opts)
 			.. "\"/> to change, which is returned to chain on.</param>")
 		yield("///")
 	end
+
+	local remarks = { optional_remarks(func, form == "primary" and "byref" or form) }
+	if memory and func.comments ~= nil then
+		for _, p in ipairs(params) do
+			if is_memory(p.arg) then
+				local doc = doc_name(p.arg.name)
+				yield("/// <typeparam name=\"T\">What <c>" .. doc .. "</c> is a span of.</typeparam>")
+				yield("///")
+				remarks[#remarks+1] = "Copies <c>" .. doc .. "</c> into memory bgfx owns, so the span only"
+					.. " has to live as long as the call."
+			end
+		end
+	end
 	yield_returns(func)
-	yield_optional_remarks(func, form == "primary" and "byref" or form)
+	yield_remarks(remarks)
+
+	if memory then
+		signature = signature .. " where T : unmanaged"
+	end
 
 	if body then
 		yield(modifiers .. signature)
@@ -1267,6 +1337,30 @@ local function is_exported(func)
 	return not func.cpponly and not (func.cppinline and not func.conly)
 end
 
+-- Copy is CopyOf, bgfx_copy being what CopyOf calls, so an empty span throws rather than
+-- reaching bgfx, which only asserts against it in a debug build. It takes a span of anything
+-- unmanaged, and a span of bytes too: an array converts to that, where C# before 14 can't
+-- infer the generic form's T from one.
+local function yield_copy(func)
+	local name = param_name(func.args[1].name)
+	for _, generic in ipairs({ false, true }) do
+		if generic then
+			yield("")
+		end
+		yield_doc(func, counted_by(func))
+		if generic and func.comments ~= nil then
+			yield("/// <typeparam name=\"T\">What <c>" .. name .. "</c> is a span of.</typeparam>")
+			yield("///")
+		end
+		yield_returns(func)
+		yield("/// <exception cref=\"ArgumentException\"><paramref name=\"" .. name .. "\"/> is empty.</exception>")
+		yield("public static unsafe " .. convert_ret_type(func.ret) .. " " .. pascal(func.name)
+			.. (generic and "<T>(ReadOnlySpan<T> " or "(ReadOnlySpan<byte> ") .. name .. ")"
+			.. (generic and " where T : unmanaged" or ""))
+		yield("\t=> bgfx.CopyOf(" .. name .. ", nameof(" .. name .. "));")
+	end
+end
+
 -- A function the IDL declares outside any type, as a static method.
 function converter.api(func)
 	if not is_exported(func) or func.this ~= nil then
@@ -1278,11 +1372,16 @@ function converter.api(func)
 		return
 	end
 
-	for ii, form in ipairs(api_forms(func)) do
+	if func.cname == "copy" then
+		yield_copy(func)
+		return
+	end
+
+	for ii, variant in ipairs(api_forms(func)) do
 		if ii > 1 then
 			yield("")
 		end
-		yield_api(func, form, pascal(func.name), { static = true })
+		yield_api(func, variant.form, pascal(func.name), { static = true }, variant.memory)
 	end
 end
 
@@ -1495,11 +1594,11 @@ sections.methods = function()
 
 	local function yield_methods(list)
 		for ii, method in ipairs(list) do
-			for jj, form in ipairs(api_forms(method.func)) do
+			for jj, variant in ipairs(api_forms(method.func)) do
 				if ii > 1 or jj > 1 then
 					yield("")
 				end
-				yield_indented(yield_api, method.func, form, method.name, method.opts)
+				yield_indented(yield_api, method.func, variant.form, method.name, method.opts, variant.memory)
 			end
 		end
 	end

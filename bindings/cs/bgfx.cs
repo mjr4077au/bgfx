@@ -3336,6 +3336,22 @@ namespace Bgfx
 			return System.Text.Encoding.UTF8.GetString(str, len);
 		}
 
+		// A span copied into memory bgfx owns, for a function taking `const Memory*`. Unlike a
+		// reference, the span only has to live as long as the call. bgfx can't copy nothing, and
+		// only asserts so in a debug build.
+		internal static unsafe Memory* CopyOf<T>(ReadOnlySpan<T> data, string paramName) where T : unmanaged
+		{
+			if (data.IsEmpty)
+			{
+				throw new ArgumentException("bgfx can't copy an empty span.", paramName);
+			}
+
+			fixed (T* ptr = data)
+			{
+				return Native.copy(ptr, checked((uint)((long)data.Length * sizeof(T))));
+			}
+		}
+
 		/// <summary>
 		/// Pack vertex attribute into vertex stream format.
 		/// </summary>
@@ -3587,8 +3603,23 @@ namespace Bgfx
 		///
 		/// <returns>Allocated memory.</returns>
 		///
+		/// <exception cref="ArgumentException"><paramref name="data"/> is empty.</exception>
 		public static unsafe Memory* Copy(ReadOnlySpan<byte> data)
-			=> bgfx.Native.copy(data);
+			=> bgfx.CopyOf(data, nameof(data));
+
+		/// <summary>
+		/// Allocate buffer and copy data into it. Data will be freed inside bgfx.
+		/// </summary>
+		///
+		/// <param name="data">Pointer to data to be copied.</param>
+		///
+		/// <typeparam name="T">What <c>data</c> is a span of.</typeparam>
+		///
+		/// <returns>Allocated memory.</returns>
+		///
+		/// <exception cref="ArgumentException"><paramref name="data"/> is empty.</exception>
+		public static unsafe Memory* Copy<T>(ReadOnlySpan<T> data) where T : unmanaged
+			=> bgfx.CopyOf(data, nameof(data));
 
 		/// <summary>
 		/// Make reference to data to pass to bgfx. Unlike `bgfx::alloc`, this call
@@ -3703,6 +3734,20 @@ namespace Bgfx
 			=> bgfx.Native.create_index_buffer(mem, flags);
 
 		/// <summary>
+		/// Create static index buffer.
+		/// </summary>
+		///
+		/// <param name="mem">Index buffer data.</param>
+		/// <param name="flags">Buffer creation flags.   - `BGFX_BUFFER_NONE` - No flags.   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.   - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.   - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of       data is passed. If this flag is not specified, and more data is passed on update, the buffer       will be trimmed to fit the existing buffer size. This flag has effect only on dynamic       buffers.   - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on       index buffers.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe IndexBufferHandle CreateIndexBuffer<T>(ReadOnlySpan<T> mem, ushort flags = (ushort)BufferFlags.None) where T : unmanaged
+			=> bgfx.Native.create_index_buffer(bgfx.CopyOf(mem, nameof(mem)), flags);
+
+		/// <summary>
 		/// Read back contents of buffer.
 		///
 		/// @remarks
@@ -3778,6 +3823,23 @@ namespace Bgfx
 			=> bgfx.Native.create_vertex_buffer(mem, in layout, flags);
 
 		/// <summary>
+		/// Create static vertex buffer.
+		/// </summary>
+		///
+		/// <param name="mem">Vertex buffer data.</param>
+		/// <param name="layout">Vertex layout.</param>
+		/// <param name="flags">Buffer creation flags.  - `BGFX_BUFFER_NONE` - No flags.  - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.  - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer      is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.  - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.  - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of      data is passed. If this flag is not specified, and more data is passed on update, the buffer      will be trimmed to fit the existing buffer size. This flag has effect only on dynamic buffers.  - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on index buffers.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <returns>Static vertex buffer handle.</returns>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe VertexBufferHandle CreateVertexBuffer<T>(ReadOnlySpan<T> mem, in VertexLayout layout, ushort flags = (ushort)BufferFlags.None) where T : unmanaged
+			=> bgfx.Native.create_vertex_buffer(bgfx.CopyOf(mem, nameof(mem)), in layout, flags);
+
+		/// <summary>
 		/// Set static vertex buffer debug name.
 		/// </summary>
 		///
@@ -3821,6 +3883,22 @@ namespace Bgfx
 			=> bgfx.Native.create_dynamic_index_buffer_mem(mem, flags);
 
 		/// <summary>
+		/// Create a dynamic index buffer and initialize it.
+		/// </summary>
+		///
+		/// <param name="mem">Index buffer data.</param>
+		/// <param name="flags">Buffer creation flags.   - `BGFX_BUFFER_NONE` - No flags.   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.   - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.   - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of       data is passed. If this flag is not specified, and more data is passed on update, the buffer       will be trimmed to fit the existing buffer size. This flag has effect only on dynamic       buffers.   - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on       index buffers.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <returns>Dynamic index buffer handle.</returns>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe DynamicIndexBufferHandle CreateDynamicIndexBuffer<T>(ReadOnlySpan<T> mem, ushort flags = (ushort)BufferFlags.None) where T : unmanaged
+			=> bgfx.Native.create_dynamic_index_buffer_mem(bgfx.CopyOf(mem, nameof(mem)), flags);
+
+		/// <summary>
 		/// Update dynamic index buffer.
 		/// </summary>
 		///
@@ -3830,6 +3908,21 @@ namespace Bgfx
 		///
 		public static unsafe void Update(DynamicIndexBufferHandle handle, uint startIndex, Memory* mem)
 			=> bgfx.Native.update_dynamic_index_buffer(handle, startIndex, mem);
+
+		/// <summary>
+		/// Update dynamic index buffer.
+		/// </summary>
+		///
+		/// <param name="handle">Dynamic index buffer handle.</param>
+		/// <param name="startIndex">Start index.</param>
+		/// <param name="mem">Index buffer data.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe void Update<T>(DynamicIndexBufferHandle handle, uint startIndex, ReadOnlySpan<T> mem) where T : unmanaged
+			=> bgfx.Native.update_dynamic_index_buffer(handle, startIndex, bgfx.CopyOf(mem, nameof(mem)));
 
 		/// <summary>
 		/// Destroy dynamic index buffer.
@@ -3867,6 +3960,23 @@ namespace Bgfx
 			=> bgfx.Native.create_dynamic_vertex_buffer_mem(mem, in layout, flags);
 
 		/// <summary>
+		/// Create dynamic vertex buffer and initialize it.
+		/// </summary>
+		///
+		/// <param name="mem">Vertex buffer data.</param>
+		/// <param name="layout">Vertex layout.</param>
+		/// <param name="flags">Buffer creation flags.   - `BGFX_BUFFER_NONE` - No flags.   - `BGFX_BUFFER_COMPUTE_READ` - Buffer will be read from by compute shader.   - `BGFX_BUFFER_COMPUTE_WRITE` - Buffer will be written into by compute shader. When buffer       is created with `BGFX_BUFFER_COMPUTE_WRITE` flag it cannot be updated from CPU.   - `BGFX_BUFFER_COMPUTE_READ_WRITE` - Buffer will be used for read/write by compute shader.   - `BGFX_BUFFER_ALLOW_RESIZE` - Buffer will resize on buffer update if a different amount of       data is passed. If this flag is not specified, and more data is passed on update, the buffer       will be trimmed to fit the existing buffer size. This flag has effect only on dynamic       buffers.   - `BGFX_BUFFER_INDEX32` - Buffer is using 32-bit indices. This flag has effect only on       index buffers.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <returns>Dynamic vertex buffer handle.</returns>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe DynamicVertexBufferHandle CreateDynamicVertexBuffer<T>(ReadOnlySpan<T> mem, in VertexLayout layout, ushort flags = (ushort)BufferFlags.None) where T : unmanaged
+			=> bgfx.Native.create_dynamic_vertex_buffer_mem(bgfx.CopyOf(mem, nameof(mem)), in layout, flags);
+
+		/// <summary>
 		/// Update dynamic vertex buffer.
 		/// </summary>
 		///
@@ -3876,6 +3986,21 @@ namespace Bgfx
 		///
 		public static unsafe void Update(DynamicVertexBufferHandle handle, uint startVertex, Memory* mem)
 			=> bgfx.Native.update_dynamic_vertex_buffer(handle, startVertex, mem);
+
+		/// <summary>
+		/// Update dynamic vertex buffer.
+		/// </summary>
+		///
+		/// <param name="handle">Dynamic vertex buffer handle.</param>
+		/// <param name="startVertex">Start vertex.</param>
+		/// <param name="mem">Vertex buffer data.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe void Update<T>(DynamicVertexBufferHandle handle, uint startVertex, ReadOnlySpan<T> mem) where T : unmanaged
+			=> bgfx.Native.update_dynamic_vertex_buffer(handle, startVertex, bgfx.CopyOf(mem, nameof(mem)));
 
 		/// <summary>
 		/// Destroy dynamic vertex buffer.
@@ -4007,6 +4132,25 @@ namespace Bgfx
 		///
 		public static unsafe ShaderHandle CreateShader(Memory* mem)
 			=> bgfx.Native.create_shader(mem);
+
+		/// <summary>
+		/// Create shader from memory buffer.
+		///
+		/// @remarks
+		///   Shader binary is obtained by compiling shader offline with shaderc command line tool.
+		///
+		/// </summary>
+		///
+		/// <param name="mem">Shader binary.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <returns>Shader handle.</returns>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe ShaderHandle CreateShader<T>(ReadOnlySpan<T> mem) where T : unmanaged
+			=> bgfx.Native.create_shader(bgfx.CopyOf(mem, nameof(mem)));
 
 		/// <summary>
 		/// Returns the number of uniforms and uniform handles used inside a shader.
@@ -4186,6 +4330,24 @@ namespace Bgfx
 		/// <param name="mem">DDS, KTX or PVR texture binary data.</param>
 		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
 		/// <param name="skip">Skip top level mips when parsing texture.</param>
+		/// <param name="info">When non-`NULL` is specified it returns parsed texture information.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <returns>Texture handle.</returns>
+		///
+		/// <remarks>Never passes NULL for <c>info</c>. Use the overload without <c>info</c> to pass NULL. Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe TextureHandle CreateTexture<T>(ReadOnlySpan<T> mem, ulong flags, byte skip, out TextureInfo info) where T : unmanaged
+			=> bgfx.Native.create_texture(bgfx.CopyOf(mem, nameof(mem)), flags, skip, out info);
+
+		/// <summary>
+		/// Create texture from memory buffer.
+		/// </summary>
+		///
+		/// <param name="mem">DDS, KTX or PVR texture binary data.</param>
+		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="skip">Skip top level mips when parsing texture.</param>
 		///
 		/// <returns>Texture handle.</returns>
 		///
@@ -4193,6 +4355,23 @@ namespace Bgfx
 		///
 		public static unsafe TextureHandle CreateTexture(Memory* mem, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None, byte skip = 0)
 			=> bgfx.Native.create_texture(mem, flags, skip);
+
+		/// <summary>
+		/// Create texture from memory buffer.
+		/// </summary>
+		///
+		/// <param name="mem">DDS, KTX or PVR texture binary data.</param>
+		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="skip">Skip top level mips when parsing texture.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <returns>Texture handle.</returns>
+		///
+		/// <remarks>Passes NULL for <c>info</c>. Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe TextureHandle CreateTexture<T>(ReadOnlySpan<T> mem, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None, byte skip = 0) where T : unmanaged
+			=> bgfx.Native.create_texture(bgfx.CopyOf(mem, nameof(mem)), flags, skip);
 
 		/// <summary>
 		/// Create 2D texture.
@@ -4211,6 +4390,28 @@ namespace Bgfx
 		///
 		public static unsafe TextureHandle CreateTexture2D(ushort width, ushort height, bool hasMips, ushort numLayers, TextureFormat format, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None, Memory* mem = null, ulong external = 0)
 			=> bgfx.Native.create_texture_2d(width, height, hasMips, numLayers, format, flags, mem, external);
+
+		/// <summary>
+		/// Create 2D texture.
+		/// </summary>
+		///
+		/// <param name="width">Width.</param>
+		/// <param name="height">Height.</param>
+		/// <param name="hasMips">Indicates that texture contains full mip-map chain. Ignored when `BGFX_TEXTURE_MIP_COUNT` is set in flags.</param>
+		/// <param name="numLayers">Number of layers in texture array.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="mem">Texture data. If `mem` is non-NULL, created texture will be immutable. If `mem` is NULL content of the texture is uninitialized. When `numLayers` is more than 1, expected memory layout is texture and all mips together for each array element.</param>
+		/// <param name="external">Native API pointer to texture.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <returns>Texture handle.</returns>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe TextureHandle CreateTexture2D<T>(ushort width, ushort height, bool hasMips, ushort numLayers, TextureFormat format, ulong flags, ReadOnlySpan<T> mem, ulong external = 0) where T : unmanaged
+			=> bgfx.Native.create_texture_2d(width, height, hasMips, numLayers, format, flags, bgfx.CopyOf(mem, nameof(mem)), external);
 
 		/// <summary>
 		/// Create texture with size based on back-buffer ratio. Texture will maintain ratio
@@ -4265,6 +4466,28 @@ namespace Bgfx
 			=> bgfx.Native.create_texture_3d(width, height, depth, hasMips, format, flags, mem, external);
 
 		/// <summary>
+		/// Create 3D texture.
+		/// </summary>
+		///
+		/// <param name="width">Width.</param>
+		/// <param name="height">Height.</param>
+		/// <param name="depth">Depth.</param>
+		/// <param name="hasMips">Indicates that texture contains full mip-map chain. Ignored when `BGFX_TEXTURE_MIP_COUNT` is set in flags.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="mem">Texture data. If `mem` is non-NULL, created texture will be immutable. If `mem` is NULL content of the texture is uninitialized. When `_numLayers` is more than 1, expected memory layout is texture and all mips together for each array element.</param>
+		/// <param name="external">Native API pointer to texture.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <returns>Texture handle.</returns>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe TextureHandle CreateTexture3D<T>(ushort width, ushort height, ushort depth, bool hasMips, TextureFormat format, ulong flags, ReadOnlySpan<T> mem, ulong external = 0) where T : unmanaged
+			=> bgfx.Native.create_texture_3d(width, height, depth, hasMips, format, flags, bgfx.CopyOf(mem, nameof(mem)), external);
+
+		/// <summary>
 		/// Allocate transient 3D texture. It's valid until `bgfx::frame` is called, and freed by
 		/// bgfx (never destroyed). Its content is undefined: the frame's first use must write all
 		/// of it (clear, blit, compute write).
@@ -4298,6 +4521,27 @@ namespace Bgfx
 		///
 		public static unsafe TextureHandle CreateTextureCube(ushort size, bool hasMips, ushort numLayers, TextureFormat format, ulong flags = (ulong)TextureFlags.None | (ulong)SamplerFlags.None, Memory* mem = null, ulong external = 0)
 			=> bgfx.Native.create_texture_cube(size, hasMips, numLayers, format, flags, mem, external);
+
+		/// <summary>
+		/// Create Cube texture.
+		/// </summary>
+		///
+		/// <param name="size">Cube side size.</param>
+		/// <param name="hasMips">Indicates that texture contains full mip-map chain. Ignored when `BGFX_TEXTURE_MIP_COUNT` is set in flags.</param>
+		/// <param name="numLayers">Number of layers in texture array.</param>
+		/// <param name="format">Texture format. See: `TextureFormat::Enum`.</param>
+		/// <param name="flags">Texture creation (see `BGFX_TEXTURE_*`.), and sampler (see `BGFX_SAMPLER_*`) flags. Default texture sampling mode is linear, and wrap mode is repeat. - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap   mode. - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic   sampling.</param>
+		/// <param name="mem">Texture data. If `mem` is non-NULL, created texture will be immutable. If `mem` is NULL content of the texture is uninitialized. When `numLayers` is more than</param>
+		/// <param name="external">Native API pointer to texture.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <returns>Texture handle.</returns>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe TextureHandle CreateTextureCube<T>(ushort size, bool hasMips, ushort numLayers, TextureFormat format, ulong flags, ReadOnlySpan<T> mem, ulong external = 0) where T : unmanaged
+			=> bgfx.Native.create_texture_cube(size, hasMips, numLayers, format, flags, bgfx.CopyOf(mem, nameof(mem)), external);
 
 		/// <summary>
 		/// Allocate transient cube texture. It's valid until `bgfx::frame` is called, and freed by
@@ -4337,6 +4581,30 @@ namespace Bgfx
 			=> bgfx.Native.update_texture_2d(handle, layer, mip, x, y, width, height, mem, pitch);
 
 		/// <summary>
+		/// Update 2D texture.
+		///
+		/// @attention It's valid to update only mutable texture. See `bgfx::createTexture2D` for more info.
+		///
+		/// </summary>
+		///
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="layer">Layer in texture array.</param>
+		/// <param name="mip">Mip level.</param>
+		/// <param name="x">X offset in texture.</param>
+		/// <param name="y">Y offset in texture.</param>
+		/// <param name="width">Width of texture block.</param>
+		/// <param name="height">Height of texture block.</param>
+		/// <param name="mem">Texture update data.</param>
+		/// <param name="pitch">Pitch of input image (bytes). When pitch is set to UINT16_MAX, it will be calculated internally based on width.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe void UpdateTexture2D<T>(TextureHandle handle, ushort layer, byte mip, ushort x, ushort y, ushort width, ushort height, ReadOnlySpan<T> mem, ushort pitch = ushort.MaxValue) where T : unmanaged
+			=> bgfx.Native.update_texture_2d(handle, layer, mip, x, y, width, height, bgfx.CopyOf(mem, nameof(mem)), pitch);
+
+		/// <summary>
 		/// Update 3D texture.
 		///
 		/// @attention It's valid to update only mutable texture. See `bgfx::createTexture3D` for more info.
@@ -4355,6 +4623,30 @@ namespace Bgfx
 		///
 		public static unsafe void UpdateTexture3D(TextureHandle handle, byte mip, ushort x, ushort y, ushort z, ushort width, ushort height, ushort depth, Memory* mem)
 			=> bgfx.Native.update_texture_3d(handle, mip, x, y, z, width, height, depth, mem);
+
+		/// <summary>
+		/// Update 3D texture.
+		///
+		/// @attention It's valid to update only mutable texture. See `bgfx::createTexture3D` for more info.
+		///
+		/// </summary>
+		///
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="mip">Mip level.</param>
+		/// <param name="x">X offset in texture.</param>
+		/// <param name="y">Y offset in texture.</param>
+		/// <param name="z">Z offset in texture.</param>
+		/// <param name="width">Width of texture block.</param>
+		/// <param name="height">Height of texture block.</param>
+		/// <param name="depth">Depth of texture block.</param>
+		/// <param name="mem">Texture update data.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe void UpdateTexture3D<T>(TextureHandle handle, byte mip, ushort x, ushort y, ushort z, ushort width, ushort height, ushort depth, ReadOnlySpan<T> mem) where T : unmanaged
+			=> bgfx.Native.update_texture_3d(handle, mip, x, y, z, width, height, depth, bgfx.CopyOf(mem, nameof(mem)));
 
 		/// <summary>
 		/// Update Cube texture.
@@ -4376,6 +4668,31 @@ namespace Bgfx
 		///
 		public static unsafe void UpdateTextureCube(TextureHandle handle, ushort layer, byte side, byte mip, ushort x, ushort y, ushort width, ushort height, Memory* mem, ushort pitch = ushort.MaxValue)
 			=> bgfx.Native.update_texture_cube(handle, layer, side, mip, x, y, width, height, mem, pitch);
+
+		/// <summary>
+		/// Update Cube texture.
+		///
+		/// @attention It's valid to update only mutable texture. See `bgfx::createTextureCube` for more info.
+		///
+		/// </summary>
+		///
+		/// <param name="handle">Texture handle.</param>
+		/// <param name="layer">Layer in texture array.</param>
+		/// <param name="side">Cubemap side `BGFX_CUBE_MAP_&lt;POSITIVE or NEGATIVE&gt;_&lt;X, Y or Z&gt;`,   where 0 is +X, 1 is -X, 2 is +Y, 3 is -Y, 4 is +Z, and 5 is -Z.                  +----------+                  |-z       2|                  | ^  +y    |                  | |        |    Unfolded cube:                  | +----&gt;+x |       +----------+----------+----------+----------+       |+y       1|+y       4|+y       0|+y       5|       | ^  -x    | ^  +z    | ^  +x    | ^  -z    |       | |        | |        | |        | |        |       | +----&gt;+z | +----&gt;+x | +----&gt;-z | +----&gt;-x |       +----------+----------+----------+----------+                  |+z       3|                  | ^  -y    |                  | |        |                  | +----&gt;+x |                  +----------+</param>
+		/// <param name="mip">Mip level.</param>
+		/// <param name="x">X offset in texture.</param>
+		/// <param name="y">Y offset in texture.</param>
+		/// <param name="width">Width of texture block.</param>
+		/// <param name="height">Height of texture block.</param>
+		/// <param name="mem">Texture update data.</param>
+		/// <param name="pitch">Pitch of input image (bytes). When pitch is set to UINT16_MAX, it will be calculated internally based on width.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public static unsafe void UpdateTextureCube<T>(TextureHandle handle, ushort layer, byte side, byte mip, ushort x, ushort y, ushort width, ushort height, ReadOnlySpan<T> mem, ushort pitch = ushort.MaxValue) where T : unmanaged
+			=> bgfx.Native.update_texture_cube(handle, layer, side, mip, x, y, width, height, bgfx.CopyOf(mem, nameof(mem)), pitch);
 
 		/// <summary>
 		/// Clear a texture subresource range to zero.
@@ -10182,6 +10499,20 @@ namespace Bgfx
 			=> bgfx.Native.update_dynamic_index_buffer(this, startIndex, mem);
 
 		/// <summary>
+		/// Update dynamic index buffer.
+		/// </summary>
+		///
+		/// <param name="startIndex">Start index.</param>
+		/// <param name="mem">Index buffer data.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public unsafe void Update<T>(uint startIndex, ReadOnlySpan<T> mem) where T : unmanaged
+			=> bgfx.Native.update_dynamic_index_buffer(this, startIndex, bgfx.CopyOf(mem, nameof(mem)));
+
+		/// <summary>
 		/// Destroy dynamic index buffer.
 		/// </summary>
 		///
@@ -10200,6 +10531,20 @@ namespace Bgfx
 		///
 		public unsafe void Update(uint startVertex, Memory* mem)
 			=> bgfx.Native.update_dynamic_vertex_buffer(this, startVertex, mem);
+
+		/// <summary>
+		/// Update dynamic vertex buffer.
+		/// </summary>
+		///
+		/// <param name="startVertex">Start vertex.</param>
+		/// <param name="mem">Vertex buffer data.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public unsafe void Update<T>(uint startVertex, ReadOnlySpan<T> mem) where T : unmanaged
+			=> bgfx.Native.update_dynamic_vertex_buffer(this, startVertex, bgfx.CopyOf(mem, nameof(mem)));
 
 		/// <summary>
 		/// Destroy dynamic vertex buffer.
@@ -10308,6 +10653,29 @@ namespace Bgfx
 			=> bgfx.Native.update_texture_2d(this, layer, mip, x, y, width, height, mem, pitch);
 
 		/// <summary>
+		/// Update 2D texture.
+		///
+		/// @attention It's valid to update only mutable texture. See `bgfx::createTexture2D` for more info.
+		///
+		/// </summary>
+		///
+		/// <param name="layer">Layer in texture array.</param>
+		/// <param name="mip">Mip level.</param>
+		/// <param name="x">X offset in texture.</param>
+		/// <param name="y">Y offset in texture.</param>
+		/// <param name="width">Width of texture block.</param>
+		/// <param name="height">Height of texture block.</param>
+		/// <param name="mem">Texture update data.</param>
+		/// <param name="pitch">Pitch of input image (bytes). When pitch is set to UINT16_MAX, it will be calculated internally based on width.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public unsafe void Update2D<T>(ushort layer, byte mip, ushort x, ushort y, ushort width, ushort height, ReadOnlySpan<T> mem, ushort pitch = ushort.MaxValue) where T : unmanaged
+			=> bgfx.Native.update_texture_2d(this, layer, mip, x, y, width, height, bgfx.CopyOf(mem, nameof(mem)), pitch);
+
+		/// <summary>
 		/// Update 3D texture.
 		///
 		/// @attention It's valid to update only mutable texture. See `bgfx::createTexture3D` for more info.
@@ -10325,6 +10693,29 @@ namespace Bgfx
 		///
 		public unsafe void Update3D(byte mip, ushort x, ushort y, ushort z, ushort width, ushort height, ushort depth, Memory* mem)
 			=> bgfx.Native.update_texture_3d(this, mip, x, y, z, width, height, depth, mem);
+
+		/// <summary>
+		/// Update 3D texture.
+		///
+		/// @attention It's valid to update only mutable texture. See `bgfx::createTexture3D` for more info.
+		///
+		/// </summary>
+		///
+		/// <param name="mip">Mip level.</param>
+		/// <param name="x">X offset in texture.</param>
+		/// <param name="y">Y offset in texture.</param>
+		/// <param name="z">Z offset in texture.</param>
+		/// <param name="width">Width of texture block.</param>
+		/// <param name="height">Height of texture block.</param>
+		/// <param name="depth">Depth of texture block.</param>
+		/// <param name="mem">Texture update data.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public unsafe void Update3D<T>(byte mip, ushort x, ushort y, ushort z, ushort width, ushort height, ushort depth, ReadOnlySpan<T> mem) where T : unmanaged
+			=> bgfx.Native.update_texture_3d(this, mip, x, y, z, width, height, depth, bgfx.CopyOf(mem, nameof(mem)));
 
 		/// <summary>
 		/// Update Cube texture.
@@ -10345,6 +10736,30 @@ namespace Bgfx
 		///
 		public unsafe void UpdateCube(ushort layer, byte side, byte mip, ushort x, ushort y, ushort width, ushort height, Memory* mem, ushort pitch = ushort.MaxValue)
 			=> bgfx.Native.update_texture_cube(this, layer, side, mip, x, y, width, height, mem, pitch);
+
+		/// <summary>
+		/// Update Cube texture.
+		///
+		/// @attention It's valid to update only mutable texture. See `bgfx::createTextureCube` for more info.
+		///
+		/// </summary>
+		///
+		/// <param name="layer">Layer in texture array.</param>
+		/// <param name="side">Cubemap side `BGFX_CUBE_MAP_&lt;POSITIVE or NEGATIVE&gt;_&lt;X, Y or Z&gt;`,   where 0 is +X, 1 is -X, 2 is +Y, 3 is -Y, 4 is +Z, and 5 is -Z.                  +----------+                  |-z       2|                  | ^  +y    |                  | |        |    Unfolded cube:                  | +----&gt;+x |       +----------+----------+----------+----------+       |+y       1|+y       4|+y       0|+y       5|       | ^  -x    | ^  +z    | ^  +x    | ^  -z    |       | |        | |        | |        | |        |       | +----&gt;+z | +----&gt;+x | +----&gt;-z | +----&gt;-x |       +----------+----------+----------+----------+                  |+z       3|                  | ^  -y    |                  | |        |                  | +----&gt;+x |                  +----------+</param>
+		/// <param name="mip">Mip level.</param>
+		/// <param name="x">X offset in texture.</param>
+		/// <param name="y">Y offset in texture.</param>
+		/// <param name="width">Width of texture block.</param>
+		/// <param name="height">Height of texture block.</param>
+		/// <param name="mem">Texture update data.</param>
+		/// <param name="pitch">Pitch of input image (bytes). When pitch is set to UINT16_MAX, it will be calculated internally based on width.</param>
+		///
+		/// <typeparam name="T">What <c>mem</c> is a span of.</typeparam>
+		///
+		/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
+		///
+		public unsafe void UpdateCube<T>(ushort layer, byte side, byte mip, ushort x, ushort y, ushort width, ushort height, ReadOnlySpan<T> mem, ushort pitch = ushort.MaxValue) where T : unmanaged
+			=> bgfx.Native.update_texture_cube(this, layer, side, mip, x, y, width, height, bgfx.CopyOf(mem, nameof(mem)), pitch);
 
 		/// <summary>
 		/// Clear a texture subresource range to zero.
