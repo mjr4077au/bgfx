@@ -3575,12 +3575,24 @@ namespace Bgfx
 		/// <summary>
 		/// True when NDC depth is in [-1, 1] range, otherwise its [0, 1].
 		/// </summary>
-		public byte HomogeneousDepth;
+		public bool HomogeneousDepth
+		{
+			get => homogeneousDepth != 0;
+			set => homogeneousDepth = value ? (byte)1 : (byte)0;
+		}
+
+		private byte homogeneousDepth;
 
 		/// <summary>
 		/// True when NDC origin is at bottom left.
 		/// </summary>
-		public byte OriginBottomLeft;
+		public bool OriginBottomLeft
+		{
+			get => originBottomLeft != 0;
+			set => originBottomLeft = value ? (byte)1 : (byte)0;
+		}
+
+		private byte originBottomLeft;
 
 		/// <summary>
 		/// Number of enumerated GPUs.
@@ -3602,7 +3614,7 @@ namespace Bgfx
 		/// presented in: true for each `ColorSpace::Enum` it can. `ColorSpace::Srgb`
 		/// always is. See: `SwapChain::colorSpace`.
 		/// </summary>
-		public fixed byte ColorSpace[5];
+		private fixed byte ColorSpace[5];
 
 		/// <summary>
 		/// Supported texture format capabilities flags:
@@ -3668,6 +3680,24 @@ namespace Bgfx
 			{
 				return ((GpuCaps*)items)[index];
 			}
+		}
+
+		/// <summary>
+		/// Swap chain color spaces the window bgfx was initialized with can be
+		/// presented in: true for each `ColorSpace::Enum` it can. `ColorSpace::Srgb`
+		/// always is. See: `SwapChain::colorSpace`.
+		/// </summary>
+		/// <param name="index">Which one.</param>
+		/// <returns>Whether it holds for <paramref name="index"/>.</returns>
+		/// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> isn't less than <see cref="Bgfx.ColorSpace.Count"/>.</exception>
+		public bool GetColorSpace(ColorSpace index)
+		{
+			if ((uint)index >= 5)
+			{
+				throw new ArgumentOutOfRangeException(nameof(index));
+			}
+
+			return ColorSpace[(int)index] != 0;
 		}
 	}
 
@@ -3915,7 +3945,13 @@ namespace Bgfx
 		/// <summary>
 		/// Enable device for debugging.
 		/// </summary>
-		public byte Debug;
+		public bool Debug
+		{
+			get => debug != 0;
+			set => debug = value ? (byte)1 : (byte)0;
+		}
+
+		private byte debug;
 
 		/// <summary>
 		/// Diagnostic flags. See: `BGFX_DIAGNOSTIC_*`.
@@ -3925,17 +3961,35 @@ namespace Bgfx
 		/// <summary>
 		/// Enable device for profiling.
 		/// </summary>
-		public byte Profile;
+		public bool Profile
+		{
+			get => profile != 0;
+			set => profile = value ? (byte)1 : (byte)0;
+		}
+
+		private byte profile;
 
 		/// <summary>
 		/// Enable fallback to next available renderer.
 		/// </summary>
-		public byte Fallback;
+		public bool Fallback
+		{
+			get => fallback != 0;
+			set => fallback = value ? (byte)1 : (byte)0;
+		}
+
+		private byte fallback;
 
 		/// <summary>
 		/// Enable video decoding.
 		/// </summary>
-		public byte VideoDecode;
+		public bool VideoDecode
+		{
+			get => videoDecode != 0;
+			set => videoDecode = value ? (byte)1 : (byte)0;
+		}
+
+		private byte videoDecode;
 
 		/// <summary>
 		/// Platform data.
@@ -4020,7 +4074,13 @@ namespace Bgfx
 		/// <summary>
 		/// Index buffer format is 16-bits if true, otherwise it is 32-bit.
 		/// </summary>
-		public byte IsIndex16;
+		public bool IsIndex16
+		{
+			get => isIndex16 != 0;
+			set => isIndex16 = value ? (byte)1 : (byte)0;
+		}
+
+		private byte isIndex16;
 	}
 
 	/// <summary>
@@ -4242,7 +4302,13 @@ namespace Bgfx
 		/// <summary>
 		/// Texture is cubemap.
 		/// </summary>
-		public byte CubeMap;
+		public bool CubeMap
+		{
+			get => cubeMap != 0;
+			set => cubeMap = value ? (byte)1 : (byte)0;
+		}
+
+		private byte cubeMap;
 	}
 
 	/// <summary>

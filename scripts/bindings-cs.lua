@@ -909,13 +909,15 @@ local function field_name(name)
 	return name:sub(1, 1):upper() .. name:sub(2)
 end
 
--- The struct an array member is of, when it's of one. C# fixed buffers only hold primitive
--- types, so the member is stored as a private fixed buffer of a primitive as wide as the
--- struct, which convert_type_0 knows, `uint` for Caps' gpu, and read as the struct through a
--- method.
-local function struct_element(member)
+-- An array member C# can't declare as it is, stored as a private fixed buffer and read
+-- through Get<Member>(index): of structs, which fixed buffers can't hold, stored as a primitive
+-- as wide as the struct, which convert_type_0 knows, `uint` for Caps' gpu; or of bools, stored
+-- as bytes for the reason a bool member is. Returns the C# type of an element.
+local function array_element(member)
 	if member.array == nil then
 		return nil
+	elseif member.ctype == "bool" then
+		return "bool"
 	end
 	for _, typ in ipairs(idl.types) do
 		if typ.struct ~= nil and typ.cname == member.ctype then
@@ -925,17 +927,20 @@ local function struct_element(member)
 	return nil
 end
 
--- Get<Member>(index), reading an element of an array of structs: caps->GetGpu(0). It returns
--- a copy, so nothing points into the struct, which may be one on the managed heap.
+-- Get<Member>(index): caps->GetGpu(0), caps->GetColorSpace(ColorSpace.Hdr10). An array the IDL
+-- sizes by an enum's Count is indexed by the enum. A struct comes back as a copy, so nothing
+-- points into the struct holding the array, which may be on the managed heap.
 local function yield_element_getter(typ, member)
-	local element = struct_element(member)
+	local element = array_element(member)
 	local field = field_name(member.name)
 	local storage = convert_struct_type(member)
-	local length = tonumber(member.array:match "^%[(%d+)%]$")
+	local length = tonumber(convert_array(member):match "^%[(%d+)%]$")
 	if length == nil then
 		warn(member.name .. " has no length C# can read, so it has no getter")
 		return
 	end
+	local enum_index = member.array:match "^%[([%w_]+)::Count%]$"
+	local at = enum_index and "(int)index" or "index"
 
 	-- the member counting how many are filled in, numGPUs for gpu, if there is one
 	local count
@@ -949,23 +954,30 @@ local function yield_element_getter(typ, member)
 	for _, line in ipairs(member.comment or {}) do
 		yield("\t/// " .. xml_escape(line))
 	end
-	yield("\t/// The one at <paramref name=\"index\"/>. There's room for " .. length .. (count and
-		(", and <see cref=\"" .. count .. "\"/> are filled in.") or "."))
+	if element ~= "bool" then
+		yield("\t/// The one at <paramref name=\"index\"/>. There's room for " .. length .. (count and
+			(", and <see cref=\"" .. count .. "\"/> are filled in.") or "."))
+	end
 	yield("\t/// </summary>")
-	yield("\t/// <param name=\"index\">Which one, from 0.</param>")
-	yield("\t/// <returns>A copy of it.</returns>")
-	yield("\t/// <exception cref=\"ArgumentOutOfRangeException\"><paramref name=\"index\"/> isn't less than " .. length .. ".</exception>")
-	yield("\tpublic " .. element .. " Get" .. field .. "(int index)")
+	yield("\t/// <param name=\"index\">" .. (enum_index and "Which one." or "Which one, from 0.") .. "</param>")
+	yield("\t/// <returns>" .. (element == "bool" and "Whether it holds for <paramref name=\"index\"/>." or "A copy of it.") .. "</returns>")
+	yield("\t/// <exception cref=\"ArgumentOutOfRangeException\"><paramref name=\"index\"/> isn't less than "
+		.. (enum_index and ("<see cref=\"Bgfx." .. enum_index .. ".Count\"/>") or length) .. ".</exception>")
+	yield("\tpublic " .. element .. " Get" .. field .. "(" .. (enum_index or "int") .. " index)")
 	yield("\t{")
 	yield("\t\tif ((uint)index >= " .. length .. ")")
 	yield("\t\t{")
 	yield("\t\t\tthrow new ArgumentOutOfRangeException(nameof(index));")
 	yield("\t\t}")
 	yield("")
-	yield("\t\tfixed (" .. storage .. "* items = " .. field .. ")")
-	yield("\t\t{")
-	yield("\t\t\treturn ((" .. element .. "*)items)[index];")
-	yield("\t\t}")
+	if element == "bool" then
+		yield("\t\treturn " .. field .. "[" .. at .. "] != 0;")
+	else
+		yield("\t\tfixed (" .. storage .. "* items = " .. field .. ")")
+		yield("\t\t{")
+		yield("\t\t\treturn ((" .. element .. "*)items)[" .. at .. "];")
+		yield("\t\t}")
+	end
 	yield("\t}")
 end
 
@@ -1117,13 +1129,29 @@ function converter.types(typ)
 				yield("")
 			end
 			yield_summary(member.comment, "\t")
-			-- an array of structs is stored as primitives, and read as structs through a method
-			-- that checks the index. Private rather than internal: these bindings are compiled
-			-- into the assembly that uses them, so internal would let its code past the check.
-			yield("\t" .. (struct_element(member) and "private " or "public ") .. convert_struct_member(member) .. ";")
+			if member.ctype == "bool" and member.array == nil then
+				-- A C bool is a byte. Kept as one, the struct stays blittable and is pinned rather
+				-- than copied when it's passed; a bool field would make the marshaller copy it,
+				-- and marshal it as a 4 byte BOOL unless told otherwise. The byte is private,
+				-- under the IDL's name, and the property is the member. Private rather than
+				-- internal: these bindings are compiled into the assembly that uses them, so
+				-- internal would let its code set the byte to something other than 0 or 1.
+				local storage = (csKeywords[member.name] and "@" or "") .. member.name
+				yield("\tpublic bool " .. field_name(member.name))
+				yield("\t{")
+				yield("\t\tget => " .. storage .. " != 0;")
+				yield("\t\tset => " .. storage .. " = value ? (byte)1 : (byte)0;")
+				yield("\t}")
+				yield("")
+				yield("\tprivate byte " .. storage .. ";")
+			else
+				-- an array of structs or bools is stored as primitives, private for the same reason,
+				-- and read through a method that checks the index
+				yield("\t" .. (array_element(member) and "private " or "public ") .. convert_struct_member(member) .. ";")
+			end
 		end
 		for _, member in ipairs(typ.struct) do
-			if struct_element(member) then
+			if array_element(member) then
 				yield("")
 				yield_element_getter(typ, member)
 			end
