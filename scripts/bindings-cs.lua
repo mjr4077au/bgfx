@@ -39,11 +39,6 @@ $types
 
 public static partial class bgfx
 {
-	// UnmanagedType.LPUTF8Str by value, netstandard2.0 and .NET Framework before 4.7 don't
-	// name it. Marshalling it needs .NET Framework 4.7 or later, or any .NET Core or .NET,
-	// and these bindings ask for .NET Framework 4.7.2 (see the top of the file).
-	private const UnmanagedType LPUTF8Str = (UnmanagedType)48;
-
 	// A string bgfx returns: UTF-8, NUL terminated, and bgfx's to keep.
 	internal static unsafe string Utf8ToString(IntPtr ptr)
 	{
@@ -64,7 +59,20 @@ public static partial class bgfx
 
 	$api
 
-	$funcs
+	/// <summary>
+	/// The C API as declared, for what the API above doesn't offer. Internal, so it stays out
+	/// of the public surface of a library built on these bindings, and reachable from the
+	/// assembly that compiles them.
+	/// </summary>
+	internal static unsafe partial class Native
+	{
+		// UnmanagedType.LPUTF8Str by value, netstandard2.0 and .NET Framework before 4.7
+		// don't name it. Marshalling it needs .NET Framework 4.7 or later, or any .NET Core
+		// or .NET, and these bindings ask for .NET Framework 4.7.2 (see the top of the file).
+		private const UnmanagedType LPUTF8Str = (UnmanagedType)48;
+
+		$funcs
+	}
 }
 
 $methods
@@ -634,10 +642,11 @@ local function gen_section(objects, convert, indent)
 	return table.concat(tmp, "\n" .. indent)
 end
 
--- Types are declared in the namespace, functions in the bgfx class.
+-- Types are declared in the namespace, the API in the bgfx class, and the declarations in
+-- the Native class inside it.
 local sections = {
 	types = function() return gen_section(idl.types, converter.types, "") end,
-	funcs = function() return gen_section(idl.funcs, converter.funcs, "\t") end,
+	funcs = function() return gen_section(idl.funcs, converter.funcs, "\t\t") end,
 }
 
 -- Everything in the namespace is indented once. The templates and converters are written
@@ -956,7 +965,7 @@ end
 
 -- Where the declarations are, qualified: a parameter can share a declaration's name, `init`
 -- in `Init(in Init init)`.
-local native = "bgfx."
+local native = "bgfx.Native."
 
 local function pascal(name)
 	return name:sub(1, 1):upper() .. name:sub(2)
