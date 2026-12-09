@@ -253,9 +253,9 @@ $types
 public static partial class bgfx
 {
 	// A string bgfx returns: UTF-8, NUL terminated, and bgfx's to keep.
-	internal static unsafe string Utf8ToString(IntPtr ptr)
+	internal static unsafe string Utf8ToString(nint ptr)
 	{
-		if (ptr == IntPtr.Zero)
+		if (ptr == 0)
 		{
 			return null;
 		}
@@ -272,13 +272,13 @@ public static partial class bgfx
 
 	// A string bgfx passes that it never changes or frees, a source file's path: decoded the first
 	// time, and kept, as there are only so many.
-	internal static string LiteralToString(IntPtr ptr)
-		=> ptr == IntPtr.Zero ? null : literals.GetOrAdd(ptr, decodeLiteral);
+	internal static string LiteralToString(nint ptr)
+		=> ptr == 0 ? null : literals.GetOrAdd(ptr, decodeLiteral);
 
-	private static readonly System.Collections.Concurrent.ConcurrentDictionary<IntPtr, string> literals
-		= new System.Collections.Concurrent.ConcurrentDictionary<IntPtr, string>();
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<nint, string> literals
+		= new System.Collections.Concurrent.ConcurrentDictionary<nint, string>();
 
-	private static readonly Func<IntPtr, string> decodeLiteral = Utf8ToString;
+	private static readonly Func<nint, string> decodeLiteral = Utf8ToString;
 
 	// A span copied into memory bgfx owns, for a function taking `const Memory*`. Unlike a
 	// reference, the span only has to live as long as the call. bgfx can't copy nothing, and
@@ -300,7 +300,7 @@ public static partial class bgfx
 	// can't read a va_list. Outside Windows a va_list can be read only once, so a message longer
 	// than the buffer is cut short there; on Windows it's formatted again, at its length. With no
 	// C runtime to call, it's the format as it is.
-	internal static unsafe string FormatVargs(IntPtr format, IntPtr argList)
+	internal static unsafe string FormatVargs(nint format, nint argList)
 	{
 		const int size = 2048;
 		byte* buffer = stackalloc byte[size];
@@ -363,12 +363,12 @@ internal static unsafe partial class Native
 		// Not glibc, the C library of Android, musl and the BSDs, once it's been looked for.
 		private static bool notGlibc;
 
-		internal static int Vsnprintf(byte* buffer, int size, IntPtr format, IntPtr argList)
+		internal static int Vsnprintf(byte* buffer, int size, nint format, nint argList)
 		{
-			var count = (UIntPtr)(uint)size;
+			var count = (nuint)size;
 			if (Windows)
 			{
-				return Ucrt(StandardSnprintfBehavior, buffer, count, format, IntPtr.Zero, argList);
+				return Ucrt(StandardSnprintfBehavior, buffer, count, format, 0, argList);
 			}
 			else if (MacOS)
 			{
@@ -392,21 +392,21 @@ internal static unsafe partial class Native
 
 		[LibraryImport("ucrtbase.dll", EntryPoint = "__stdio_common_vsprintf")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		private static partial int Ucrt(ulong options, byte* buffer, UIntPtr count, IntPtr format, IntPtr locale, IntPtr argList);
+		private static partial int Ucrt(ulong options, byte* buffer, nuint count, nint format, nint locale, nint argList);
 
 		[LibraryImport("/usr/lib/libSystem.dylib", EntryPoint = "vsnprintf")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		private static partial int LibSystem(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
+		private static partial int LibSystem(byte* buffer, nuint count, nint format, nint argList);
 
 		[LibraryImport("libc.so.6", EntryPoint = "vsnprintf")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		private static partial int Glibc(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
+		private static partial int Glibc(byte* buffer, nuint count, nint format, nint argList);
 
 		// "libc" is the C library by whatever name it has: the runtime resolves it to libc.so on
 		// Android and musl, and libc.so.7 on FreeBSD.
 		[LibraryImport("libc", EntryPoint = "vsnprintf")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		private static partial int Libc(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
+		private static partial int Libc(byte* buffer, nuint count, nint format, nint argList);
 	}
 }
 
@@ -462,6 +462,20 @@ local headers = {
 		" * use ../bgfx.cs, generated from the same IDL.",
 	},
 }
+
+-- A pointer-sized integer, unsigned, and the null pointer as one: for .NET 10 nint, nuint and 0,
+-- which C# 7.3 spells IntPtr, UIntPtr and IntPtr.Zero.
+local function intptr()
+	return netfx and "IntPtr" or "nint"
+end
+
+local function uintptr()
+	return netfx and "UIntPtr" or "nuint"
+end
+
+local function nullptr()
+	return netfx and "IntPtr.Zero" or "0"
+end
 
 -- Says what the generator left out of the bindings, where the IDL is something its rules don't
 -- make sense of: stopping would stop `genie idl` generating every other binding too.
@@ -577,7 +591,7 @@ local function convert_type_0(arg)
 	elseif hasTypePrefix(arg.ctype, "uint8_t") then
 		return arg.ctype:gsub("uint8_t", "byte")
 	elseif hasTypePrefix(arg.ctype, "uintptr_t") then
-		return arg.ctype:gsub("uintptr_t", "UIntPtr")
+		return arg.ctype:gsub("uintptr_t", uintptr())
 	elseif arg.ctype == "bgfx_caps_gpu_t" then
 	    return arg.ctype:gsub("bgfx_caps_gpu_t", "uint")
 	elseif arg.ctype == "const char*" then
@@ -601,7 +615,7 @@ local function convert_type_0(arg)
 		or arg.fulltype == "bx::AllocatorI*"
 		or arg.fulltype == "CallbackI*"
 		or arg.fulltype == "ReleaseFn" then
-		return "IntPtr"
+		return intptr()
 	elseif arg.fulltype == "const ViewId*" then
 		return "ushort*"
 	end
@@ -634,7 +648,7 @@ end
 local function convert_ret_type(arg)
 	local ctype = convert_type(arg)
 	if ctype == utf8_string() then
-		return "IntPtr"
+		return intptr()
 	end
 	return ctype
 end
@@ -1531,12 +1545,12 @@ function converter.types(typ)
 		yield("public partial struct " .. typ.name)
 		yield("{")
 		yield_summary({ "What bgfx handed out, opaque." }, "\t")
-		yield("\tpublic IntPtr Ptr;")
+		yield("\tpublic " .. intptr() .. " Ptr;")
 		yield("")
 		yield("\t/// <summary>")
 		yield("\t/// Whether bgfx handed one out. Not when its pool is spent.")
 		yield("\t/// </summary>")
-		yield("\tpublic bool IsValid => Ptr != IntPtr.Zero;")
+		yield("\tpublic bool IsValid => Ptr != " .. nullptr() .. ";")
 		yield("}")
 	elseif typ.struct ~= nil then
 		yield_summary(typ.comments)
@@ -1573,7 +1587,7 @@ function converter.types(typ)
 				yield("\t\tset => " .. storage .. " = " .. class .. ".InterfaceOf(value);")
 				yield("\t}")
 				yield("")
-				yield("\tprivate IntPtr " .. storage .. ";")
+				yield("\tprivate " .. intptr() .. " " .. storage .. ";")
 			else
 				-- an array of structs, bools or flags is stored as primitives, private for the same
 				-- reason, and read through a method that checks the index
@@ -1783,7 +1797,7 @@ local function cs_default(arg, value)
 	if value == "NULL" then
 		if ctype:find("%*$") or ctype:match "^delegate%*" then
 			return "null"
-		elseif ctype == "IntPtr" then
+		elseif ctype == intptr() then
 			return "default"
 		end
 		return nil
@@ -2776,12 +2790,14 @@ local vfunc_primitives = {
 }
 
 local function vfunc_native_type(arg)
-	if vfunc_primitives[arg.fulltype] then
+	if arg.fulltype == "size_t" then
+		return uintptr()
+	elseif vfunc_primitives[arg.fulltype] then
 		return vfunc_primitives[arg.fulltype]
 	elseif hasSuffix(arg.fulltype, "::Enum") then
 		return (arg.fulltype:gsub("::Enum$", ""))
 	elseif hasSuffix(arg.fulltype, "*") or arg.fulltype == "va_list" or arg.fulltype == "JobFn" then
-		return "IntPtr"
+		return intptr()
 	end
 	return nil
 end
@@ -2930,14 +2946,14 @@ local function yield_vfunc_method(func, params)
 		yield("{")
 		yield("}")
 	else
-		yield("\t=> " .. (ret == "bool" and "false" or ret == "IntPtr" and "IntPtr.Zero" or "0") .. ";")
+		yield("\t=> " .. (ret == "bool" and "false" or ret == intptr() and nullptr() or "0") .. ";")
 	end
 end
 
 -- The delegate a virtual function is called through, and the thunk it calls: the method, on the
 -- object the C interface holds.
 local function yield_vfunc_thunk(func, params)
-	local natives, args = { "IntPtr self" }, {}
+	local natives, args = { intptr() .. " self" }, {}
 	for _, arg in ipairs(func.args) do
 		natives[#natives+1] = vfunc_native_type(arg) .. " " .. param_name(arg.name)
 	end
@@ -3050,7 +3066,7 @@ public readonly unsafe struct Job
 	private readonly delegate* unmanaged[Cdecl]<uint, uint, void*, void> fn;
 	private readonly void* userData;
 
-	internal Job(IntPtr fn, IntPtr userData)
+	internal Job(nint fn, nint userData)
 	{
 		this.fn = (delegate* unmanaged[Cdecl]<uint, uint, void*, void>)fn;
 		this.userData = (void*)userData;
@@ -3085,7 +3101,7 @@ local function yield_interface_vtbl(class, vfuncs, all_params, any_default)
 	yield("private struct Vtbl")
 	yield("{")
 	for _, func in ipairs(vfuncs) do
-		local types = { "IntPtr" }
+		local types = { "nint" }
 		for _, arg in ipairs(func.args) do
 			types[#types+1] = vfunc_native_type(arg)
 		end
@@ -3096,13 +3112,13 @@ local function yield_interface_vtbl(class, vfuncs, all_params, any_default)
 	yield("}")
 	yield("")
 	yield("// The vtbl of each class derived from this one, by the class.")
-	yield("private static readonly System.Collections.Generic.Dictionary<Type, IntPtr> vtbls = new();")
+	yield("private static readonly System.Collections.Generic.Dictionary<Type, nint> vtbls = new();")
 	yield("")
 	yield("private static Vtbl* VtblOf(" .. class .. " value)")
 	yield("{")
 	yield("\tlock (vtbls)")
 	yield("\t{")
-	yield("\t\tif (!vtbls.TryGetValue(value.GetType(), out IntPtr found))")
+	yield("\t\tif (!vtbls.TryGetValue(value.GetType(), out nint found))")
 	yield("\t\t{")
 	yield("\t\t\tvar vtbl = (Vtbl*)NativeMemory.Alloc((nuint)sizeof(Vtbl));")
 	for ii, func in ipairs(vfuncs) do
@@ -3112,7 +3128,7 @@ local function yield_interface_vtbl(class, vfuncs, all_params, any_default)
 		end
 		yield("\t\t\tvtbl->" .. (csKeywords[func.name] and "@" or "") .. func.name .. " = " .. entry .. ";")
 	end
-	yield("\t\t\tfound = (IntPtr)vtbl;")
+	yield("\t\t\tfound = (nint)vtbl;")
 	yield("\t\t\tvtbls.Add(value.GetType(), found);")
 	yield("\t\t}")
 	yield("")
@@ -3134,21 +3150,21 @@ local function yield_interface_vtbl(class, vfuncs, all_params, any_default)
 	yield("\tpublic GCHandle<" .. class .. "> Object;")
 	yield("}")
 	yield("")
-	yield("private IntPtr self;")
+	yield("private nint self;")
 	yield("")
-	yield("internal static IntPtr InterfaceOf(" .. class .. " value)")
+	yield("internal static nint InterfaceOf(" .. class .. " value)")
 	yield("{")
 	yield("\tif (value == null)")
 	yield("\t{")
-	yield("\t\treturn IntPtr.Zero;")
+	yield("\t\treturn 0;")
 	yield("\t}")
 	yield("")
-	yield("\tif (value.self == IntPtr.Zero)")
+	yield("\tif (value.self == 0)")
 	yield("\t{")
 	yield("\t\tvar created = (Interface*)NativeMemory.Alloc((nuint)sizeof(Interface));")
 	yield("\t\tcreated->Vtbl = VtblOf(value);")
 	yield("\t\tcreated->Object = new GCHandle<" .. class .. ">(value);")
-	yield("\t\tif (System.Threading.Interlocked.CompareExchange(ref value.self, (IntPtr)created, IntPtr.Zero) != IntPtr.Zero)")
+	yield("\t\tif (System.Threading.Interlocked.CompareExchange(ref value.self, (nint)created, 0) != 0)")
 	yield("\t\t{")
 	yield("\t\t\tcreated->Object.Dispose();")
 	yield("\t\t\tNativeMemory.Free(created);")
@@ -3160,16 +3176,16 @@ local function yield_interface_vtbl(class, vfuncs, all_params, any_default)
 	yield("")
 	yield("// The object a C interface holds, or null when this class didn't make the C interface, and")
 	yield("// it holds no object: its vtbl isn't one of this class's.")
-	yield("internal static " .. class .. " FromInterface(IntPtr self)")
+	yield("internal static " .. class .. " FromInterface(nint self)")
 	yield("{")
-	yield("\tif (self == IntPtr.Zero)")
+	yield("\tif (self == 0)")
 	yield("\t{")
 	yield("\t\treturn null;")
 	yield("\t}")
 	yield("")
 	yield("\tlock (vtbls)")
 	yield("\t{")
-	yield("\t\tif (!vtbls.ContainsValue((IntPtr)((Interface*)self)->Vtbl))")
+	yield("\t\tif (!vtbls.ContainsValue((nint)((Interface*)self)->Vtbl))")
 	yield("\t\t{")
 	yield("\t\t\treturn null;")
 	yield("\t\t}")
@@ -3179,7 +3195,7 @@ local function yield_interface_vtbl(class, vfuncs, all_params, any_default)
 	yield("}")
 	yield("")
 	yield("// The object the C interface bgfx called through holds, which this class made.")
-	yield("private static " .. class .. " Of(IntPtr self)")
+	yield("private static " .. class .. " Of(nint self)")
 	yield("\t=> ((Interface*)self)->Object.Target;")
 	yield("")
 	yield("// An exception can't unwind through bgfx, which called the thunk.")

@@ -4092,7 +4092,7 @@ public unsafe partial struct Init
 		set => callback = Callback.InterfaceOf(value);
 	}
 
-	private IntPtr callback;
+	private nint callback;
 
 	/// <summary>
 	/// Custom allocator. When a custom allocator is not
@@ -4105,7 +4105,7 @@ public unsafe partial struct Init
 		set => allocator = Allocator.InterfaceOf(value);
 	}
 
-	private IntPtr allocator;
+	private nint allocator;
 }
 
 /// <summary>
@@ -4957,12 +4957,12 @@ public partial struct Encoder
 	/// <summary>
 	/// What bgfx handed out, opaque.
 	/// </summary>
-	public IntPtr Ptr;
+	public nint Ptr;
 
 	/// <summary>
 	/// Whether bgfx handed one out. Not when its pool is spent.
 	/// </summary>
-	public bool IsValid => Ptr != IntPtr.Zero;
+	public bool IsValid => Ptr != 0;
 }
 
 /// <summary>
@@ -5250,9 +5250,9 @@ public partial struct BufferHandle
 public static partial class bgfx
 {
 	// A string bgfx returns: UTF-8, NUL terminated, and bgfx's to keep.
-	internal static unsafe string Utf8ToString(IntPtr ptr)
+	internal static unsafe string Utf8ToString(nint ptr)
 	{
-		if (ptr == IntPtr.Zero)
+		if (ptr == 0)
 		{
 			return null;
 		}
@@ -5269,13 +5269,13 @@ public static partial class bgfx
 
 	// A string bgfx passes that it never changes or frees, a source file's path: decoded the first
 	// time, and kept, as there are only so many.
-	internal static string LiteralToString(IntPtr ptr)
-		=> ptr == IntPtr.Zero ? null : literals.GetOrAdd(ptr, decodeLiteral);
+	internal static string LiteralToString(nint ptr)
+		=> ptr == 0 ? null : literals.GetOrAdd(ptr, decodeLiteral);
 
-	private static readonly System.Collections.Concurrent.ConcurrentDictionary<IntPtr, string> literals
-		= new System.Collections.Concurrent.ConcurrentDictionary<IntPtr, string>();
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<nint, string> literals
+		= new System.Collections.Concurrent.ConcurrentDictionary<nint, string>();
 
-	private static readonly Func<IntPtr, string> decodeLiteral = Utf8ToString;
+	private static readonly Func<nint, string> decodeLiteral = Utf8ToString;
 
 	// A span copied into memory bgfx owns, for a function taking `const Memory*`. Unlike a
 	// reference, the span only has to live as long as the call. bgfx can't copy nothing, and
@@ -5297,7 +5297,7 @@ public static partial class bgfx
 	// can't read a va_list. Outside Windows a va_list can be read only once, so a message longer
 	// than the buffer is cut short there; on Windows it's formatted again, at its length. With no
 	// C runtime to call, it's the format as it is.
-	internal static unsafe string FormatVargs(IntPtr format, IntPtr argList)
+	internal static unsafe string FormatVargs(nint format, nint argList)
 	{
 		const int size = 2048;
 		byte* buffer = stackalloc byte[size];
@@ -5682,7 +5682,7 @@ public static partial class bgfx
 	/// <param name="format">`printf` style format.</param>
 	/// <param name="argList">Variable arguments list for format string.</param>
 	///
-	public static void DbgTextPrintfVargs(ushort x, ushort y, byte attr, string format, IntPtr argList)
+	public static void DbgTextPrintfVargs(ushort x, ushort y, byte attr, string format, nint argList)
 		=> Native.dbg_text_vprintf(x, y, attr, format, argList);
 
 	/// <summary>
@@ -8651,7 +8651,7 @@ internal static unsafe partial class Native
 	///
 	[LibraryImport(DllName, EntryPoint = "bgfx_get_renderer_name")]
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-	public static partial IntPtr get_renderer_name(RendererType type);
+	public static partial nint get_renderer_name(RendererType type);
 
 	/// <summary>
 	/// Fill Init struct with default values, before using it to initialize the library.
@@ -8941,7 +8941,7 @@ internal static unsafe partial class Native
 	///
 	[LibraryImport(DllName, EntryPoint = "bgfx_dbg_text_vprintf", StringMarshalling = StringMarshalling.Utf8)]
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-	public static partial void dbg_text_vprintf(ushort x, ushort y, byte attr, string format, IntPtr argList);
+	public static partial void dbg_text_vprintf(ushort x, ushort y, byte attr, string format, nint argList);
 
 	/// <summary>
 	/// Draw image into internal debug text buffer.
@@ -12622,12 +12622,12 @@ internal static unsafe partial class Native
 		// Not glibc, the C library of Android, musl and the BSDs, once it's been looked for.
 		private static bool notGlibc;
 
-		internal static int Vsnprintf(byte* buffer, int size, IntPtr format, IntPtr argList)
+		internal static int Vsnprintf(byte* buffer, int size, nint format, nint argList)
 		{
-			var count = (UIntPtr)(uint)size;
+			var count = (nuint)size;
 			if (Windows)
 			{
-				return Ucrt(StandardSnprintfBehavior, buffer, count, format, IntPtr.Zero, argList);
+				return Ucrt(StandardSnprintfBehavior, buffer, count, format, 0, argList);
 			}
 			else if (MacOS)
 			{
@@ -12651,21 +12651,21 @@ internal static unsafe partial class Native
 
 		[LibraryImport("ucrtbase.dll", EntryPoint = "__stdio_common_vsprintf")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		private static partial int Ucrt(ulong options, byte* buffer, UIntPtr count, IntPtr format, IntPtr locale, IntPtr argList);
+		private static partial int Ucrt(ulong options, byte* buffer, nuint count, nint format, nint locale, nint argList);
 
 		[LibraryImport("/usr/lib/libSystem.dylib", EntryPoint = "vsnprintf")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		private static partial int LibSystem(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
+		private static partial int LibSystem(byte* buffer, nuint count, nint format, nint argList);
 
 		[LibraryImport("libc.so.6", EntryPoint = "vsnprintf")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		private static partial int Glibc(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
+		private static partial int Glibc(byte* buffer, nuint count, nint format, nint argList);
 
 		// "libc" is the C library by whatever name it has: the runtime resolves it to libc.so on
 		// Android and musl, and libc.so.7 on FreeBSD.
 		[LibraryImport("libc", EntryPoint = "vsnprintf")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		private static partial int Libc(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
+		private static partial int Libc(byte* buffer, nuint count, nint format, nint argList);
 	}
 }
 
@@ -15005,7 +15005,7 @@ public readonly unsafe struct Job
 	private readonly delegate* unmanaged[Cdecl]<uint, uint, void*, void> fn;
 	private readonly void* userData;
 
-	internal Job(IntPtr fn, IntPtr userData)
+	internal Job(nint fn, nint userData)
 	{
 		this.fn = (delegate* unmanaged[Cdecl]<uint, uint, void*, void>)fn;
 		this.userData = (void*)userData;
@@ -15230,7 +15230,7 @@ public abstract unsafe class Callback
 		=> job.Invoke(0, num);
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-	private static void FatalThunk(IntPtr self, IntPtr filePath, ushort line, Fatal code, IntPtr str)
+	private static void FatalThunk(nint self, nint filePath, ushort line, Fatal code, nint str)
 	{
 		try
 		{
@@ -15243,7 +15243,7 @@ public abstract unsafe class Callback
 	}
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-	private static void TraceVargsThunk(IntPtr self, IntPtr filePath, ushort line, IntPtr format, IntPtr argList)
+	private static void TraceVargsThunk(nint self, nint filePath, ushort line, nint format, nint argList)
 	{
 		try
 		{
@@ -15256,7 +15256,7 @@ public abstract unsafe class Callback
 	}
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-	private static void ProfilerBeginThunk(IntPtr self, IntPtr name, uint abgr, IntPtr filePath, ushort line)
+	private static void ProfilerBeginThunk(nint self, nint name, uint abgr, nint filePath, ushort line)
 	{
 		try
 		{
@@ -15269,7 +15269,7 @@ public abstract unsafe class Callback
 	}
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-	private static void ProfilerBeginLiteralThunk(IntPtr self, IntPtr name, uint abgr, IntPtr filePath, ushort line)
+	private static void ProfilerBeginLiteralThunk(nint self, nint name, uint abgr, nint filePath, ushort line)
 	{
 		try
 		{
@@ -15282,7 +15282,7 @@ public abstract unsafe class Callback
 	}
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-	private static void ProfilerEndThunk(IntPtr self)
+	private static void ProfilerEndThunk(nint self)
 	{
 		try
 		{
@@ -15295,7 +15295,7 @@ public abstract unsafe class Callback
 	}
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-	private static uint CacheReadSizeThunk(IntPtr self, ulong id)
+	private static uint CacheReadSizeThunk(nint self, ulong id)
 	{
 		try
 		{
@@ -15309,7 +15309,7 @@ public abstract unsafe class Callback
 	}
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-	private static byte CacheReadThunk(IntPtr self, ulong id, IntPtr data, uint size)
+	private static byte CacheReadThunk(nint self, ulong id, nint data, uint size)
 	{
 		try
 		{
@@ -15323,7 +15323,7 @@ public abstract unsafe class Callback
 	}
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-	private static void CacheWriteThunk(IntPtr self, ulong id, IntPtr data, uint size)
+	private static void CacheWriteThunk(nint self, ulong id, nint data, uint size)
 	{
 		try
 		{
@@ -15336,7 +15336,7 @@ public abstract unsafe class Callback
 	}
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-	private static void ScreenShotThunk(IntPtr self, IntPtr filePath, uint width, uint height, uint pitch, TextureFormat format, IntPtr data, uint size, byte yflip)
+	private static void ScreenShotThunk(nint self, nint filePath, uint width, uint height, uint pitch, TextureFormat format, nint data, uint size, byte yflip)
 	{
 		try
 		{
@@ -15349,7 +15349,7 @@ public abstract unsafe class Callback
 	}
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-	private static void CaptureBeginThunk(IntPtr self, uint width, uint height, uint pitch, TextureFormat format, byte yflip)
+	private static void CaptureBeginThunk(nint self, uint width, uint height, uint pitch, TextureFormat format, byte yflip)
 	{
 		try
 		{
@@ -15362,7 +15362,7 @@ public abstract unsafe class Callback
 	}
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-	private static void CaptureEndThunk(IntPtr self)
+	private static void CaptureEndThunk(nint self)
 	{
 		try
 		{
@@ -15375,7 +15375,7 @@ public abstract unsafe class Callback
 	}
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-	private static void CaptureFrameThunk(IntPtr self, IntPtr data, uint size)
+	private static void CaptureFrameThunk(nint self, nint data, uint size)
 	{
 		try
 		{
@@ -15388,7 +15388,7 @@ public abstract unsafe class Callback
 	}
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-	private static void ParallelForThunk(IntPtr self, uint num, uint grain, IntPtr fn, IntPtr userData)
+	private static void ParallelForThunk(nint self, uint num, uint grain, nint fn, nint userData)
 	{
 		try
 		{
@@ -15403,29 +15403,29 @@ public abstract unsafe class Callback
 	// The C vtbl: a thunk for each virtual function, in its order.
 	private struct Vtbl
 	{
-		public delegate* unmanaged[Cdecl]<IntPtr, IntPtr, ushort, Fatal, IntPtr, void> fatal;
-		public delegate* unmanaged[Cdecl]<IntPtr, IntPtr, ushort, IntPtr, IntPtr, void> traceVargs;
-		public delegate* unmanaged[Cdecl]<IntPtr, IntPtr, uint, IntPtr, ushort, void> profilerBegin;
-		public delegate* unmanaged[Cdecl]<IntPtr, IntPtr, uint, IntPtr, ushort, void> profilerBeginLiteral;
-		public delegate* unmanaged[Cdecl]<IntPtr, void> profilerEnd;
-		public delegate* unmanaged[Cdecl]<IntPtr, ulong, uint> cacheReadSize;
-		public delegate* unmanaged[Cdecl]<IntPtr, ulong, IntPtr, uint, byte> cacheRead;
-		public delegate* unmanaged[Cdecl]<IntPtr, ulong, IntPtr, uint, void> cacheWrite;
-		public delegate* unmanaged[Cdecl]<IntPtr, IntPtr, uint, uint, uint, TextureFormat, IntPtr, uint, byte, void> screenShot;
-		public delegate* unmanaged[Cdecl]<IntPtr, uint, uint, uint, TextureFormat, byte, void> captureBegin;
-		public delegate* unmanaged[Cdecl]<IntPtr, void> captureEnd;
-		public delegate* unmanaged[Cdecl]<IntPtr, IntPtr, uint, void> captureFrame;
-		public delegate* unmanaged[Cdecl]<IntPtr, uint, uint, IntPtr, IntPtr, void> parallelFor;
+		public delegate* unmanaged[Cdecl]<nint, nint, ushort, Fatal, nint, void> fatal;
+		public delegate* unmanaged[Cdecl]<nint, nint, ushort, nint, nint, void> traceVargs;
+		public delegate* unmanaged[Cdecl]<nint, nint, uint, nint, ushort, void> profilerBegin;
+		public delegate* unmanaged[Cdecl]<nint, nint, uint, nint, ushort, void> profilerBeginLiteral;
+		public delegate* unmanaged[Cdecl]<nint, void> profilerEnd;
+		public delegate* unmanaged[Cdecl]<nint, ulong, uint> cacheReadSize;
+		public delegate* unmanaged[Cdecl]<nint, ulong, nint, uint, byte> cacheRead;
+		public delegate* unmanaged[Cdecl]<nint, ulong, nint, uint, void> cacheWrite;
+		public delegate* unmanaged[Cdecl]<nint, nint, uint, uint, uint, TextureFormat, nint, uint, byte, void> screenShot;
+		public delegate* unmanaged[Cdecl]<nint, uint, uint, uint, TextureFormat, byte, void> captureBegin;
+		public delegate* unmanaged[Cdecl]<nint, void> captureEnd;
+		public delegate* unmanaged[Cdecl]<nint, nint, uint, void> captureFrame;
+		public delegate* unmanaged[Cdecl]<nint, uint, uint, nint, nint, void> parallelFor;
 	}
 
 	// The vtbl of each class derived from this one, by the class.
-	private static readonly System.Collections.Generic.Dictionary<Type, IntPtr> vtbls = new();
+	private static readonly System.Collections.Generic.Dictionary<Type, nint> vtbls = new();
 
 	private static Vtbl* VtblOf(Callback value)
 	{
 		lock (vtbls)
 		{
-			if (!vtbls.TryGetValue(value.GetType(), out IntPtr found))
+			if (!vtbls.TryGetValue(value.GetType(), out nint found))
 			{
 				var vtbl = (Vtbl*)NativeMemory.Alloc((nuint)sizeof(Vtbl));
 				vtbl->fatal = &FatalThunk;
@@ -15441,7 +15441,7 @@ public abstract unsafe class Callback
 				vtbl->captureEnd = Overrides(value.CaptureEnd) ? &CaptureEndThunk : null;
 				vtbl->captureFrame = Overrides(value.CaptureFrame) ? &CaptureFrameThunk : null;
 				vtbl->parallelFor = Overrides(value.ParallelFor) ? &ParallelForThunk : null;
-				found = (IntPtr)vtbl;
+				found = (nint)vtbl;
 				vtbls.Add(value.GetType(), found);
 			}
 
@@ -15461,21 +15461,21 @@ public abstract unsafe class Callback
 		public GCHandle<Callback> Object;
 	}
 
-	private IntPtr self;
+	private nint self;
 
-	internal static IntPtr InterfaceOf(Callback value)
+	internal static nint InterfaceOf(Callback value)
 	{
 		if (value == null)
 		{
-			return IntPtr.Zero;
+			return 0;
 		}
 
-		if (value.self == IntPtr.Zero)
+		if (value.self == 0)
 		{
 			var created = (Interface*)NativeMemory.Alloc((nuint)sizeof(Interface));
 			created->Vtbl = VtblOf(value);
 			created->Object = new GCHandle<Callback>(value);
-			if (System.Threading.Interlocked.CompareExchange(ref value.self, (IntPtr)created, IntPtr.Zero) != IntPtr.Zero)
+			if (System.Threading.Interlocked.CompareExchange(ref value.self, (nint)created, 0) != 0)
 			{
 				created->Object.Dispose();
 				NativeMemory.Free(created);
@@ -15487,16 +15487,16 @@ public abstract unsafe class Callback
 
 	// The object a C interface holds, or null when this class didn't make the C interface, and
 	// it holds no object: its vtbl isn't one of this class's.
-	internal static Callback FromInterface(IntPtr self)
+	internal static Callback FromInterface(nint self)
 	{
-		if (self == IntPtr.Zero)
+		if (self == 0)
 		{
 			return null;
 		}
 
 		lock (vtbls)
 		{
-			if (!vtbls.ContainsValue((IntPtr)((Interface*)self)->Vtbl))
+			if (!vtbls.ContainsValue((nint)((Interface*)self)->Vtbl))
 			{
 				return null;
 			}
@@ -15506,7 +15506,7 @@ public abstract unsafe class Callback
 	}
 
 	// The object the C interface bgfx called through holds, which this class made.
-	private static Callback Of(IntPtr self)
+	private static Callback Of(nint self)
 		=> ((Interface*)self)->Object.Target;
 
 	// An exception can't unwind through bgfx, which called the thunk.
@@ -15545,10 +15545,10 @@ public abstract unsafe class Allocator
 	///
 	/// <returns>Memory block, or NULL when it's freed.</returns>
 	///
-	protected abstract IntPtr Realloc(IntPtr ptr, UIntPtr size, UIntPtr align, string filePath, uint line);
+	protected abstract nint Realloc(nint ptr, nuint size, nuint align, string filePath, uint line);
 
 	[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-	private static IntPtr ReallocThunk(IntPtr self, IntPtr ptr, UIntPtr size, UIntPtr align, IntPtr filePath, uint line)
+	private static nint ReallocThunk(nint self, nint ptr, nuint size, nuint align, nint filePath, uint line)
 	{
 		try
 		{
@@ -15564,21 +15564,21 @@ public abstract unsafe class Allocator
 	// The C vtbl: a thunk for each virtual function, in its order.
 	private struct Vtbl
 	{
-		public delegate* unmanaged[Cdecl]<IntPtr, IntPtr, UIntPtr, UIntPtr, IntPtr, uint, IntPtr> realloc;
+		public delegate* unmanaged[Cdecl]<nint, nint, nuint, nuint, nint, uint, nint> realloc;
 	}
 
 	// The vtbl of each class derived from this one, by the class.
-	private static readonly System.Collections.Generic.Dictionary<Type, IntPtr> vtbls = new();
+	private static readonly System.Collections.Generic.Dictionary<Type, nint> vtbls = new();
 
 	private static Vtbl* VtblOf(Allocator value)
 	{
 		lock (vtbls)
 		{
-			if (!vtbls.TryGetValue(value.GetType(), out IntPtr found))
+			if (!vtbls.TryGetValue(value.GetType(), out nint found))
 			{
 				var vtbl = (Vtbl*)NativeMemory.Alloc((nuint)sizeof(Vtbl));
 				vtbl->realloc = &ReallocThunk;
-				found = (IntPtr)vtbl;
+				found = (nint)vtbl;
 				vtbls.Add(value.GetType(), found);
 			}
 
@@ -15593,21 +15593,21 @@ public abstract unsafe class Allocator
 		public GCHandle<Allocator> Object;
 	}
 
-	private IntPtr self;
+	private nint self;
 
-	internal static IntPtr InterfaceOf(Allocator value)
+	internal static nint InterfaceOf(Allocator value)
 	{
 		if (value == null)
 		{
-			return IntPtr.Zero;
+			return 0;
 		}
 
-		if (value.self == IntPtr.Zero)
+		if (value.self == 0)
 		{
 			var created = (Interface*)NativeMemory.Alloc((nuint)sizeof(Interface));
 			created->Vtbl = VtblOf(value);
 			created->Object = new GCHandle<Allocator>(value);
-			if (System.Threading.Interlocked.CompareExchange(ref value.self, (IntPtr)created, IntPtr.Zero) != IntPtr.Zero)
+			if (System.Threading.Interlocked.CompareExchange(ref value.self, (nint)created, 0) != 0)
 			{
 				created->Object.Dispose();
 				NativeMemory.Free(created);
@@ -15619,16 +15619,16 @@ public abstract unsafe class Allocator
 
 	// The object a C interface holds, or null when this class didn't make the C interface, and
 	// it holds no object: its vtbl isn't one of this class's.
-	internal static Allocator FromInterface(IntPtr self)
+	internal static Allocator FromInterface(nint self)
 	{
-		if (self == IntPtr.Zero)
+		if (self == 0)
 		{
 			return null;
 		}
 
 		lock (vtbls)
 		{
-			if (!vtbls.ContainsValue((IntPtr)((Interface*)self)->Vtbl))
+			if (!vtbls.ContainsValue((nint)((Interface*)self)->Vtbl))
 			{
 				return null;
 			}
@@ -15638,7 +15638,7 @@ public abstract unsafe class Allocator
 	}
 
 	// The object the C interface bgfx called through holds, which this class made.
-	private static Allocator Of(IntPtr self)
+	private static Allocator Of(nint self)
 		=> ((Interface*)self)->Object.Target;
 
 	// An exception can't unwind through bgfx, which called the thunk.
