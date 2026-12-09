@@ -2186,7 +2186,8 @@ local function yield_api(func, form, name, opts, memory)
 	local remarks = { optional_remarks(func, form == "primary" and "byref" or form) }
 	if opts.scope then
 		remarks[#remarks+1] = "The returned <see cref=\"" .. opts.scope .. "\"/> ends it when it's disposed,"
-			.. " on this thread and once: <c>using (var scope = bgfx." .. name .. "())</c>."
+			.. " on this thread and once: " .. (netfx and ("<c>using (var scope = bgfx." .. name .. "())</c>.")
+			or ("<c>using var scope = bgfx." .. name .. "();</c>"))
 	end
 	if memory and func.comments ~= nil then
 		for _, p in ipairs(params) do
@@ -2499,12 +2500,12 @@ end
 
 -- Copy is CopyOf, bgfx_copy being what CopyOf calls, so an empty span throws rather than
 -- reaching bgfx, which only asserts against it in a debug build. It takes a span of anything
--- unmanaged, and a span of bytes too: an array converts to that, where C# before 14 can't
--- infer the generic form's T from one.
+-- unmanaged. For netfx it takes a span of bytes too: an array converts to that, where C# before
+-- 14 can't infer the generic form's T from one.
 local function yield_copy(func)
 	local name = param_name(func.args[1].name)
-	for _, generic in ipairs({ false, true }) do
-		if generic then
+	for ii, generic in ipairs(netfx and { false, true } or { true }) do
+		if ii > 1 then
 			yield("")
 		end
 		yield_doc(func, counted_by(func))
@@ -2699,10 +2700,12 @@ local function yield_scope(pair, methods)
 	yield("/// field, captured by a lambda, or carried across an await. It has the methods of what it")
 	yield("/// holds, but not the one that ends it, which is <see cref=\"Dispose\"/>.")
 	yield("/// </summary>")
-	yield("/// <remarks>")
-	yield("/// <c>using (var scope = bgfx." .. begin .. "())</c> needs C# 8 or later. With C# 7.3,")
-	yield("/// call <see cref=\"Dispose\"/> in a <c>finally</c>.")
-	yield("/// </remarks>")
+	if netfx then
+		yield("/// <remarks>")
+		yield("/// <c>using (var scope = bgfx." .. begin .. "())</c> needs C# 8 or later. With C# 7.3,")
+		yield("/// call <see cref=\"Dispose\"/> in a <c>finally</c>.")
+		yield("/// </remarks>")
+	end
 	yield("public readonly ref struct " .. name)
 	yield("{")
 	yield("\tprivate readonly " .. typename .. " " .. field .. ";")

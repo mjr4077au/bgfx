@@ -5612,18 +5612,6 @@ public static partial class bgfx
 	///
 	/// <param name="data">Pointer to data to be copied.</param>
 	///
-	/// <returns>Allocated memory.</returns>
-	///
-	/// <exception cref="ArgumentException"><paramref name="data"/> is empty.</exception>
-	public static unsafe Memory* Copy(ReadOnlySpan<byte> data)
-		=> bgfx.CopyOf(data, nameof(data));
-
-	/// <summary>
-	/// Allocate buffer and copy data into it. Data will be freed inside bgfx.
-	/// </summary>
-	///
-	/// <param name="data">Pointer to data to be copied.</param>
-	///
 	/// <typeparam name="T">What <c>data</c> is a span of.</typeparam>
 	///
 	/// <returns>Allocated memory.</returns>
@@ -7391,7 +7379,7 @@ public static partial class bgfx
 	///
 	/// <returns>Encoder.</returns>
 	///
-	/// <remarks>The returned <see cref="EncoderScope"/> ends it when it's disposed, on this thread and once: <c>using (var scope = bgfx.BeginScope())</c>.</remarks>
+	/// <remarks>The returned <see cref="EncoderScope"/> ends it when it's disposed, on this thread and once: <c>using var scope = bgfx.BeginScope();</c></remarks>
 	///
 	public static EncoderScope BeginScope(bool forceNewEncoder = false)
 		=> new EncoderScope(forceNewEncoder);
@@ -14281,10 +14269,6 @@ public partial struct Encoder
 /// field, captured by a lambda, or carried across an await. It has the methods of what it
 /// holds, but not the one that ends it, which is <see cref="Dispose"/>.
 /// </summary>
-/// <remarks>
-/// <c>using (var scope = bgfx.BeginScope())</c> needs C# 8 or later. With C# 7.3,
-/// call <see cref="Dispose"/> in a <c>finally</c>.
-/// </remarks>
 public readonly ref struct EncoderScope
 {
 	private readonly Encoder encoder;
