@@ -50,9 +50,7 @@ local csharp_template = [[
  *
  * AUTO GENERATED! DO NOT EDIT!
  *
- * Needs .NET Framework 4.7.2 or later, or any .NET Core or .NET: strings are marshalled as
- * UTF-8, which .NET Framework does from 4.7. On .NET Framework and netstandard2.0, Span<T>
- * comes from the System.Memory package.
+$header
  *
  */
 
@@ -253,6 +251,25 @@ public static partial class bgfx
 }
 }
 ]]
+
+-- What the bindings are written for. By default .NET 10 and C# 14, in bindings/cs/bgfx.cs; with
+-- the "netfx" target, .NET Framework 4.7.2, netstandard2.0 and C# 7.3, in bindings/cs/netfx/bgfx.cs.
+-- gen.gen sets it.
+local netfx = false
+
+-- Who the file is for, under its AUTO GENERATED notice.
+local headers = {
+	modern = {
+		" * Needs .NET 10 or later, and C# 14. netfx/bgfx.cs, generated from the same IDL, is for",
+		" * .NET Framework 4.7.2 and later, netstandard2.0, and C# 7.3.",
+	},
+	netfx = {
+		" * Needs .NET Framework 4.7.2 or later, or any .NET Core or .NET, and C# 7.3 or later:",
+		" * strings are marshalled as UTF-8, which .NET Framework does from 4.7. On .NET Framework",
+		" * and netstandard2.0, Span<T> comes from the System.Memory package. For .NET 10 and C# 14,",
+		" * use ../bgfx.cs, generated from the same IDL.",
+	},
+}
 
 -- Says what the generator left out of the bindings, where the IDL is something its rules don't
 -- make sense of: stopping would stop `genie idl` generating every other binding too.
@@ -860,6 +877,7 @@ end
 -- Types are declared in the namespace, the API in the bgfx class, and the declarations in
 -- the Native class inside it.
 local sections = {
+	header = function() return table.concat(headers[netfx and "netfx" or "modern"], "\n") end,
 	types = function() return gen_section(idl.types, converter.types, "") end,
 	funcs = function() return gen_section(idl.funcs, converter.funcs, "\t\t") end,
 }
@@ -874,7 +892,15 @@ local function indent_namespace(code)
 	return head .. body:gsub("[^\n]+", "\t%0") .. tail
 end
 
-function gen.gen()
+-- Starts a run of the generator afresh. Assigned at the end of the file, once what it resets is
+-- declared.
+local reset
+
+-- The bindings for a target: nil for .NET 10 and C# 14, or "netfx".
+function gen.gen(target)
+	assert(target == nil or target == "netfx", "No C# target " .. tostring(target))
+	netfx = target == "netfx"
+	reset()
 	local r = csharp_template:gsub("$(%l+)", function(what)
 		return sections[what]()
 	end)
@@ -2961,6 +2987,18 @@ sections.interfaces = function()
 	return table.concat(lines, "\n")
 end
 
+-- What one run of the generator works out as it goes, started afresh for the next: the flag
+-- types FlagBlock combines, and the names doc comments are written with, which depend on the
+-- target.
+reset = function()
+	for _, v in ipairs(combined) do
+		combined[v] = {}
+	end
+	lastCombinedFlag = nil
+	doc_types, doc_funcs = nil, nil
+	doc_scopes = setmetatable({}, { __mode = "k" })
+end
+
 -- printtable("idl types", idl.types)
 -- printtable("idl funcs", idl.funcs)
 
@@ -2971,9 +3009,10 @@ function gen.write(codes, outputfile)
 	print("Generating: " .. outputfile)
 end
 
-if (...) == nil then
-	-- run `lua bindings-cs.lua` in command line
-	print(gen.gen())
+local target = ...
+if target == nil or target == "netfx" then
+	-- run `lua bindings-cs.lua`, or `lua bindings-cs.lua netfx`, in command line
+	print(gen.gen(target))
 end
 
 return gen

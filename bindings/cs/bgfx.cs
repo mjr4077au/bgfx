@@ -7,9 +7,8 @@
  *
  * AUTO GENERATED! DO NOT EDIT!
  *
- * Needs .NET Framework 4.7.2 or later, or any .NET Core or .NET: strings are marshalled as
- * UTF-8, which .NET Framework does from 4.7. On .NET Framework and netstandard2.0, Span<T>
- * comes from the System.Memory package.
+ * Needs .NET 10 or later, and C# 14. netfx/bgfx.cs, generated from the same IDL, is for
+ * .NET Framework 4.7.2 and later, netstandard2.0, and C# 7.3.
  *
  */
 
