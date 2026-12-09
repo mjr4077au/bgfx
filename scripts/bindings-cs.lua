@@ -882,14 +882,24 @@ local sections = {
 	funcs = function() return gen_section(idl.funcs, converter.funcs, "\t\t") end,
 }
 
--- Everything in the namespace is indented once. The templates and converters are written
--- from the namespace's column, so it's done on the way out. A file-scoped namespace would do
--- without, but needs C# 10.
-local function indent_namespace(code)
+-- The templates and converters are written from the namespace's column, and the namespace is
+-- put around them on the way out. For .NET 10 it's file-scoped. A file-scoped namespace needs C#
+-- 10, so for netfx, and in bgfx_dllname.cs, which both targets use, everything in the namespace
+-- is indented once.
+local function namespace_parts(code)
 	local head, body, tail = code:match "^(.-\nnamespace Bgfx\n{\n)(.*)(\n}%s*)$"
 	assert(head, "No namespace to indent")
-	body = body:gsub("\n+$", "")
+	return head, body:gsub("\n+$", ""), tail
+end
+
+local function indent_namespace(code)
+	local head, body, tail = namespace_parts(code)
 	return head .. body:gsub("[^\n]+", "\t%0") .. tail
+end
+
+local function file_scoped_namespace(code)
+	local head, body = namespace_parts(code)
+	return head:gsub("\n{\n$", ";\n\n") .. body .. "\n"
 end
 
 -- Starts a run of the generator afresh. Assigned at the end of the file, once what it resets is
@@ -906,7 +916,7 @@ function gen.gen(target)
 	end)
 	-- indenting blank lines leaves trailing whitespace, and so do empty IDL comment lines
 	r = r:gsub("[ \t]+\n", "\n")
-	return indent_namespace(r)
+	return netfx and indent_namespace(r) or file_scoped_namespace(r)
 end
 
 function gen.gen_dllname()
