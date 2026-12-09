@@ -256,32 +256,15 @@ public static partial class bgfx
 {
 	// A string bgfx returns or passes: UTF-8, NUL terminated, and bgfx's to keep. bgfx never hands
 	// out NULL for one, and if it did, it would be the empty string.
-	internal static unsafe string Utf8ToString(nint ptr)
-	{
-		if (ptr == 0)
-		{
-			return "";
-		}
-
-		byte* str = (byte*)ptr;
-		int len = 0;
-		while (str[len] != 0)
-		{
-			++len;
-		}
-
-		return System.Text.Encoding.UTF8.GetString(str, len);
-	}
+	internal static string Utf8ToString(nint ptr)
+		=> Marshal.PtrToStringUTF8(ptr) ?? "";
 
 	// A string bgfx passes that it never changes or frees, a source file's path: decoded the first
 	// time, and kept, as there are only so many.
 	internal static string LiteralToString(nint ptr)
-		=> ptr == 0 ? "" : literals.GetOrAdd(ptr, decodeLiteral);
+		=> ptr == 0 ? "" : literals.GetOrAdd(ptr, Utf8ToString);
 
-	private static readonly System.Collections.Concurrent.ConcurrentDictionary<nint, string> literals
-		= new System.Collections.Concurrent.ConcurrentDictionary<nint, string>();
-
-	private static readonly Func<nint, string> decodeLiteral = Utf8ToString;
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<nint, string> literals = new();
 
 	// A span copied into memory bgfx owns, for a function taking `const Memory*`. Unlike a
 	// reference, the span only has to live as long as the call. bgfx can't copy nothing, and
@@ -303,6 +286,7 @@ public static partial class bgfx
 	// can't read a va_list. Outside Windows a va_list can be read only once, so a message longer
 	// than the buffer is cut short there; on Windows it's formatted again, at its length. With no
 	// C runtime to call, it's the format as it is.
+	[SkipLocalsInit]
 	internal static unsafe string FormatVargs(nint format, nint argList)
 	{
 		const int size = 2048;
@@ -358,8 +342,8 @@ internal static unsafe partial class Native
 	// its headers, and calls what it exports with C99's behaviour and no locale.
 	internal static unsafe partial class Crt
 	{
-		internal static readonly bool Windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
-		private static readonly bool MacOS = RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
+		internal static readonly bool Windows = OperatingSystem.IsWindows();
+		private static readonly bool MacOS = OperatingSystem.IsMacOS();
 
 		private const ulong StandardSnprintfBehavior = 1UL << 1;
 
