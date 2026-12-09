@@ -12879,14 +12879,12 @@ public partial struct Init
 	/// <summary>
 	/// Fill Init struct with default values, before using it to initialize the library.
 	/// </summary>
-	public static Init Default
+	/// <remarks>
+	/// <c>default(Init)</c>, and the elements of a new array, aren't constructed, and are zero.
+	/// </remarks>
+	public Init()
 	{
-		get
-		{
-			var value = new Init();
-			Native.init_ctor(ref value);
-			return value;
-		}
+		Native.init_ctor(ref this);
 	}
 }
 

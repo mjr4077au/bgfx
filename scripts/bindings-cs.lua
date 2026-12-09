@@ -2788,8 +2788,8 @@ sections.methods = function()
 		table.insert(extensions[typename], method)
 	end
 
-	-- A struct's constructor, `initCtor` for Init, is its Default: C# 7.3 has no parameterless
-	-- struct constructors.
+	-- A struct's constructor, `initCtor` for Init, is its parameterless constructor (C# 10), so
+	-- `new Init()` is what `bgfx::Init init;` is in C++. C# 7.3 has none, so for netfx it's Default.
 	local defaults = {}
 
 	for _, func in ipairs(idl.funcs) do
@@ -2848,6 +2848,17 @@ sections.methods = function()
 				yield("/// " .. doc_text(rename_args(func, line), func))
 			end
 			yield("/// </summary>")
+		end
+		if not netfx then
+			-- written here, not IDL prose, so not escaped
+			yield("/// <remarks>")
+			yield("/// <c>default(" .. typename .. ")</c>, and the elements of a new array, aren't constructed, and are zero.")
+			yield("/// </remarks>")
+			yield("public " .. typename .. "()")
+			yield("{")
+			yield("\t" .. native() .. func.cname .. "(ref this);")
+			yield("}")
+			return
 		end
 		yield("public static " .. typename .. " Default")
 		yield("{")
