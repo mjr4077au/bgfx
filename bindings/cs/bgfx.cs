@@ -12,6 +12,8 @@
  *
  */
 
+#nullable enable
+
 using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -4086,7 +4088,7 @@ public unsafe partial struct Init
 	/// Provide application specific callback interface.
 	/// See: `Callback`
 	/// </summary>
-	public Callback Callback
+	public Callback? Callback
 	{
 		get => Callback.FromInterface(callback);
 		set => callback = Callback.InterfaceOf(value);
@@ -4099,7 +4101,7 @@ public unsafe partial struct Init
 	/// specified, bgfx uses the CRT allocator. Bgfx assumes
 	/// custom allocator is thread safe.
 	/// </summary>
-	public Allocator Allocator
+	public Allocator? Allocator
 	{
 		get => Allocator.FromInterface(allocator);
 		set => allocator = Allocator.InterfaceOf(value);
@@ -5249,12 +5251,13 @@ public partial struct BufferHandle
 /// </summary>
 public static partial class bgfx
 {
-	// A string bgfx returns: UTF-8, NUL terminated, and bgfx's to keep.
+	// A string bgfx returns or passes: UTF-8, NUL terminated, and bgfx's to keep. bgfx never hands
+	// out NULL for one, and if it did, it would be the empty string.
 	internal static unsafe string Utf8ToString(nint ptr)
 	{
 		if (ptr == 0)
 		{
-			return null;
+			return "";
 		}
 
 		byte* str = (byte*)ptr;
@@ -5270,7 +5273,7 @@ public static partial class bgfx
 	// A string bgfx passes that it never changes or frees, a source file's path: decoded the first
 	// time, and kept, as there are only so many.
 	internal static string LiteralToString(nint ptr)
-		=> ptr == 0 ? null : literals.GetOrAdd(ptr, decodeLiteral);
+		=> ptr == 0 ? "" : literals.GetOrAdd(ptr, decodeLiteral);
 
 	private static readonly System.Collections.Concurrent.ConcurrentDictionary<nint, string> literals
 		= new System.Collections.Concurrent.ConcurrentDictionary<nint, string>();
@@ -15463,7 +15466,7 @@ public abstract unsafe class Callback
 
 	private nint self;
 
-	internal static nint InterfaceOf(Callback value)
+	internal static nint InterfaceOf(Callback? value)
 	{
 		if (value == null)
 		{
@@ -15487,7 +15490,7 @@ public abstract unsafe class Callback
 
 	// The object a C interface holds, or null when this class didn't make the C interface, and
 	// it holds no object: its vtbl isn't one of this class's.
-	internal static Callback FromInterface(nint self)
+	internal static Callback? FromInterface(nint self)
 	{
 		if (self == 0)
 		{
@@ -15595,7 +15598,7 @@ public abstract unsafe class Allocator
 
 	private nint self;
 
-	internal static nint InterfaceOf(Allocator value)
+	internal static nint InterfaceOf(Allocator? value)
 	{
 		if (value == null)
 		{
@@ -15619,7 +15622,7 @@ public abstract unsafe class Allocator
 
 	// The object a C interface holds, or null when this class didn't make the C interface, and
 	// it holds no object: its vtbl isn't one of this class's.
-	internal static Allocator FromInterface(nint self)
+	internal static Allocator? FromInterface(nint self)
 	{
 		if (self == 0)
 		{

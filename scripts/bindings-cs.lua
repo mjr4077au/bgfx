@@ -239,6 +239,8 @@ $header
  *
  */
 
+#nullable enable
+
 using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -252,12 +254,13 @@ $types
 /// </summary>
 public static partial class bgfx
 {
-	// A string bgfx returns: UTF-8, NUL terminated, and bgfx's to keep.
+	// A string bgfx returns or passes: UTF-8, NUL terminated, and bgfx's to keep. bgfx never hands
+	// out NULL for one, and if it did, it would be the empty string.
 	internal static unsafe string Utf8ToString(nint ptr)
 	{
 		if (ptr == 0)
 		{
-			return null;
+			return "";
 		}
 
 		byte* str = (byte*)ptr;
@@ -273,7 +276,7 @@ public static partial class bgfx
 	// A string bgfx passes that it never changes or frees, a source file's path: decoded the first
 	// time, and kept, as there are only so many.
 	internal static string LiteralToString(nint ptr)
-		=> ptr == 0 ? null : literals.GetOrAdd(ptr, decodeLiteral);
+		=> ptr == 0 ? "" : literals.GetOrAdd(ptr, decodeLiteral);
 
 	private static readonly System.Collections.Concurrent.ConcurrentDictionary<nint, string> literals
 		= new System.Collections.Concurrent.ConcurrentDictionary<nint, string>();
@@ -1579,9 +1582,10 @@ function converter.types(typ)
 			elseif interface_of(member.fulltype) then
 				-- A pointer to an interface C# implements, Init's callback: a property of the
 				-- class, over the C interface bgfx is handed, kept private for the same reason.
+				-- Null is none, and bgfx's own.
 				local storage = (csKeywords[member.name] and "@" or "") .. member.name
 				local class = interface_class(interface_of(member.fulltype))
-				yield("\tpublic " .. class .. " " .. field_name(member.name))
+				yield("\tpublic " .. class .. (netfx and "" or "?") .. " " .. field_name(member.name))
 				yield("\t{")
 				yield("\t\tget => " .. class .. ".FromInterface(" .. storage .. ");")
 				yield("\t\tset => " .. storage .. " = " .. class .. ".InterfaceOf(value);")
@@ -3152,7 +3156,7 @@ local function yield_interface_vtbl(class, vfuncs, all_params, any_default)
 	yield("")
 	yield("private nint self;")
 	yield("")
-	yield("internal static nint InterfaceOf(" .. class .. " value)")
+	yield("internal static nint InterfaceOf(" .. class .. "? value)")
 	yield("{")
 	yield("\tif (value == null)")
 	yield("\t{")
@@ -3176,7 +3180,7 @@ local function yield_interface_vtbl(class, vfuncs, all_params, any_default)
 	yield("")
 	yield("// The object a C interface holds, or null when this class didn't make the C interface, and")
 	yield("// it holds no object: its vtbl isn't one of this class's.")
-	yield("internal static " .. class .. " FromInterface(nint self)")
+	yield("internal static " .. class .. "? FromInterface(nint self)")
 	yield("{")
 	yield("\tif (self == 0)")
 	yield("\t{")
