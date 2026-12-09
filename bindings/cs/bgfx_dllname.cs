@@ -9,7 +9,7 @@
  *
  * Include this file in your build if you want to use the default DllImport
  * names of bgfx.dll and bgfx_debug.dll.  Otherwise, define your own
- * partial class like the below with a const DllName for your use.
+ * partial class like the below with an internal const DllName for your use.
  *
  */
 
@@ -18,9 +18,9 @@ namespace Bgfx
 	public static partial class bgfx
 	{
 	#if DEBUG
-		const string DllName = "bgfx_debug.dll";
+		internal const string DllName = "bgfx_debug.dll";
 	#else
-		const string DllName = "bgfx.dll";
+		internal const string DllName = "bgfx.dll";
 	#endif
 	}
 }

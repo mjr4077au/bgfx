@@ -40,7 +40,8 @@ end
 local function interface_class(iface)
 	return ((iface.name:match "([%w_]+)$"):gsub("I$", ""))
 end
-local csharp_template = [[
+-- The file for .NET Framework 4.7.2, netstandard2.0 and C# 7.3.
+local netfx_template = [[
 /*
  * Copyright 2011-2026 Branimir Karadzic. All rights reserved.
  * License: https://github.com/bkaradzic/bgfx/blob/master/LICENSE
@@ -223,6 +224,197 @@ $interfaces
 }
 ]]
 
+-- The file for .NET 10 and C# 14.
+local modern_template = [[
+/*
+ * Copyright 2011-2026 Branimir Karadzic. All rights reserved.
+ * License: https://github.com/bkaradzic/bgfx/blob/master/LICENSE
+ */
+
+/*
+ *
+ * AUTO GENERATED! DO NOT EDIT!
+ *
+$header
+ *
+ */
+
+using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
+namespace Bgfx
+{
+$types
+
+/// <summary>
+/// The bgfx API: the functions C++ declares in namespace `bgfx`, under their C++ names.
+/// </summary>
+public static partial class bgfx
+{
+	// A string bgfx returns: UTF-8, NUL terminated, and bgfx's to keep.
+	internal static unsafe string Utf8ToString(IntPtr ptr)
+	{
+		if (ptr == IntPtr.Zero)
+		{
+			return null;
+		}
+
+		byte* str = (byte*)ptr;
+		int len = 0;
+		while (str[len] != 0)
+		{
+			++len;
+		}
+
+		return System.Text.Encoding.UTF8.GetString(str, len);
+	}
+
+	// A string bgfx passes that it never changes or frees, a source file's path: decoded the first
+	// time, and kept, as there are only so many.
+	internal static string LiteralToString(IntPtr ptr)
+		=> ptr == IntPtr.Zero ? null : literals.GetOrAdd(ptr, decodeLiteral);
+
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<IntPtr, string> literals
+		= new System.Collections.Concurrent.ConcurrentDictionary<IntPtr, string>();
+
+	private static readonly Func<IntPtr, string> decodeLiteral = Utf8ToString;
+
+	// A span copied into memory bgfx owns, for a function taking `const Memory*`. Unlike a
+	// reference, the span only has to live as long as the call. bgfx can't copy nothing, and
+	// only asserts so in a debug build.
+	internal static unsafe Memory* CopyOf<T>(ReadOnlySpan<T> data, string paramName) where T : unmanaged
+	{
+		if (data.IsEmpty)
+		{
+			throw new ArgumentException("bgfx can't copy an empty span.", paramName);
+		}
+
+		fixed (T* ptr = data)
+		{
+			return Native.copy(ptr, checked((uint)((long)data.Length * sizeof(T))));
+		}
+	}
+
+	// A `printf` format and its va_list as a string, formatted by the C runtime's vsnprintf: C#
+	// can't read a va_list. Outside Windows a va_list can be read only once, so a message longer
+	// than the buffer is cut short there; on Windows it's formatted again, at its length. With no
+	// C runtime to call, it's the format as it is.
+	internal static unsafe string FormatVargs(IntPtr format, IntPtr argList)
+	{
+		const int size = 2048;
+		byte* buffer = stackalloc byte[size];
+		int len;
+		try
+		{
+			len = Native.Crt.Vsnprintf(buffer, size, format, argList);
+			if (len >= size && Native.Crt.Windows)
+			{
+				byte[] longer = new byte[len + 1];
+				fixed (byte* ptr = longer)
+				{
+					return System.Text.Encoding.UTF8.GetString(ptr, Native.Crt.Vsnprintf(ptr, longer.Length, format, argList));
+				}
+			}
+		}
+		catch (DllNotFoundException)
+		{
+			return Utf8ToString(format);
+		}
+		catch (EntryPointNotFoundException)
+		{
+			return Utf8ToString(format);
+		}
+
+		return len < 0
+			? Utf8ToString(format)
+			: System.Text.Encoding.UTF8.GetString(buffer, Math.Min(len, size - 1));
+	}
+
+	$api
+}
+
+/// <summary>
+/// The C API as declared, for what the API in <see cref="bgfx"/> doesn't offer. Internal, so it
+/// stays out of the public surface of a library built on these bindings, and reachable from the
+/// assembly that compiles them.
+/// </summary>
+/// <remarks>
+/// Not in <see cref="bgfx"/>, as the LibraryImport generator declares the class of every method
+/// it implements again, and a type named in lower case is a warning each time it's declared.
+/// </remarks>
+internal static unsafe partial class Native
+{
+	// bgfx_dllname.cs's, or the application's own.
+	private const string DllName = bgfx.DllName;
+
+	$funcs
+
+	// C99's vsnprintf, which returns the length it needs, from the C runtime of each platform.
+	// A va_list is passed as a pointer on every one of them. The UCRT's vsnprintf is inline in
+	// its headers, and calls what it exports with C99's behaviour and no locale.
+	internal static unsafe partial class Crt
+	{
+		internal static readonly bool Windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+		private static readonly bool MacOS = RuntimeInformation.IsOSPlatform(OSPlatform.OSX);
+
+		private const ulong StandardSnprintfBehavior = 1UL << 1;
+
+		// Not glibc, the C library of Android, musl and the BSDs, once it's been looked for.
+		private static bool notGlibc;
+
+		internal static int Vsnprintf(byte* buffer, int size, IntPtr format, IntPtr argList)
+		{
+			var count = (UIntPtr)(uint)size;
+			if (Windows)
+			{
+				return Ucrt(StandardSnprintfBehavior, buffer, count, format, IntPtr.Zero, argList);
+			}
+			else if (MacOS)
+			{
+				return LibSystem(buffer, count, format, argList);
+			}
+			else if (!notGlibc)
+			{
+				// not found before it's called, so the va_list is still unread
+				try
+				{
+					return Glibc(buffer, count, format, argList);
+				}
+				catch (DllNotFoundException)
+				{
+					notGlibc = true;
+				}
+			}
+
+			return Libc(buffer, count, format, argList);
+		}
+
+		[LibraryImport("ucrtbase.dll", EntryPoint = "__stdio_common_vsprintf")]
+		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+		private static partial int Ucrt(ulong options, byte* buffer, UIntPtr count, IntPtr format, IntPtr locale, IntPtr argList);
+
+		[LibraryImport("/usr/lib/libSystem.dylib", EntryPoint = "vsnprintf")]
+		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+		private static partial int LibSystem(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
+
+		[LibraryImport("libc.so.6", EntryPoint = "vsnprintf")]
+		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+		private static partial int Glibc(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
+
+		// "libc" is the C library by whatever name it has: the runtime resolves it to libc.so on
+		// Android and musl, and libc.so.7 on FreeBSD.
+		[LibraryImport("libc", EntryPoint = "vsnprintf")]
+		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+		private static partial int Libc(byte* buffer, UIntPtr count, IntPtr format, IntPtr argList);
+	}
+}
+
+$methods
+$interfaces
+}
+]]
+
 local csharp_dllname_template = [[
 /*
  * Copyright 2011-2026 Branimir Karadzic. All rights reserved.
@@ -235,7 +427,7 @@ local csharp_dllname_template = [[
  *
  * Include this file in your build if you want to use the default DllImport
  * names of bgfx.dll and bgfx_debug.dll.  Otherwise, define your own
- * partial class like the below with a const DllName for your use.
+ * partial class like the below with an internal const DllName for your use.
  *
  */
 
@@ -244,9 +436,9 @@ namespace Bgfx
 public static partial class bgfx
 {
 #if DEBUG
-	const string DllName = "bgfx_debug.dll";
+	internal const string DllName = "bgfx_debug.dll";
 #else
-	const string DllName = "bgfx.dll";
+	internal const string DllName = "bgfx.dll";
 #endif
 }
 }
@@ -357,8 +549,11 @@ local function enum_macro(typ, item)
 end
 
 -- bgfx takes strings as UTF-8. `LPStr` would marshal them in the system's ANSI code page on
--- Windows, and as UTF-8 everywhere else. `LPUTF8Str` is a constant the template declares.
-local utf8_string = "[MarshalAs(LPUTF8Str)] string"
+-- Windows, and as UTF-8 everywhere else. `LPUTF8Str` is a constant the netfx template declares.
+-- For .NET 10, a LibraryImport taking a string says how to marshal it, StringMarshalling.Utf8.
+local function utf8_string()
+	return netfx and "[MarshalAs(LPUTF8Str)] string" or "string"
+end
 
 local function convert_type_0(arg)
 
@@ -383,13 +578,13 @@ local function convert_type_0(arg)
 	elseif arg.ctype == "bgfx_caps_gpu_t" then
 	    return arg.ctype:gsub("bgfx_caps_gpu_t", "uint")
 	elseif arg.ctype == "const char*" then
-		return utf8_string
+		return utf8_string()
 	elseif hasPrefix(arg.ctype, "char") then
 		return arg.ctype:gsub("char", "byte")
 	elseif hasSuffix(arg.fulltype, "Handle") then
 		return arg.fulltype
 	elseif arg.ctype == "..." then
-		return utf8_string .. " args"
+		return utf8_string() .. " args"
 	elseif arg.ctype == "va_list"
 		or arg.fulltype == "bx::AllocatorI*"
 		or arg.fulltype == "CallbackI*"
@@ -426,7 +621,7 @@ end
 
 local function convert_ret_type(arg)
 	local ctype = convert_type(arg)
-	if ctype == utf8_string then
+	if ctype == utf8_string() then
 		return "IntPtr"
 	end
 	return ctype
@@ -742,26 +937,44 @@ end
 local function yield_optional_remarks(func, form)
 	yield_remarks({ optional_remarks(func, form) })
 end
+-- For .NET 10 a declaration is a LibraryImport, its marshalling generated when it's compiled
+-- rather than when it's first called, which trimming and NativeAOT can see. Everything it passes
+-- is blittable but strings and bools, and those say how they're marshalled. Runtime marshalling
+-- stays enabled, as DisableRuntimeMarshalling is an assembly's, and these bindings are compiled
+-- into the application's own assembly.
 local function yield_pinvoke(func, convert, byref)
 	local args = {}
 	if func.this ~= nil then
 		args[1] = this_arg(func, byref)
 	end
 	for _, arg in ipairs(func.args) do
-		table.insert(args, convert(arg))
+		local decl = convert(arg)
+		-- a bool passed by value marshals as a 4 byte BOOL by default, and a LibraryImport has
+		-- no default
+		if not netfx and decl:match "^bool " then
+			decl = "[MarshalAs(UnmanagedType.I1)] " .. decl
+		end
+		table.insert(args, decl)
 	end
 
-	yield("[DllImport(DllName, EntryPoint=\"bgfx_" .. func.cname .. "\", CallingConvention = CallingConvention.Cdecl)]")
+	local params = table.concat(args, ", ")
+	if netfx then
+		yield("[DllImport(DllName, EntryPoint=\"bgfx_" .. func.cname .. "\", CallingConvention = CallingConvention.Cdecl)]")
+	else
+		local strings = params:find("%f[%w]string%f[^%w]") and ", StringMarshalling = StringMarshalling.Utf8" or ""
+		yield("[LibraryImport(DllName, EntryPoint = \"bgfx_" .. func.cname .. "\"" .. strings .. ")]")
+		yield("[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]")
+	end
 
 	if func.ret.cpptype == "bool" then
 		yield("[return: MarshalAs(UnmanagedType.I1)]")
 	end
 
-	local decl = convert_ret_type(func.ret) .. " " .. func.cname
-		.. "(" .. table.concat(args, ", ") .. ");"
+	local decl = convert_ret_type(func.ret) .. " " .. func.cname .. "(" .. params .. ");"
 
 	-- `unsafe` is only needed by a declaration that actually mentions a pointer
-	yield("public static extern " .. (decl:find("%*") and "unsafe " or "") .. decl)
+	local unsafe = decl:find("%*") and "unsafe " or ""
+	yield("public static " .. (netfx and ("extern " .. unsafe) or (unsafe .. "partial ")) .. decl)
 end
 
 
@@ -875,11 +1088,11 @@ local function gen_section(objects, convert, indent)
 end
 
 -- Types are declared in the namespace, the API in the bgfx class, and the declarations in
--- the Native class inside it.
+-- the Native class, inside bgfx for netfx, and in the namespace for .NET 10.
 local sections = {
 	header = function() return table.concat(headers[netfx and "netfx" or "modern"], "\n") end,
 	types = function() return gen_section(idl.types, converter.types, "") end,
-	funcs = function() return gen_section(idl.funcs, converter.funcs, "\t\t") end,
+	funcs = function() return gen_section(idl.funcs, converter.funcs, netfx and "\t\t" or "\t") end,
 }
 
 -- The templates and converters are written from the namespace's column, and the namespace is
@@ -911,7 +1124,7 @@ function gen.gen(target)
 	assert(target == nil or target == "netfx", "No C# target " .. tostring(target))
 	netfx = target == "netfx"
 	reset()
-	local r = csharp_template:gsub("$(%l+)", function(what)
+	local r = (netfx and netfx_template or modern_template):gsub("$(%l+)", function(what)
 		return sections[what]()
 	end)
 	-- indenting blank lines leaves trailing whitespace, and so do empty IDL comment lines
@@ -1409,8 +1622,10 @@ end
 -- above, which keep the C API's.
 
 -- Where the declarations are, qualified: a parameter can share a declaration's name, `init`
--- in `Init(in Init init)`.
-local native = "bgfx.Native."
+-- in `Init(in Init init)`. For .NET 10, Native is in the namespace.
+local function native()
+	return netfx and "bgfx.Native." or "Native."
+end
 
 local function pascal(name)
 	return name:sub(1, 1):upper() .. name:sub(2)
@@ -1765,7 +1980,7 @@ end
 -- `memory` copies a span for the `const Memory*` argument.
 local function yield_api(func, form, name, opts, memory)
 	local params = form_params(func, form, memory)
-	local prefix = opts.prefix or native
+	local prefix = opts.prefix or native()
 
 	local omit = params.omit
 	for argname in pairs(form == "span" and counted_by(func) or {}) do
@@ -1804,7 +2019,7 @@ local function yield_api(func, form, name, opts, memory)
 	local target = prefix .. func.cname .. "(" .. table.concat(call, ", ") .. ")"
 	local ret = convert_ret_type(func.ret)
 	local body
-	if convert_type(func.ret) == utf8_string then
+	if convert_type(func.ret) == utf8_string() then
 		ret = "string"
 		body = "=> bgfx.Utf8ToString(" .. target .. ");"
 	elseif opts.scope then
@@ -2363,7 +2578,7 @@ local function yield_scope(pair, methods)
 	yield("\t// Begins what it holds, so it never holds one that something else can end.")
 	yield("\tinternal " .. (signature:find("%*") and "unsafe " or "") .. signature)
 	yield("\t{")
-	yield("\t\t" .. field .. " = " .. native .. pair.begin.cname .. "(" .. table.concat(call, ", ") .. ");")
+	yield("\t\t" .. field .. " = " .. native() .. pair.begin.cname .. "(" .. table.concat(call, ", ") .. ");")
 	yield("\t}")
 	yield("")
 	yield("\t/// <summary>")
@@ -2386,7 +2601,7 @@ local function yield_scope(pair, methods)
 	yield("\t{")
 	yield("\t\tif (" .. field .. ".IsValid)")
 	yield("\t\t{")
-	yield("\t\t\t" .. native .. finish.cname .. "(" .. field .. ");")
+	yield("\t\t\t" .. native() .. finish.cname .. "(" .. field .. ");")
 	yield("\t\t}")
 	yield("\t}")
 	for _, method in ipairs(methods) do
@@ -2480,7 +2695,7 @@ sections.methods = function()
 		yield("\tget")
 		yield("\t{")
 		yield("\t\tvar value = new " .. typename .. "();")
-		yield("\t\t" .. native .. func.cname .. "(ref value);")
+		yield("\t\t" .. native() .. func.cname .. "(ref value);")
 		yield("\t\treturn value;")
 		yield("\t}")
 		yield("}")
