@@ -555,6 +555,9 @@ local function utf8_string()
 	return netfx and "[MarshalAs(LPUTF8Str)] string" or "string"
 end
 
+-- Below, and called for a function pointer's arguments.
+local convert_type
+
 local function convert_type_0(arg)
 
 	if hasTypePrefix(arg.ctype, "uint64_t") then
@@ -585,6 +588,15 @@ local function convert_type_0(arg)
 		return arg.fulltype
 	elseif arg.ctype == "..." then
 		return utf8_string() .. " args"
+	elseif not netfx and all_types[arg.fulltype] ~= nil and all_types[arg.fulltype].args ~= nil then
+		-- a function pointer the IDL declares, ReleaseFn, for .NET 10 typed: what an
+		-- UnmanagedCallersOnly method's address is
+		local typ, types = all_types[arg.fulltype], {}
+		for _, a in ipairs(typ.args) do
+			types[#types+1] = convert_type(a)
+		end
+		types[#types+1] = convert_type(typ.ret)
+		return "delegate* unmanaged[Cdecl]<" .. table.concat(types, ", ") .. ">"
 	elseif arg.ctype == "va_list"
 		or arg.fulltype == "bx::AllocatorI*"
 		or arg.fulltype == "CallbackI*"
@@ -597,7 +609,7 @@ local function convert_type_0(arg)
 	return arg.fulltype
 end
 
-local function convert_type(arg)
+function convert_type(arg)
 	local ctype = convert_type_0(arg)
 	ctype = ctype:gsub("::Enum", "")
 	ctype = ctype:gsub("const ", "")
@@ -1769,7 +1781,7 @@ local function cs_default(arg, value)
 	local ctype = convert_type(arg)
 
 	if value == "NULL" then
-		if ctype:find("%*$") then
+		if ctype:find("%*$") or ctype:match "^delegate%*" then
 			return "null"
 		elseif ctype == "IntPtr" then
 			return "default"
@@ -2942,9 +2954,14 @@ local function yield_vfunc_thunk(func, params)
 		call = "return " .. call
 	end
 
-	yield("[UnmanagedFunctionPointer(CallingConvention.Cdecl)]")
-	yield("private delegate " .. ret .. " " .. pascal(func.name) .. "Fn" .. native .. ";")
-	yield("")
+	-- For .NET 10 the thunk is called by its address, which a delegate kept alive gave before
+	if netfx then
+		yield("[UnmanagedFunctionPointer(CallingConvention.Cdecl)]")
+		yield("private delegate " .. ret .. " " .. pascal(func.name) .. "Fn" .. native .. ";")
+		yield("")
+	else
+		yield("[UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]")
+	end
 	yield("private static " .. ret .. " " .. pascal(func.name) .. "Thunk" .. native)
 	yield("{")
 	yield("\ttry")
@@ -3021,6 +3038,155 @@ public readonly unsafe struct Job
 	private static Tuple<IntPtr, JobFn> lastFn;
 }]]
 
+-- For .NET 10, the job function is called through a function pointer.
+local job_template_modern = [[
+/// <summary>
+/// The work bgfx hands <see cref="Callback.ParallelFor"/>: a job function, `bgfx::JobFn`, and the
+/// user data it's called with.
+/// </summary>
+public readonly unsafe struct Job
+{
+	// JobFn is opaque to the IDL, which would otherwise declare it in the C header a second time.
+	private readonly delegate* unmanaged[Cdecl]<uint, uint, void*, void> fn;
+	private readonly void* userData;
+
+	internal Job(IntPtr fn, IntPtr userData)
+	{
+		this.fn = (delegate* unmanaged[Cdecl]<uint, uint, void*, void>)fn;
+		this.userData = (void*)userData;
+	}
+
+	/// <summary>
+	/// Processes elements in range [begin, end). Call it from any thread, once for each piece
+	/// of the range.
+	/// </summary>
+	/// <param name="begin">First element of range.</param>
+	/// <param name="end">One past last element of range.</param>
+	/// <exception cref="InvalidOperationException">The job is <c>default</c>, not one bgfx handed out.</exception>
+	public void Invoke(uint begin, uint end)
+	{
+		if (fn == null)
+		{
+			throw new InvalidOperationException("The job is default, not one bgfx handed out, and has nothing to run.");
+		}
+
+		fn(begin, end, userData);
+	}
+}]]
+
+-- For .NET 10, the C interface of an interface the application implements, and how it's made: a
+-- vtbl of function pointers, each the address of an UnmanagedCallersOnly thunk, or null for an
+-- optional method the class doesn't override, and the object as a GCHandle<T>, in native memory.
+-- Nothing has to be kept alive for the thunks to be called. Whether a class overrides a method
+-- is the declaring type of the method a delegate for it is made for, as in the netfx bindings,
+-- with the delegate's type the compiler's.
+local function yield_interface_vtbl(class, vfuncs, all_params, any_default)
+	yield("// The C vtbl: a thunk for each virtual function, in its order.")
+	yield("private struct Vtbl")
+	yield("{")
+	for _, func in ipairs(vfuncs) do
+		local types = { "IntPtr" }
+		for _, arg in ipairs(func.args) do
+			types[#types+1] = vfunc_native_type(arg)
+		end
+		types[#types+1] = vfunc_native_type(func.ret)
+		yield("\tpublic delegate* unmanaged[Cdecl]<" .. table.concat(types, ", ") .. "> "
+			.. (csKeywords[func.name] and "@" or "") .. func.name .. ";")
+	end
+	yield("}")
+	yield("")
+	yield("// The vtbl of each class derived from this one, by the class.")
+	yield("private static readonly System.Collections.Generic.Dictionary<Type, IntPtr> vtbls = new();")
+	yield("")
+	yield("private static Vtbl* VtblOf(" .. class .. " value)")
+	yield("{")
+	yield("\tlock (vtbls)")
+	yield("\t{")
+	yield("\t\tif (!vtbls.TryGetValue(value.GetType(), out IntPtr found))")
+	yield("\t\t{")
+	yield("\t\t\tvar vtbl = (Vtbl*)NativeMemory.Alloc((nuint)sizeof(Vtbl));")
+	for ii, func in ipairs(vfuncs) do
+		local entry = "&" .. pascal(func.name) .. "Thunk"
+		if has_default(func, all_params[ii]) then
+			entry = "Overrides(value." .. all_params[ii].csname .. ") ? " .. entry .. " : null"
+		end
+		yield("\t\t\tvtbl->" .. (csKeywords[func.name] and "@" or "") .. func.name .. " = " .. entry .. ";")
+	end
+	yield("\t\t\tfound = (IntPtr)vtbl;")
+	yield("\t\t\tvtbls.Add(value.GetType(), found);")
+	yield("\t\t}")
+	yield("")
+	yield("\t\treturn (Vtbl*)found;")
+	yield("\t}")
+	yield("}")
+	yield("")
+	if any_default then
+		yield("// Whether the method a delegate was made for, which is the override when there's one, is")
+		yield("// declared by a class derived from this one.")
+		yield("private static bool Overrides(Delegate method)")
+		yield("\t=> method.Method.DeclaringType != typeof(" .. class .. ");")
+		yield("")
+	end
+	yield("// The C interface bgfx is handed: the vtbl, and then this object.")
+	yield("private struct Interface")
+	yield("{")
+	yield("\tpublic Vtbl* Vtbl;")
+	yield("\tpublic GCHandle<" .. class .. "> Object;")
+	yield("}")
+	yield("")
+	yield("private IntPtr self;")
+	yield("")
+	yield("internal static IntPtr InterfaceOf(" .. class .. " value)")
+	yield("{")
+	yield("\tif (value == null)")
+	yield("\t{")
+	yield("\t\treturn IntPtr.Zero;")
+	yield("\t}")
+	yield("")
+	yield("\tif (value.self == IntPtr.Zero)")
+	yield("\t{")
+	yield("\t\tvar created = (Interface*)NativeMemory.Alloc((nuint)sizeof(Interface));")
+	yield("\t\tcreated->Vtbl = VtblOf(value);")
+	yield("\t\tcreated->Object = new GCHandle<" .. class .. ">(value);")
+	yield("\t\tif (System.Threading.Interlocked.CompareExchange(ref value.self, (IntPtr)created, IntPtr.Zero) != IntPtr.Zero)")
+	yield("\t\t{")
+	yield("\t\t\tcreated->Object.Dispose();")
+	yield("\t\t\tNativeMemory.Free(created);")
+	yield("\t\t}")
+	yield("\t}")
+	yield("")
+	yield("\treturn value.self;")
+	yield("}")
+	yield("")
+	yield("// The object a C interface holds, or null when this class didn't make the C interface, and")
+	yield("// it holds no object: its vtbl isn't one of this class's.")
+	yield("internal static " .. class .. " FromInterface(IntPtr self)")
+	yield("{")
+	yield("\tif (self == IntPtr.Zero)")
+	yield("\t{")
+	yield("\t\treturn null;")
+	yield("\t}")
+	yield("")
+	yield("\tlock (vtbls)")
+	yield("\t{")
+	yield("\t\tif (!vtbls.ContainsValue((IntPtr)((Interface*)self)->Vtbl))")
+	yield("\t\t{")
+	yield("\t\t\treturn null;")
+	yield("\t\t}")
+	yield("\t}")
+	yield("")
+	yield("\treturn Of(self);")
+	yield("}")
+	yield("")
+	yield("// The object the C interface bgfx called through holds, which this class made.")
+	yield("private static " .. class .. " Of(IntPtr self)")
+	yield("\t=> ((Interface*)self)->Object.Target;")
+	yield("")
+	yield("// An exception can't unwind through bgfx, which called the thunk.")
+	yield("private static void Threw(Exception exception)")
+	yield("\t=> Environment.FailFast(\"A bgfx " .. class .. " threw \" + exception.GetType() + \": \" + exception.Message, exception);")
+end
+
 -- An interface the application implements, CallbackI, as an abstract class C# derives from,
 -- Callback. bgfx calls it through a C interface: a vtbl pointer, here followed by the object's
 -- GCHandle. The vtbl is the class's thunks, in static fields so they're never collected, each
@@ -3069,6 +3235,11 @@ local function yield_interface(iface)
 	for ii, func in ipairs(vfuncs) do
 		yield_indented(yield_vfunc_thunk, func, all_params[ii])
 		yield("")
+	end
+	if not netfx then
+		yield_indented(yield_interface_vtbl, class, vfuncs, all_params, any_default)
+		yield("}")
+		return
 	end
 	yield("\t// The thunks, in the order of the C vtbl, in fields so they're never collected.")
 	for _, func in ipairs(vfuncs) do
@@ -3195,7 +3366,7 @@ sections.interfaces = function()
 	local lines = {}
 	local co = coroutine.wrap(function()
 		if uses_job() then
-			yield(job_template)
+			yield(netfx and job_template or job_template_modern)
 			yield("")
 		end
 		for _, iface in ipairs(idl.interfaces) do
