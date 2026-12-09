@@ -279,8 +279,18 @@ local function xml_escape(text)
 	return (text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
 end
 
--- A `<summary>` of IDL comment lines, or nothing when there are none.
-local function yield_summary(lines, prefix)
+-- IDL prose names things as C++ and C do. Assigned below, once what it looks them up in is.
+local csharp_names
+
+-- IDL prose as a doc comment says it: in C# names, and escaped. `context` is the comment the
+-- text is part of, its lines or the function it documents, for the names it makes bare ones mean.
+local function doc_text(text, context)
+	return xml_escape(csharp_names(text, context))
+end
+
+-- A `<summary>` of IDL comment lines, or nothing when there are none. Lines the generator
+-- writes `as_written`, naming the C macro a value is, keep that name.
+local function yield_summary(lines, prefix, as_written)
 	if lines == nil or #lines == 0 then
 		return
 	end
@@ -288,7 +298,7 @@ local function yield_summary(lines, prefix)
 	prefix = prefix or ""
 	coroutine.yield(prefix .. "/// <summary>")
 	for _, line in ipairs(lines) do
-		coroutine.yield(prefix .. "/// " .. xml_escape(line))
+		coroutine.yield(prefix .. "/// " .. (as_written and xml_escape(line) or doc_text(line, lines)))
 	end
 	coroutine.yield(prefix .. "/// </summary>")
 end
@@ -649,7 +659,7 @@ local function yield_doc(func, omit, aliases)
 
 	yield("/// <summary>")
 	for _, line in ipairs(func.comments) do
-		yield("/// " .. xml_escape(rename_args(func, line)))
+		yield("/// " .. doc_text(rename_args(func, line), func))
 	end
 	yield("/// </summary>")
 	yield("///")
@@ -658,7 +668,7 @@ local function yield_doc(func, omit, aliases)
 
 	for _, arg in ipairs(func.args) do
 		if arg.comment ~= nil and not (omit and omit[arg.name]) then
-			local comment = xml_escape(rename_args(func, table.concat(arg.comment, " ")))
+			local comment = doc_text(rename_args(func, table.concat(arg.comment, " ")), func)
 
 			yield("/// <param name=\"" .. doc_name(arg.name) .. "\">" .. comment .. "</param>")
 			for _, alias in ipairs(aliases and aliases[arg.name] or {}) do
@@ -903,7 +913,8 @@ local function FlagBlock(typ)
 	-- what the IDL says about the flags, or which C macros they are
 	local cprefix = "BGFX_" .. (typ.cname or to_underscorecase(typ.name):upper())
 	yield_summary(typ.comments or (typ.desc and { typ.desc .. "." })
-		or { "`" .. cprefix .. (typ.exclusive and "_*` values." or "_*` flags.") })
+		or { "`" .. cprefix .. (typ.exclusive and "_*` values." or "_*` flags.") }, nil,
+		typ.comments == nil and typ.desc == nil)
 	-- values to pick one of, the IDL's `exclusive`, aren't bits to combine: PciId, CubeMap
 	if not typ.exclusive then
 		yield("[Flags]")
@@ -917,7 +928,7 @@ local function FlagBlock(typ)
 		end
 
 		-- a flag the IDL doesn't describe is documented as the C macro it is
-		yield_summary(flag.comment or { "`" .. (flag.macro or flag_macro(typ, flag)) .. "`" }, "\t")
+		yield_summary(flag.comment or { "`" .. (flag.macro or flag_macro(typ, flag)) .. "`" }, "\t", flag.comment == nil)
 
 		local flagName = flag.name:gsub("_", "")
 		yield("\t"
@@ -1059,6 +1070,13 @@ local function array_element(member)
 	return nil
 end
 
+-- The method an array member stored as primitives is read through, a plural made singular:
+-- GetFormat for formats.
+local function element_getter(member)
+	local field = field_name(member.name)
+	return "Get" .. (field:match "[^s]s$" and field:sub(1, -2) or field)
+end
+
 -- Get<Member>(index): caps->GetGpu(0), caps->GetColorSpace(ColorSpace.Hdr10),
 -- caps->GetFormat(TextureFormat.RGBA8). An array the IDL sizes by an enum's Count is indexed by
 -- the enum, and a plural name is made singular, formats' getter being GetFormat. A struct comes
@@ -1067,7 +1085,7 @@ end
 local function yield_element_getter(typ, member)
 	local element = array_element(member)
 	local field = field_name(member.name)
-	local getter = "Get" .. (field:match "[^s]s$" and field:sub(1, -2) or field)
+	local getter = element_getter(member)
 	local is_flags = member.flags ~= nil
 	local storage = convert_struct_type(member)
 	local length = tonumber(convert_array(member):match "^%[(%d+)%]$")
@@ -1088,7 +1106,7 @@ local function yield_element_getter(typ, member)
 
 	yield("\t/// <summary>")
 	for _, line in ipairs(member.comment or {}) do
-		yield("\t/// " .. xml_escape(line))
+		yield("\t/// " .. doc_text(line, member.comment))
 	end
 	if element ~= "bool" and not is_flags then
 		yield("\t/// The one at <paramref name=\"index\"/>. There's room for " .. length .. (count and
@@ -1173,7 +1191,7 @@ function converter.types(typ)
 			end
 
 			-- a value the IDL doesn't describe is documented as the C enumerator it is
-			yield_summary(enum.comment or { "`" .. enum_macro(typ, enum) .. "`" }, "\t")
+			yield_summary(enum.comment or { "`" .. enum_macro(typ, enum) .. "`" }, "\t", enum.comment == nil)
 			yield("\t" .. enum.name .. ",")
 		end
 		yield("")
@@ -1391,6 +1409,45 @@ local function flag_expr(macro)
 	end
 
 	return flag_exprs[macro]
+end
+
+-- The C# spelling of a family of flag constants named with a wildcard, by what comes before
+-- it: the enum when it's all of the enum, `BGFX_SAMPLER_*` being SamplerFlags, or the words
+-- its members all start with, `BGFX_BUFFER_COMPUTE_*` being BufferFlags.Compute*.
+local function flag_wildcard(prefix)
+	flag_expr("")
+	local exprs = {}
+	for macro, expr in pairs(flag_exprs) do
+		if hasPrefix(macro, prefix .. "_") then
+			exprs[#exprs+1] = expr
+		end
+	end
+	if #exprs == 0 then
+		return nil
+	end
+
+	local common = exprs[1]
+	for _, expr in ipairs(exprs) do
+		while not hasPrefix(expr, common) do
+			common = common:sub(1, -2)
+		end
+	end
+
+	-- back to where a word starts in every one of them, or to the enum
+	local function at_word(expr)
+		return #expr == #common or expr:sub(#common + 1, #common + 1):match "[%u%d]" ~= nil
+	end
+	while common:find(".", 1, true) and common:sub(-1) ~= "." do
+		local all = true
+		for _, expr in ipairs(exprs) do
+			all = all and at_word(expr)
+		end
+		if all then
+			return common .. "*"
+		end
+		common = common:sub(1, -2)
+	end
+	return common:sub(-1) == "." and common:sub(1, -2) or nil
 end
 
 local int_limits = {
@@ -1657,7 +1714,7 @@ end
 
 local function yield_returns(func)
 	if func.comments ~= nil and func.ret.comment ~= nil then
-		yield("/// <returns>" .. xml_escape(rename_args(func, table.concat(func.ret.comment, " "))) .. "</returns>")
+		yield("/// <returns>" .. doc_text(rename_args(func, table.concat(func.ret.comment, " ")), func) .. "</returns>")
 		yield("///")
 	end
 end
@@ -1775,6 +1832,237 @@ end
 -- Whether there's a C function to call.
 local function is_exported(func)
 	return not func.cpponly and not (func.cppinline and not func.conly)
+end
+
+-- A virtual function's method is named as C++ names it, unless it's passed a message rather
+-- than its format: Trace, not TraceVargs.
+local function vfunc_csname(func)
+	local name = pascal(func.name)
+	for ii, arg in ipairs(func.args) do
+		local next_arg = func.args[ii + 1]
+		if arg.fulltype == "const char*" and next_arg ~= nil and next_arg.fulltype == "va_list" then
+			return (name:gsub("Vargs$", ""))
+		end
+	end
+	return name
+end
+
+-- What IDL prose names, keyed by its C++ name, with the C# name for it: the functions, and
+-- the types, each with its members, an enum's values, a struct's fields and methods, and an
+-- interface's virtual functions. An enum's `Enum` names the enum.
+local doc_types, doc_funcs
+
+local function doc_lookups()
+	if doc_types ~= nil then
+		return
+	end
+
+	doc_types, doc_funcs = {}, {}
+	for _, typ in ipairs(idl.types) do
+		if typ.struct ~= nil then
+			local t = { name = struct_name(typ), members = {}, getters = {}, struct = true }
+			for _, member in ipairs(typ.struct) do
+				if array_element(member) then
+					t.members[member.name] = element_getter(member)
+					t.getters[member.name] = true
+				else
+					t.members[member.name] = field_name(member.name)
+				end
+			end
+			-- Caps::Limits, declared as LimitsCaps
+			doc_types[typ.namespace and (typ.namespace .. "::" .. typ.name) or typ.name] = t
+		elseif hasSuffix(typ.name, "::Enum") then
+			local t = { name = typ.typename, members = { Enum = "", Count = "Count" } }
+			for _, enum in ipairs(typ.enum) do
+				t.members[enum.name] = enum.name
+			end
+			doc_types[typ.typename] = t
+		elseif typ.handle then
+			doc_types[typ.name] = { name = typ.name, members = {} }
+		end
+	end
+	for _, iface in ipairs(idl.interfaces) do
+		local t = { name = interface_class(iface), members = {}, interface = iface.name }
+		for _, func in ipairs(vfuncs_of(iface.name)) do
+			t.members[func.name] = vfunc_csname(func)
+		end
+		doc_types[iface.name] = t
+	end
+	for _, func in ipairs(idl.funcs) do
+		if is_exported(func) and not func.name:match "Ctor$" then
+			if func.this == nil then
+				-- and by its C name, for C++ docs naming an overload as if it weren't one:
+				-- destroyUniform, which is destroy
+				doc_funcs[func.name] = pascal(func.name)
+				doc_funcs[func.cname] = pascal(func.name)
+			elseif doc_types[func.this_type.type] ~= nil then
+				local members = doc_types[func.this_type.type].members
+				members[func.name] = members[func.name] or pascal(func.name)
+			end
+		end
+	end
+end
+
+-- A C++ name as C# names it, `bgfx::frame` as bgfx.Frame and `Caps::Limits::maxViews` as
+-- LimitsCaps.MaxViews, whether it's an array's getter, the interface it's in, if it's in one,
+-- and the type whose member it names, if it names one. Nil when C# has nothing by that name,
+-- as for `bgfx::ViewId`, a typedef.
+local function csharp_name(name)
+	doc_lookups()
+	local segs = {}
+	for seg in name:gmatch "[^:]+" do
+		segs[#segs+1] = seg
+	end
+	if segs[1] == "bgfx" then
+		table.remove(segs, 1)
+	end
+
+	-- the longest leading run of names that's a type
+	local typ, rest
+	for ii = #segs, 1, -1 do
+		typ = doc_types[table.concat(segs, "::", 1, ii)]
+		if typ ~= nil then
+			rest = ii + 1
+			break
+		end
+	end
+
+	if typ == nil then
+		local func = #segs == 1 and name:match "^bgfx::"
+			and (doc_funcs[segs[1]] or doc_funcs[segs[1]:gsub("%u", function(c) return "_" .. c:lower() end)])
+		return func and ("bgfx." .. func), false
+	end
+
+	local parts, member, getter = { typ.name }, nil, false
+	for ii = rest, #segs do
+		local seg = segs[ii]
+		if member ~= nil then
+			-- a member's member, which would need the member's type
+			return nil
+		elseif typ.members[seg] ~= nil then
+			member = typ.members[seg]
+			getter = typ.getters ~= nil and typ.getters[seg] or false
+			if member ~= "" then
+				parts[#parts+1] = member
+			end
+		elseif doc_types[seg] ~= nil then
+			-- a type C++ docs name as if nested in another, Stats::ViewStats
+			typ = doc_types[seg]
+			parts = { typ.name }
+		else
+			return nil
+		end
+	end
+	return table.concat(parts, "."), getter, typ.interface, member ~= nil and typ or nil
+end
+
+-- Prose about an interface names its virtual functions bare, `fatal`: as C# names them, `Fatal`.
+local function method_names(text, class)
+	doc_lookups()
+	local typ = doc_types[class]
+	return (text:gsub("`([%a_][%w_]*)`", function(name)
+		local member = typ ~= nil and typ.members[name]
+		return member and ("`" .. member .. "`")
+	end))
+end
+
+-- The structs a comment names a member of, anywhere in it, `Caps::Limits::blitRowPitchAlign`
+-- naming Caps::Limits, whose other members it can go on to name bare, `blitOffsetAlign`: C++
+-- prose doesn't repeat what a reader just read. A function's comment is its summary and its
+-- parameters' and return value's, and a bare name there that's a parameter's is the
+-- parameter. Kept per comment.
+local doc_scopes = setmetatable({}, { __mode = "k" })
+
+local function doc_scope(context)
+	local scope = doc_scopes[context]
+	if scope ~= nil then
+		return scope
+	end
+
+	scope = { types = {}, params = {} }
+	local lines = {}
+	local function add(comment)
+		for _, line in ipairs(comment or {}) do
+			lines[#lines+1] = line
+		end
+	end
+	if context.args ~= nil then
+		add(context.comments)
+		for _, arg in ipairs(context.args) do
+			add(arg.comment)
+			scope.params[doc_name(arg.name)] = true
+		end
+		add(context.ret and context.ret.comment)
+	else
+		add(context)
+	end
+
+	local seen = {}
+	for _, line in ipairs(lines) do
+		for name in line:gmatch "%f[%w_]([%a_][%w_]*::[%w_:]*[%w_])" do
+			local _, _, _, typ = csharp_name(name)
+			if typ ~= nil and typ.struct and not seen[typ] then
+				seen[typ] = true
+				scope.types[#scope.types+1] = typ
+			end
+		end
+	end
+	doc_scopes[context] = scope
+	return scope
+end
+
+-- A bare name in a comment as C# names it, a member of exactly one of the structs it names a
+-- member of, or nil.
+local function scoped_name(name, scope)
+	if scope.params[name] then
+		return nil
+	end
+
+	local found
+	for _, typ in ipairs(scope.types) do
+		if typ.members[name] ~= nil then
+			if found ~= nil then
+				return nil
+			end
+			found = typ
+		end
+	end
+	return found and (found.name .. "." .. found.members[name])
+end
+
+-- C++ and C names in IDL prose as C# names them: `bgfx::frame` is `bgfx.Frame`, `Fatal::DeviceLost`
+-- is `Fatal.DeviceLost`, `BGFX_CAPS_SWAP_CHAIN` is `CapsFlags.SwapChain`, and `BGFX_DISCARD_*` is
+-- `DiscardFlags`. `Caps::codecs[]`, an array read through a getter, is `Caps.GetCodec`. Prose naming
+-- an interface can go on to name its virtual functions bare, `screenShot`, and prose naming a
+-- struct's member can go on to name its other members bare, `blitOffsetAlign` after
+-- `Caps::Limits::blitRowPitchAlign`, anywhere in the comment `context` is. Names C# has nothing
+-- for, `BGFX_INVALID_HANDLE` and the `BGFX_CONFIG_*` macros, are left alone.
+csharp_names = function(text, context)
+	local ifaces = {}
+	text = text:gsub("%f[%w_]([%a_][%w_]*::[%w_:]*[%w_])(%[?%]?)", function(name, brackets)
+		local cs, getter, iface = csharp_name(name)
+		if cs == nil then
+			return nil
+		end
+		if iface ~= nil then
+			ifaces[#ifaces+1] = iface
+		end
+		return cs .. ((getter and brackets == "[]") and "" or brackets)
+	end)
+	for _, iface in ipairs(ifaces) do
+		text = method_names(text, iface)
+	end
+	if context ~= nil then
+		local scope = doc_scope(context)
+		if #scope.types > 0 then
+			text = text:gsub("`([%a_][%w_]*)`", function(name)
+				local cs = scoped_name(name, scope)
+				return cs and ("`" .. cs .. "`")
+			end)
+		end
+	end
+	text = text:gsub("%f[%w_](BGFX_[%w_]*%w)_%*", flag_wildcard)
+	return (text:gsub("%f[%w_](BGFX_[%w_]*%w)%f[^%w_]", flag_expr))
 end
 
 -- An opaque struct one function hands out and another takes back on its own, Encoder from
@@ -2147,7 +2435,7 @@ sections.methods = function()
 		if func.comments ~= nil then
 			yield("/// <summary>")
 			for _, line in ipairs(func.comments) do
-				yield("/// " .. xml_escape(rename_args(func, line)))
+				yield("/// " .. doc_text(rename_args(func, line), func))
 			end
 			yield("/// </summary>")
 		end
@@ -2306,9 +2594,9 @@ local function yield_vfunc_doc(func, params)
 		renamed[p.arg.name] = doc_name(p.name)
 	end
 	local function rename(text)
-		return xml_escape((text:gsub("%f[%w_]_(%w+)%f[^%w_]", function(name)
+		return doc_text(method_names((text:gsub("%f[%w_]_(%w+)%f[^%w_]", function(name)
 			return renamed["_" .. name]
-		end)))
+		end)), func.class), func)
 	end
 
 	yield("/// <summary>")
@@ -2499,19 +2787,16 @@ local function yield_interface(iface)
 		if all_params[ii] == nil then
 			return
 		end
-		-- a method passed a message, not its format, is named for it: Trace, not TraceVargs
-		local csname = pascal(func.name)
-		for _, p in ipairs(all_params[ii]) do
-			if p.name == "message" then
-				csname = csname:gsub("Vargs$", "")
-			end
-		end
-		all_params[ii].csname = csname
+		all_params[ii].csname = vfunc_csname(func)
 		any_default = any_default or has_default(func, all_params[ii])
 	end
 
+	local lines = {}
+	for _, line in ipairs(iface.comments or {}) do
+		lines[#lines+1] = method_names(line, iface.name)
+	end
+	yield_summary(lines)
 	-- written here, not IDL prose, so not escaped
-	yield_summary(iface.comments)
 	yield("/// <remarks>")
 	local member = interface_member(iface)
 	if member ~= nil then
