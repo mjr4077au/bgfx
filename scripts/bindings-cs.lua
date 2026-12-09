@@ -243,6 +243,7 @@ $header
 
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -758,15 +759,44 @@ local function pinned_name(arg)
 	return doc_name(arg.name) .. "Ptr"
 end
 
+-- For .NET 10, System.Numerics' types for what the IDL says a pointer argument or member points
+-- at (`elem`), named as bgfx::UniformType names them: Vector4 for Vec4, Matrix4x4 for Mat4.
+-- Matrix4x4 is laid out as bx's matrices are, M11 to M44 in memory order, its translation in
+-- M41 to M43, so it's passed as it is. System.Numerics has no 3x3 matrix, for Mat3.
+local numerics_types = { Vec4 = "Vector4", Mat4 = "Matrix4x4" }
+
+local function elem_types(arg)
+	local types = {}
+	if netfx or arg.elem == nil then
+		return types
+	end
+	for _, name in ipairs(type(arg.elem) == "table" and arg.elem or { arg.elem }) do
+		types[#types+1] = numerics_types[name]
+	end
+	return types
+end
+
+-- For .NET 10, a fixed size array of floats is a vector: `const float[4]` is Vector4, and
+-- `const float[3]` is Vector3.
+local function vector_type(arg)
+	if netfx or convert_type(arg) ~= "float" then
+		return nil
+	end
+	local num = span_count(arg)
+	return num == "4" and "Vector4" or num == "3" and "Vector3" or nil
+end
+
+-- What the generic span forms take. A counted pointer to what `elem` says is a span of that,
+-- for .NET 10 only, and a fixed size array of floats is a vector there.
 local function is_span_arg(arg)
-	return span_count(arg) ~= nil or arg.count ~= nil
+	return (span_count(arg) ~= nil and vector_type(arg) == nil) or (arg.count ~= nil and arg.elem == nil)
 end
 
 -- The argument a `count` span supplies, so the wrapper can drop it from its signature.
 local function counted_by(func)
 	local counts = {}
 	for _, arg in ipairs(func.args) do
-		if arg.count then
+		if arg.count and arg.elem == nil then
 			counts["_" .. arg.count] = arg
 		end
 	end
@@ -1653,6 +1683,8 @@ function converter.types(typ)
 				yield("")
 			end
 			local count = is_inline_array(member) and array_count(typ, member)
+			-- for .NET 10, a counted pointer to what `elem` says, Transform's matrices
+			local elem = member.count and elem_types(member)[1]
 			if count then
 				-- written here, not IDL prose, so not escaped
 				yield("\t/// <summary>")
@@ -1660,6 +1692,11 @@ function converter.types(typ)
 					yield("\t/// " .. doc_text(line, member.comment))
 				end
 				yield("\t/// The first <see cref=\"" .. count .. "\"/> are filled in.")
+				yield("\t/// </summary>")
+			elseif elem then
+				yield("\t/// <summary>")
+				yield("\t/// The " .. (elem == "Matrix4x4" and "matrices" or "vectors") .. ", <see cref=\""
+					.. field_name(member.count) .. "\"/> of them, in memory bgfx owns.")
 				yield("\t/// </summary>")
 			else
 				yield_summary(member.comment, "\t")
@@ -1694,6 +1731,13 @@ function converter.types(typ)
 				yield("\tprivate " .. intptr() .. " " .. storage .. ";")
 			elseif is_inline_array(member) then
 				yield("\tpublic " .. inline_array(member) .. " " .. field_name(member.name) .. ";")
+			elseif elem then
+				-- a span over the pointer, which is private for the same reason
+				local storage = (csKeywords[member.name] and "@" or "") .. member.name
+				yield("\tpublic readonly Span<" .. elem .. "> " .. field_name(member.name) .. " => new("
+					.. storage .. ", " .. field_name(member.count) .. ");")
+				yield("")
+				yield("\tprivate " .. convert_struct_type(member) .. " " .. storage .. ";")
 			else
 				-- for netfx, an array of structs, bools or flags is stored as primitives, private for
 				-- the same reason, and read through a method that checks the index
@@ -1960,6 +2004,25 @@ local function api_forms(func)
 			variants[#variants+1] = { form = form, memory = true }
 		end
 	end
+
+	-- for .NET 10, the arguments `elem` describes as each System.Numerics type they can be, by
+	-- reference, and as a span too when they're counted: setUniform takes `in Vector4`,
+	-- ReadOnlySpan<Vector4>, `in Matrix4x4` and ReadOnlySpan<Matrix4x4>
+	local elems, counted
+	for _, arg in ipairs(func.args) do
+		local types = elem_types(arg)
+		if #types > 0 then
+			assert(elems == nil or table.concat(elems, ",") == table.concat(types, ","),
+				func.name .. "'s `elem` arguments differ in what they can be")
+			elems, counted = types, arg.count ~= nil
+		end
+	end
+	for _, typ in ipairs(elems or {}) do
+		variants[#variants+1] = { form = "primary", elem = { type = typ, many = #elems > 1 } }
+		if counted then
+			variants[#variants+1] = { form = "primary", elem = { type = typ, many = #elems > 1, span = true } }
+		end
+	end
 	return variants
 end
 
@@ -2029,11 +2092,22 @@ local function flag_params(arg, value)
 	return params
 end
 
-local function form_params(func, form, memory)
+-- `elem`, for .NET 10, is the System.Numerics type the arguments `elem` describes are taken as,
+-- and whether as a span. They're pinned (`pin`) and passed on as pointers, and what counts them
+-- is the span's length, or 1, passed on without being a parameter (`hidden`). A vector, for a
+-- fixed size array of floats, is pinned too.
+local function form_params(func, form, memory, elem)
 	local counts = form == "span" and counted_by(func) or {}
 	local optional = form == "null" and optional_args(func) or {}
 	local defaults = passed_defaults(func)
 	local params = {}
+
+	local elem_counts = {}
+	for _, arg in ipairs(elem and func.args or {}) do
+		if arg.elem and arg.count then
+			elem_counts["_" .. arg.count] = arg
+		end
+	end
 
 	for _, arg in ipairs(func.args) do
 		-- `false` is a default too
@@ -2042,7 +2116,26 @@ local function form_params(func, form, memory)
 			value = defaults[arg.name]
 		end
 
-		if arg.flags and not counts[arg.name] and not optional[arg.name] then
+		if elem_counts[arg.name] then
+			local counted = elem_counts[arg.name]
+			params[#params+1] = { arg = arg, hidden = true, fwd = elem.span
+				and ("(" .. convert_type(arg) .. ")" .. param_name(counted.name) .. ".Length") or "1" }
+		elseif elem and arg.elem then
+			local name = param_name(arg.name)
+			params[#params+1] = { arg = arg,
+				decl = (elem.span and ("ReadOnlySpan<" .. elem.type .. "> ") or ("in " .. elem.type .. " ")) .. name,
+				fwd = pinned_name(arg),
+				pin = { type = elem.type, name = pinned_name(arg), expr = elem.span and name or ("&" .. name) },
+			}
+		elseif vector_type(arg) then
+			local name = param_name(arg.name)
+			local modifier = arg.out and "out " or arg.fulltype:match "^const%s" and "in " or "ref "
+			params[#params+1] = { arg = arg,
+				decl = modifier .. vector_type(arg) .. " " .. name,
+				fwd = "(float*)" .. pinned_name(arg),
+				pin = { type = vector_type(arg), name = pinned_name(arg), expr = "&" .. name },
+			}
+		elseif arg.flags and not counts[arg.name] and not optional[arg.name] then
 			for _, p in ipairs(flag_params(arg, value)) do
 				params[#params+1] = p
 			end
@@ -2086,9 +2179,11 @@ local function form_params(func, form, memory)
 	-- C# defaults have to come last, so a parameter without one ends the run
 	local trailing = true
 	for ii = #params, 1, -1 do
-		trailing = trailing and params[ii].default ~= nil
-		if not trailing then
-			params[ii].default = nil
+		if not params[ii].hidden then
+			trailing = trailing and params[ii].default ~= nil
+			if not trailing then
+				params[ii].default = nil
+			end
 		end
 	end
 
@@ -2112,9 +2207,10 @@ end
 --             [UnscopedRef] (C# 11) lets it, in place of an extension method
 --   readonly  for .NET 10, a struct's instance method that doesn't change it (C# 8)
 --   scope     the scope type the result is handed to, for a function a scope begins with
--- `memory` copies a span for the `const Memory*` argument.
-local function yield_api(func, form, name, opts, memory)
-	local params = form_params(func, form, memory)
+-- `memory` copies a span for the `const Memory*` argument, and `elem` takes the arguments the IDL
+-- says point at matrices or vectors as System.Numerics types, as form_params does.
+local function yield_api(func, form, name, opts, memory, elem)
+	local params = form_params(func, form, memory, elem)
 	local prefix = opts.prefix or native()
 
 	local omit = params.omit
@@ -2132,9 +2228,17 @@ local function yield_api(func, form, name, opts, memory)
 	if opts.this_fwd then
 		call[#call+1] = opts.this_fwd
 	end
-	local aliases = {}
+	local aliases, pins, count = {}, {}, nil
 	for ii, p in ipairs(params) do
-		if ii == 1 and opts.self then
+		if p.pin then
+			pins[#pins+1] = p.pin
+		end
+		if p.hidden then
+			-- passed on, but not a parameter
+			omit[p.arg.name] = true
+			count = doc_name(p.arg.name)
+			call[#call+1] = p.fwd
+		elseif ii == 1 and opts.self then
 			omit[p.arg.name] = true
 			call[#call+1] = opts.self
 		else
@@ -2153,26 +2257,27 @@ local function yield_api(func, form, name, opts, memory)
 
 	local target = prefix .. func.cname .. "(" .. table.concat(call, ", ") .. ")"
 	local ret = convert_ret_type(func.ret)
-	local body
+	-- what the method returns, where it returns what it calls
+	local expr
 	if convert_type(func.ret) == utf8_string() then
 		ret = "string"
-		body = "=> bgfx.Utf8ToString(" .. target .. ");"
+		expr = "bgfx.Utf8ToString(" .. target .. ")"
 	elseif opts.scope then
 		-- the scope begins it, given what this is given
 		ret = opts.scope
-		body = "=> new " .. opts.scope .. "(" .. table.concat(names, ", ") .. ");"
+		expr = "new " .. opts.scope .. "(" .. table.concat(names, ", ") .. ")"
 	elseif opts.extension then
 		ret = "ref " .. opts.extension.type
 	elseif opts.chain then
 		ret = "ref " .. opts.chain
 	else
-		body = "=> " .. target .. ";"
+		expr = target
 	end
 
 	local signature = ret .. " " .. name .. (memory and "<T>" or "") .. "(" .. table.concat(decls, ", ") .. ")"
 	-- calling a declaration that returns a pointer is unsafe even when the pointer is dropped,
-	-- and so is passing one on from CopyOf
-	local unsafe = memory or signature:find("%*") or convert_ret_type(func.ret):find("%*")
+	-- and so is passing one on from CopyOf, or pinning
+	local unsafe = memory or #pins > 0 or signature:find("%*") or convert_ret_type(func.ret):find("%*")
 	local modifiers = "public " .. (opts.static and "static " or "") .. (opts.readonly and "readonly " or "")
 		.. (unsafe and "unsafe " or "")
 
@@ -2200,6 +2305,23 @@ local function yield_api(func, form, name, opts, memory)
 			end
 		end
 	end
+	if elem then
+		if count ~= nil then
+			remarks[#remarks+1] = "Passes " .. (elem.span and "the span's length" or "1") .. " for <c>" .. count .. "</c>."
+		end
+		if elem.many then
+			for idl_name, typ in pairs(numerics_types) do
+				if typ == elem.type then
+					remarks[#remarks+1] = "bgfx reads as much for each element as the uniform's <see cref=\"UniformType\"/>"
+						.. " holds, so this is for a <see cref=\"UniformType." .. idl_name .. "\"/> uniform."
+				end
+			end
+		end
+		if elem.type == "Matrix4x4" then
+			remarks[#remarks+1] = "<see cref=\"Matrix4x4\"/> is laid out as bgfx's matrices are, its translation in"
+				.. " M41, M42 and M43, and is passed as it is."
+		end
+	end
 	yield_returns(func)
 	yield_remarks(remarks)
 
@@ -2210,9 +2332,20 @@ local function yield_api(func, form, name, opts, memory)
 	if opts.chain then
 		yield("[UnscopedRef]")
 	end
-	if body then
+	if #pins > 0 then
+		assert(expr, name .. " pins, and returns by reference")
 		yield(modifiers .. signature)
-		yield("\t" .. body)
+		yield("{")
+		for _, pin in ipairs(pins) do
+			yield("\tfixed (" .. pin.type .. "* " .. pin.name .. " = " .. pin.expr .. ")")
+		end
+		yield("\t{")
+		yield("\t\t" .. (ret == "void" and "" or "return ") .. expr .. ";")
+		yield("\t}")
+		yield("}")
+	elseif expr then
+		yield(modifiers .. signature)
+		yield("\t=> " .. expr .. ";")
 	else
 		yield(modifiers .. signature)
 		yield("{")
@@ -2542,7 +2675,7 @@ function converter.api(func)
 		if ii > 1 then
 			yield("")
 		end
-		yield_api(func, variant.form, pascal(func.name), { static = true }, variant.memory)
+		yield_api(func, variant.form, pascal(func.name), { static = true }, variant.memory, variant.elem)
 	end
 
 	-- and what it begins, scoped
@@ -2759,7 +2892,7 @@ local function yield_scope(pair, methods)
 			opts.readonly = nil
 			for _, variant in ipairs(api_forms(method.func)) do
 				yield("")
-				yield_indented(yield_api, method.func, variant.form, method.name, opts, variant.memory)
+				yield_indented(yield_api, method.func, variant.form, method.name, opts, variant.memory, variant.elem)
 			end
 		end
 	end
@@ -2880,7 +3013,7 @@ sections.methods = function()
 				if ii > 1 or jj > 1 then
 					yield("")
 				end
-				yield_indented(yield_api, method.func, variant.form, method.name, method.opts, variant.memory)
+				yield_indented(yield_api, method.func, variant.form, method.name, method.opts, variant.memory, variant.elem)
 			end
 		end
 	end

@@ -1486,7 +1486,7 @@ func.Attachment.init
 
 --- Transform data.
 struct.Transform
-	.data "float*"  --- Pointer to first 4x4 matrix.
+	.data "float*" { elem = "Mat4", count = "num" } --- Pointer to first 4x4 matrix.
 	.num "uint16_t" --- Number of matrices.
 
 --- View stats.
@@ -2972,8 +2972,8 @@ func.setViewFrameBuffer { section = "Views" }
 func.setViewTransform { section = "Views" }
 	"void"
 	.id   "ViewId"      --- View id.
-	.view "const void*" --- View matrix.
-	.proj "const void*" --- Projection matrix.
+	.view "const void*" { elem = "Mat4" } --- View matrix.
+	.proj "const void*" { elem = "Mat4" } --- Projection matrix.
 
 --- Post submit view reordering. A view in `_order` that currently renders
 --- outside the remapped range swaps places with the view it displaces, so the
@@ -3154,7 +3154,7 @@ func.Encoder.setDepthControl { cname = "set_depth_control_cached", section = "St
 func.Encoder.setTransform { section = "Transform" }
 	"uint32_t"         --- Index into matrix cache in case the same model matrix has
 	                   --- to be used for other draw primitive call.
-	.mtx "const void*" --- Pointer to first matrix in array.
+	.mtx "const void*" { elem = "Mat4", count = "num" } --- Pointer to first matrix in array.
 	.num "uint16_t"    --- Number of matrices in array.
 	 { default = 1 }
 
@@ -3178,7 +3178,7 @@ func.Encoder.allocTransform { section = "Transform" }
 func.Encoder.setUniform { section = "Draw/Uniforms" }
 	"void"
 	.handle "UniformHandle" --- Uniform.
-	.value  "const void*"   --- Pointer to uniform data.
+	.value  "const void*" { elem = { "Vec4", "Mat3", "Mat4" }, count = "num" } --- Pointer to uniform data.
 	.num    "uint16_t"      --- Number of elements. Passing `UINT16_MAX` will
 	                        --- use the _num passed on uniform creation.
 	 { default = 1 }
@@ -3203,7 +3203,7 @@ func.setViewUniform { section = "Draw/Uniforms" }
 	"void"
 	.id     "ViewId"        --- View id.
 	.handle "UniformHandle" --- Uniform.
-	.value  "const void*"   --- Pointer to uniform data.
+	.value  "const void*" { elem = { "Vec4", "Mat3", "Mat4" }, count = "num" } --- Pointer to uniform data.
 	.num    "uint16_t"      --- Number of elements. Passing `UINT16_MAX` will
 	                        --- use the _num passed on uniform creation.
 	 { default = 1 }
@@ -3215,7 +3215,7 @@ func.setViewUniform { section = "Draw/Uniforms" }
 func.setFrameUniform { section = "Draw/Uniforms" }
 	"void"
 	.handle "UniformHandle" --- Uniform.
-	.value  "const void*"   --- Pointer to uniform data.
+	.value  "const void*" { elem = { "Vec4", "Mat3", "Mat4" }, count = "num" } --- Pointer to uniform data.
 	.num    "uint16_t"      --- Number of elements. Passing `UINT16_MAX` will
 	                        --- use the _num passed on uniform creation.
 	 { default = 1 }
@@ -3855,7 +3855,7 @@ func.setDepthControl { cname = "set_depth_control_cached", section = "State" }
 func.setTransform { section = "Transform" }
 	"uint32_t"         --- Index into matrix cache in case the same model matrix has
 	                   --- to be used for other draw primitive call.
-	.mtx "const void*" --- Pointer to first matrix in array.
+	.mtx "const void*" { elem = "Mat4", count = "num" } --- Pointer to first matrix in array.
 	.num "uint16_t"    --- Number of matrices in array.
 	 { default = 1 }
 
@@ -3879,7 +3879,7 @@ func.allocTransform { section = "Transform" }
 func.setUniform { section = "Draw/Uniforms" }
 	"void"
 	.handle "UniformHandle" --- Uniform.
-	.value  "const void*"   --- Pointer to uniform data.
+	.value  "const void*" { elem = { "Vec4", "Mat3", "Mat4" }, count = "num" } --- Pointer to uniform data.
 	.num    "uint16_t"      --- Number of elements. Passing `UINT16_MAX` will
 	                        --- use the _num passed on uniform creation.
 	 { default = 1 }

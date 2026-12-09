@@ -16,6 +16,7 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -4618,9 +4619,11 @@ public unsafe partial struct Attachment
 public unsafe partial struct Transform
 {
 	/// <summary>
-	/// Pointer to first 4x4 matrix.
+	/// The matrices, <see cref="Num"/> of them, in memory bgfx owns.
 	/// </summary>
-	public float* Data;
+	public readonly Span<Matrix4x4> Data => new(data, Num);
+
+	private float* data;
 
 	/// <summary>
 	/// Number of matrices.
@@ -5374,8 +5377,13 @@ public static partial class bgfx
 	/// <param name="data">Destination vertex stream where data will be packed.</param>
 	/// <param name="index">Vertex index that will be modified.</param>
 	///
-	public static unsafe void VertexPack(ReadOnlySpan<float> input, bool inputNormalized, Attrib attr, in VertexLayout layout, void* data, uint index = 0)
-		=> Native.vertex_pack(input, inputNormalized, attr, in layout, data, index);
+	public static unsafe void VertexPack(in Vector4 input, bool inputNormalized, Attrib attr, in VertexLayout layout, void* data, uint index = 0)
+	{
+		fixed (Vector4* inputPtr = &input)
+		{
+			Native.vertex_pack((float*)inputPtr, inputNormalized, attr, in layout, data, index);
+		}
+	}
 
 	/// <summary>
 	/// Unpack vertex attribute from vertex stream format.
@@ -5387,8 +5395,13 @@ public static partial class bgfx
 	/// <param name="data">Source vertex stream from where data will be unpacked.</param>
 	/// <param name="index">Vertex index that will be unpacked.</param>
 	///
-	public static unsafe void VertexUnpack(Span<float> output, Attrib attr, in VertexLayout layout, void* data, uint index = 0)
-		=> Native.vertex_unpack(output, attr, in layout, data, index);
+	public static unsafe void VertexUnpack(out Vector4 output, Attrib attr, in VertexLayout layout, void* data, uint index = 0)
+	{
+		fixed (Vector4* outputPtr = &output)
+		{
+			Native.vertex_unpack((float*)outputPtr, attr, in layout, data, index);
+		}
+	}
 
 	/// <summary>
 	/// Converts vertex stream data from one vertex stream format to another.
@@ -5434,8 +5447,14 @@ public static partial class bgfx
 	/// <param name="numIndices">Number of input indices.</param>
 	/// <param name="index32">Set to `true` if input indices are 32-bit.</param>
 	///
-	public static unsafe void TopologySortTriList(TopologySort sort, void* dst, uint dstSize, ReadOnlySpan<float> dir, ReadOnlySpan<float> pos, void* vertices, uint stride, void* indices, uint numIndices, bool index32)
-		=> Native.topology_sort_tri_list(sort, dst, dstSize, dir, pos, vertices, stride, indices, numIndices, index32);
+	public static unsafe void TopologySortTriList(TopologySort sort, void* dst, uint dstSize, in Vector3 dir, in Vector3 pos, void* vertices, uint stride, void* indices, uint numIndices, bool index32)
+	{
+		fixed (Vector3* dirPtr = &dir)
+		fixed (Vector3* posPtr = &pos)
+		{
+			Native.topology_sort_tri_list(sort, dst, dstSize, (float*)dirPtr, (float*)posPtr, vertices, stride, indices, numIndices, index32);
+		}
+	}
 
 	/// <summary>
 	/// Returns supported backend API renderers.
@@ -7076,8 +7095,13 @@ public static partial class bgfx
 	/// <param name="index">Index into palette.</param>
 	/// <param name="rgba">RGBA floating point values.</param>
 	///
-	public static void SetPaletteColor(byte index, ReadOnlySpan<float> rgba)
-		=> Native.set_palette_color(index, rgba);
+	public static unsafe void SetPaletteColor(byte index, in Vector4 rgba)
+	{
+		fixed (Vector4* rgbaPtr = &rgba)
+		{
+			Native.set_palette_color(index, (float*)rgbaPtr);
+		}
+	}
 
 	/// <summary>
 	/// Set palette color value.
@@ -7265,6 +7289,26 @@ public static partial class bgfx
 		=> Native.set_view_transform(id, view, proj);
 
 	/// <summary>
+	/// Set view's view matrix and projection matrix,
+	/// all draw primitives in this view will use these two matrices.
+	/// </summary>
+	///
+	/// <param name="id">View id.</param>
+	/// <param name="view">View matrix.</param>
+	/// <param name="proj">Projection matrix.</param>
+	///
+	/// <remarks><see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public static unsafe void SetViewTransform(ushort id, in Matrix4x4 view, in Matrix4x4 proj)
+	{
+		fixed (Matrix4x4* viewPtr = &view)
+		fixed (Matrix4x4* projPtr = &proj)
+		{
+			Native.set_view_transform(id, viewPtr, projPtr);
+		}
+	}
+
+	/// <summary>
 	/// Post submit view reordering. A view in `order` that currently renders
 	/// outside the remapped range swaps places with the view it displaces, so the
 	/// order stays a permutation of all view ids.
@@ -7423,6 +7467,90 @@ public static partial class bgfx
 		=> Native.set_view_uniform(id, handle, value, num);
 
 	/// <summary>
+	/// Set shader uniform parameter for view.
+	///
+	/// @attention Uniform must be created with `UniformFreq.View` argument.
+	///
+	/// </summary>
+	///
+	/// <param name="id">View id.</param>
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes 1 for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Vec4"/> uniform.</remarks>
+	///
+	public static unsafe void SetViewUniform(ushort id, UniformHandle handle, in Vector4 value)
+	{
+		fixed (Vector4* valuePtr = &value)
+		{
+			Native.set_view_uniform(id, handle, valuePtr, 1);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for view.
+	///
+	/// @attention Uniform must be created with `UniformFreq.View` argument.
+	///
+	/// </summary>
+	///
+	/// <param name="id">View id.</param>
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes the span's length for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Vec4"/> uniform.</remarks>
+	///
+	public static unsafe void SetViewUniform(ushort id, UniformHandle handle, ReadOnlySpan<Vector4> value)
+	{
+		fixed (Vector4* valuePtr = value)
+		{
+			Native.set_view_uniform(id, handle, valuePtr, (ushort)value.Length);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for view.
+	///
+	/// @attention Uniform must be created with `UniformFreq.View` argument.
+	///
+	/// </summary>
+	///
+	/// <param name="id">View id.</param>
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes 1 for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Mat4"/> uniform. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public static unsafe void SetViewUniform(ushort id, UniformHandle handle, in Matrix4x4 value)
+	{
+		fixed (Matrix4x4* valuePtr = &value)
+		{
+			Native.set_view_uniform(id, handle, valuePtr, 1);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for view.
+	///
+	/// @attention Uniform must be created with `UniformFreq.View` argument.
+	///
+	/// </summary>
+	///
+	/// <param name="id">View id.</param>
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes the span's length for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Mat4"/> uniform. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public static unsafe void SetViewUniform(ushort id, UniformHandle handle, ReadOnlySpan<Matrix4x4> value)
+	{
+		fixed (Matrix4x4* valuePtr = value)
+		{
+			Native.set_view_uniform(id, handle, valuePtr, (ushort)value.Length);
+		}
+	}
+
+	/// <summary>
 	/// Set shader uniform parameter for frame.
 	///
 	/// @attention Uniform must be created with `UniformFreq.Frame` argument.
@@ -7435,6 +7563,86 @@ public static partial class bgfx
 	///
 	public static unsafe void SetFrameUniform(UniformHandle handle, void* value, ushort num = 1)
 		=> Native.set_frame_uniform(handle, value, num);
+
+	/// <summary>
+	/// Set shader uniform parameter for frame.
+	///
+	/// @attention Uniform must be created with `UniformFreq.Frame` argument.
+	///
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes 1 for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Vec4"/> uniform.</remarks>
+	///
+	public static unsafe void SetFrameUniform(UniformHandle handle, in Vector4 value)
+	{
+		fixed (Vector4* valuePtr = &value)
+		{
+			Native.set_frame_uniform(handle, valuePtr, 1);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for frame.
+	///
+	/// @attention Uniform must be created with `UniformFreq.Frame` argument.
+	///
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes the span's length for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Vec4"/> uniform.</remarks>
+	///
+	public static unsafe void SetFrameUniform(UniformHandle handle, ReadOnlySpan<Vector4> value)
+	{
+		fixed (Vector4* valuePtr = value)
+		{
+			Native.set_frame_uniform(handle, valuePtr, (ushort)value.Length);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for frame.
+	///
+	/// @attention Uniform must be created with `UniformFreq.Frame` argument.
+	///
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes 1 for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Mat4"/> uniform. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public static unsafe void SetFrameUniform(UniformHandle handle, in Matrix4x4 value)
+	{
+		fixed (Matrix4x4* valuePtr = &value)
+		{
+			Native.set_frame_uniform(handle, valuePtr, 1);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for frame.
+	///
+	/// @attention Uniform must be created with `UniformFreq.Frame` argument.
+	///
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes the span's length for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Mat4"/> uniform. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public static unsafe void SetFrameUniform(UniformHandle handle, ReadOnlySpan<Matrix4x4> value)
+	{
+		fixed (Matrix4x4* valuePtr = value)
+		{
+			Native.set_frame_uniform(handle, valuePtr, (ushort)value.Length);
+		}
+	}
 
 	/// <summary>
 	/// Request screen shot of window back buffer.
@@ -7646,6 +7854,44 @@ public static partial class bgfx
 		=> Native.set_transform(mtx, num);
 
 	/// <summary>
+	/// Set model matrix for draw primitive. If it is not called,
+	/// the model will be rendered with an identity model matrix.
+	/// </summary>
+	///
+	/// <param name="mtx">Pointer to first matrix in array.</param>
+	///
+	/// <returns>Index into matrix cache in case the same model matrix has to be used for other draw primitive call.</returns>
+	///
+	/// <remarks>Passes 1 for <c>num</c>. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public static unsafe uint SetTransform(in Matrix4x4 mtx)
+	{
+		fixed (Matrix4x4* mtxPtr = &mtx)
+		{
+			return Native.set_transform(mtxPtr, 1);
+		}
+	}
+
+	/// <summary>
+	/// Set model matrix for draw primitive. If it is not called,
+	/// the model will be rendered with an identity model matrix.
+	/// </summary>
+	///
+	/// <param name="mtx">Pointer to first matrix in array.</param>
+	///
+	/// <returns>Index into matrix cache in case the same model matrix has to be used for other draw primitive call.</returns>
+	///
+	/// <remarks>Passes the span's length for <c>num</c>. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public static unsafe uint SetTransform(ReadOnlySpan<Matrix4x4> mtx)
+	{
+		fixed (Matrix4x4* mtxPtr = mtx)
+		{
+			return Native.set_transform(mtxPtr, (ushort)mtx.Length);
+		}
+	}
+
+	/// <summary>
 	///  Set model matrix from matrix cache for draw primitive.
 	/// </summary>
 	///
@@ -7680,6 +7926,74 @@ public static partial class bgfx
 	///
 	public static unsafe void SetUniform(UniformHandle handle, void* value, ushort num = 1)
 		=> Native.set_uniform(handle, value, num);
+
+	/// <summary>
+	/// Set shader uniform parameter for draw primitive.
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes 1 for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Vec4"/> uniform.</remarks>
+	///
+	public static unsafe void SetUniform(UniformHandle handle, in Vector4 value)
+	{
+		fixed (Vector4* valuePtr = &value)
+		{
+			Native.set_uniform(handle, valuePtr, 1);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for draw primitive.
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes the span's length for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Vec4"/> uniform.</remarks>
+	///
+	public static unsafe void SetUniform(UniformHandle handle, ReadOnlySpan<Vector4> value)
+	{
+		fixed (Vector4* valuePtr = value)
+		{
+			Native.set_uniform(handle, valuePtr, (ushort)value.Length);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for draw primitive.
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes 1 for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Mat4"/> uniform. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public static unsafe void SetUniform(UniformHandle handle, in Matrix4x4 value)
+	{
+		fixed (Matrix4x4* valuePtr = &value)
+		{
+			Native.set_uniform(handle, valuePtr, 1);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for draw primitive.
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes the span's length for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Mat4"/> uniform. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public static unsafe void SetUniform(UniformHandle handle, ReadOnlySpan<Matrix4x4> value)
+	{
+		fixed (Matrix4x4* valuePtr = value)
+		{
+			Native.set_uniform(handle, valuePtr, (ushort)value.Length);
+		}
+	}
 
 	/// <summary>
 	/// Set shader uniform parameter by reference. Unlike `bgfx.SetUniform`, the data
@@ -8480,24 +8794,6 @@ internal static unsafe partial class Native
 	public static unsafe partial void vertex_pack(float* input, [MarshalAs(UnmanagedType.I1)] bool inputNormalized, Attrib attr, VertexLayout* layout, void* data, uint index);
 
 	/// <summary>
-	/// Pack vertex attribute into vertex stream format.
-	/// </summary>
-	///
-	/// <param name="input">Value to be packed into vertex stream.</param>
-	/// <param name="inputNormalized">`true` if input value is already normalized.</param>
-	/// <param name="attr">Attribute to pack.</param>
-	/// <param name="layout">Vertex stream layout.</param>
-	/// <param name="data">Destination vertex stream where data will be packed.</param>
-	/// <param name="index">Vertex index that will be modified.</param>
-	///
-	public static unsafe void vertex_pack(ReadOnlySpan<float> input, bool inputNormalized, Attrib attr, in VertexLayout layout, void* data, uint index)
-	{
-		if (input.Length < 4) throw new ArgumentException("Needs at least 4 elements.", nameof(input));
-		fixed (float* inputPtr = input)
-			vertex_pack(inputPtr, inputNormalized, attr, in layout, data, index);
-	}
-
-	/// <summary>
 	/// Unpack vertex attribute from vertex stream format.
 	/// </summary>
 	///
@@ -8524,23 +8820,6 @@ internal static unsafe partial class Native
 	[LibraryImport(DllName, EntryPoint = "bgfx_vertex_unpack")]
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 	public static unsafe partial void vertex_unpack(float* output, Attrib attr, VertexLayout* layout, void* data, uint index);
-
-	/// <summary>
-	/// Unpack vertex attribute from vertex stream format.
-	/// </summary>
-	///
-	/// <param name="output">Result of unpacking.</param>
-	/// <param name="attr">Attribute to unpack.</param>
-	/// <param name="layout">Vertex stream layout.</param>
-	/// <param name="data">Source vertex stream from where data will be unpacked.</param>
-	/// <param name="index">Vertex index that will be unpacked.</param>
-	///
-	public static unsafe void vertex_unpack(Span<float> output, Attrib attr, in VertexLayout layout, void* data, uint index)
-	{
-		if (output.Length < 4) throw new ArgumentException("Needs at least 4 elements.", nameof(output));
-		fixed (float* outputPtr = output)
-			vertex_unpack(outputPtr, attr, in layout, data, index);
-	}
 
 	/// <summary>
 	/// Converts vertex stream data from one vertex stream format to another.
@@ -8603,30 +8882,6 @@ internal static unsafe partial class Native
 	[LibraryImport(DllName, EntryPoint = "bgfx_topology_sort_tri_list")]
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 	public static unsafe partial void topology_sort_tri_list(TopologySort sort, void* dst, uint dstSize, float* dir, float* pos, void* vertices, uint stride, void* indices, uint numIndices, [MarshalAs(UnmanagedType.I1)] bool index32);
-
-	/// <summary>
-	/// Sort indices.
-	/// </summary>
-	///
-	/// <param name="sort">Sort order, see `TopologySort`.</param>
-	/// <param name="dst">Destination index buffer.</param>
-	/// <param name="dstSize">Destination index buffer in bytes. It must be large enough to contain output indices. If destination size is insufficient index buffer will be truncated.</param>
-	/// <param name="dir">Direction (vector must be normalized).</param>
-	/// <param name="pos">Position.</param>
-	/// <param name="vertices">Pointer to first vertex represented as float x, y, z. Must contain at least number of vertices referencende by index buffer.</param>
-	/// <param name="stride">Vertex stride.</param>
-	/// <param name="indices">Source indices.</param>
-	/// <param name="numIndices">Number of input indices.</param>
-	/// <param name="index32">Set to `true` if input indices are 32-bit.</param>
-	///
-	public static unsafe void topology_sort_tri_list(TopologySort sort, void* dst, uint dstSize, ReadOnlySpan<float> dir, ReadOnlySpan<float> pos, void* vertices, uint stride, void* indices, uint numIndices, bool index32)
-	{
-		if (dir.Length < 3) throw new ArgumentException("Needs at least 3 elements.", nameof(dir));
-		if (pos.Length < 3) throw new ArgumentException("Needs at least 3 elements.", nameof(pos));
-		fixed (float* dirPtr = dir)
-		fixed (float* posPtr = pos)
-			topology_sort_tri_list(sort, dst, dstSize, dirPtr, posPtr, vertices, stride, indices, numIndices, index32);
-	}
 
 	/// <summary>
 	/// Returns supported backend API renderers.
@@ -10379,20 +10634,6 @@ internal static unsafe partial class Native
 	[LibraryImport(DllName, EntryPoint = "bgfx_set_palette_color")]
 	[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 	public static unsafe partial void set_palette_color(byte index, float* rgba);
-
-	/// <summary>
-	/// Set palette color value.
-	/// </summary>
-	///
-	/// <param name="index">Index into palette.</param>
-	/// <param name="rgba">RGBA floating point values.</param>
-	///
-	public static unsafe void set_palette_color(byte index, ReadOnlySpan<float> rgba)
-	{
-		if (rgba.Length < 4) throw new ArgumentException("Needs at least 4 elements.", nameof(rgba));
-		fixed (float* rgbaPtr = rgba)
-			set_palette_color(index, rgbaPtr);
-	}
 
 	/// <summary>
 	/// Set palette color value.
@@ -13505,6 +13746,25 @@ public readonly partial struct View
 		=> Native.set_view_transform(Id, view, proj);
 
 	/// <summary>
+	/// Set view's view matrix and projection matrix,
+	/// all draw primitives in this view will use these two matrices.
+	/// </summary>
+	///
+	/// <param name="view">View matrix.</param>
+	/// <param name="proj">Projection matrix.</param>
+	///
+	/// <remarks><see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public unsafe void SetTransform(in Matrix4x4 view, in Matrix4x4 proj)
+	{
+		fixed (Matrix4x4* viewPtr = &view)
+		fixed (Matrix4x4* projPtr = &proj)
+		{
+			Native.set_view_transform(Id, viewPtr, projPtr);
+		}
+	}
+
+	/// <summary>
 	/// Post submit view reordering. A view in `order` that currently renders
 	/// outside the remapped range swaps places with the view it displaces, so the
 	/// order stays a permutation of all view ids.
@@ -13705,6 +13965,44 @@ public partial struct Encoder
 		=> Native.encoder_set_transform(this, mtx, num);
 
 	/// <summary>
+	/// Set model matrix for draw primitive. If it is not called,
+	/// the model will be rendered with an identity model matrix.
+	/// </summary>
+	///
+	/// <param name="mtx">Pointer to first matrix in array.</param>
+	///
+	/// <returns>Index into matrix cache in case the same model matrix has to be used for other draw primitive call.</returns>
+	///
+	/// <remarks>Passes 1 for <c>num</c>. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public readonly unsafe uint SetTransform(in Matrix4x4 mtx)
+	{
+		fixed (Matrix4x4* mtxPtr = &mtx)
+		{
+			return Native.encoder_set_transform(this, mtxPtr, 1);
+		}
+	}
+
+	/// <summary>
+	/// Set model matrix for draw primitive. If it is not called,
+	/// the model will be rendered with an identity model matrix.
+	/// </summary>
+	///
+	/// <param name="mtx">Pointer to first matrix in array.</param>
+	///
+	/// <returns>Index into matrix cache in case the same model matrix has to be used for other draw primitive call.</returns>
+	///
+	/// <remarks>Passes the span's length for <c>num</c>. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public readonly unsafe uint SetTransform(ReadOnlySpan<Matrix4x4> mtx)
+	{
+		fixed (Matrix4x4* mtxPtr = mtx)
+		{
+			return Native.encoder_set_transform(this, mtxPtr, (ushort)mtx.Length);
+		}
+	}
+
+	/// <summary>
 	///  Set model matrix from matrix cache for draw primitive.
 	/// </summary>
 	///
@@ -13739,6 +14037,74 @@ public partial struct Encoder
 	///
 	public readonly unsafe void SetUniform(UniformHandle handle, void* value, ushort num = 1)
 		=> Native.encoder_set_uniform(this, handle, value, num);
+
+	/// <summary>
+	/// Set shader uniform parameter for draw primitive.
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes 1 for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Vec4"/> uniform.</remarks>
+	///
+	public readonly unsafe void SetUniform(UniformHandle handle, in Vector4 value)
+	{
+		fixed (Vector4* valuePtr = &value)
+		{
+			Native.encoder_set_uniform(this, handle, valuePtr, 1);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for draw primitive.
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes the span's length for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Vec4"/> uniform.</remarks>
+	///
+	public readonly unsafe void SetUniform(UniformHandle handle, ReadOnlySpan<Vector4> value)
+	{
+		fixed (Vector4* valuePtr = value)
+		{
+			Native.encoder_set_uniform(this, handle, valuePtr, (ushort)value.Length);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for draw primitive.
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes 1 for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Mat4"/> uniform. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public readonly unsafe void SetUniform(UniformHandle handle, in Matrix4x4 value)
+	{
+		fixed (Matrix4x4* valuePtr = &value)
+		{
+			Native.encoder_set_uniform(this, handle, valuePtr, 1);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for draw primitive.
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes the span's length for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Mat4"/> uniform. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public readonly unsafe void SetUniform(UniformHandle handle, ReadOnlySpan<Matrix4x4> value)
+	{
+		fixed (Matrix4x4* valuePtr = value)
+		{
+			Native.encoder_set_uniform(this, handle, valuePtr, (ushort)value.Length);
+		}
+	}
 
 	/// <summary>
 	/// Set shader uniform parameter by reference. Unlike `Encoder.SetUniform`, the data
@@ -14445,6 +14811,44 @@ public readonly ref struct EncoderScope
 		=> Native.encoder_set_transform(encoder, mtx, num);
 
 	/// <summary>
+	/// Set model matrix for draw primitive. If it is not called,
+	/// the model will be rendered with an identity model matrix.
+	/// </summary>
+	///
+	/// <param name="mtx">Pointer to first matrix in array.</param>
+	///
+	/// <returns>Index into matrix cache in case the same model matrix has to be used for other draw primitive call.</returns>
+	///
+	/// <remarks>Passes 1 for <c>num</c>. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public unsafe uint SetTransform(in Matrix4x4 mtx)
+	{
+		fixed (Matrix4x4* mtxPtr = &mtx)
+		{
+			return Native.encoder_set_transform(encoder, mtxPtr, 1);
+		}
+	}
+
+	/// <summary>
+	/// Set model matrix for draw primitive. If it is not called,
+	/// the model will be rendered with an identity model matrix.
+	/// </summary>
+	///
+	/// <param name="mtx">Pointer to first matrix in array.</param>
+	///
+	/// <returns>Index into matrix cache in case the same model matrix has to be used for other draw primitive call.</returns>
+	///
+	/// <remarks>Passes the span's length for <c>num</c>. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public unsafe uint SetTransform(ReadOnlySpan<Matrix4x4> mtx)
+	{
+		fixed (Matrix4x4* mtxPtr = mtx)
+		{
+			return Native.encoder_set_transform(encoder, mtxPtr, (ushort)mtx.Length);
+		}
+	}
+
+	/// <summary>
 	///  Set model matrix from matrix cache for draw primitive.
 	/// </summary>
 	///
@@ -14479,6 +14883,74 @@ public readonly ref struct EncoderScope
 	///
 	public unsafe void SetUniform(UniformHandle handle, void* value, ushort num = 1)
 		=> Native.encoder_set_uniform(encoder, handle, value, num);
+
+	/// <summary>
+	/// Set shader uniform parameter for draw primitive.
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes 1 for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Vec4"/> uniform.</remarks>
+	///
+	public unsafe void SetUniform(UniformHandle handle, in Vector4 value)
+	{
+		fixed (Vector4* valuePtr = &value)
+		{
+			Native.encoder_set_uniform(encoder, handle, valuePtr, 1);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for draw primitive.
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes the span's length for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Vec4"/> uniform.</remarks>
+	///
+	public unsafe void SetUniform(UniformHandle handle, ReadOnlySpan<Vector4> value)
+	{
+		fixed (Vector4* valuePtr = value)
+		{
+			Native.encoder_set_uniform(encoder, handle, valuePtr, (ushort)value.Length);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for draw primitive.
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes 1 for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Mat4"/> uniform. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public unsafe void SetUniform(UniformHandle handle, in Matrix4x4 value)
+	{
+		fixed (Matrix4x4* valuePtr = &value)
+		{
+			Native.encoder_set_uniform(encoder, handle, valuePtr, 1);
+		}
+	}
+
+	/// <summary>
+	/// Set shader uniform parameter for draw primitive.
+	/// </summary>
+	///
+	/// <param name="handle">Uniform.</param>
+	/// <param name="value">Pointer to uniform data.</param>
+	///
+	/// <remarks>Passes the span's length for <c>num</c>. bgfx reads as much for each element as the uniform's <see cref="UniformType"/> holds, so this is for a <see cref="UniformType.Mat4"/> uniform. <see cref="Matrix4x4"/> is laid out as bgfx's matrices are, its translation in M41, M42 and M43, and is passed as it is.</remarks>
+	///
+	public unsafe void SetUniform(UniformHandle handle, ReadOnlySpan<Matrix4x4> value)
+	{
+		fixed (Matrix4x4* valuePtr = value)
+		{
+			Native.encoder_set_uniform(encoder, handle, valuePtr, (ushort)value.Length);
+		}
+	}
 
 	/// <summary>
 	/// Set shader uniform parameter by reference. Unlike `Encoder.SetUniform`, the data
