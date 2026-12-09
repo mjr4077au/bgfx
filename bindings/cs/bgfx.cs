@@ -7354,7 +7354,7 @@ namespace Bgfx
 		/// can each obtain their own encoder and submit draw calls in parallel.
 		/// Each encoder writes into its own uniform buffer, so there is no
 		/// contention between threads. The maximum number of simultaneous encoders
-		/// is configured via `Limits.maxEncoders` in `Init` (default: 8).
+		/// is configured via `LimitsInit.MaxEncoders` (default: 8).
 		///
 		/// When called from the API thread (the thread that called `bgfx.Init`)
 		/// with `forceNewEncoder` set to `false`, the default internal encoder
@@ -7368,7 +7368,7 @@ namespace Bgfx
 		///   with it. All encoders must be ended before `bgfx.Frame` is called.
 		///   If `bgfx.Frame` is called while encoders are still active, it will
 		///   wait for them to finish. Returns `NULL` if no encoder slots are
-		///   available (all `maxEncoders` slots are in use).
+		///   available (all `LimitsInit.MaxEncoders` slots are in use).
 		///   See also: `bgfx.End`, `bgfx.Frame`.
 		///
 		/// </summary>
@@ -7388,7 +7388,7 @@ namespace Bgfx
 		/// can each obtain their own encoder and submit draw calls in parallel.
 		/// Each encoder writes into its own uniform buffer, so there is no
 		/// contention between threads. The maximum number of simultaneous encoders
-		/// is configured via `Limits.maxEncoders` in `Init` (default: 8).
+		/// is configured via `LimitsInit.MaxEncoders` (default: 8).
 		///
 		/// When called from the API thread (the thread that called `bgfx.Init`)
 		/// with `forceNewEncoder` set to `false`, the default internal encoder
@@ -7402,7 +7402,7 @@ namespace Bgfx
 		///   with it. All encoders must be ended before `bgfx.Frame` is called.
 		///   If `bgfx.Frame` is called while encoders are still active, it will
 		///   wait for them to finish. Returns `NULL` if no encoder slots are
-		///   available (all `maxEncoders` slots are in use).
+		///   available (all `LimitsInit.MaxEncoders` slots are in use).
 		///   See also: `bgfx.End`, `bgfx.Frame`.
 		///
 		/// </summary>
@@ -10548,7 +10548,7 @@ namespace Bgfx
 			/// can each obtain their own encoder and submit draw calls in parallel.
 			/// Each encoder writes into its own uniform buffer, so there is no
 			/// contention between threads. The maximum number of simultaneous encoders
-			/// is configured via `Limits.maxEncoders` in `Init` (default: 8).
+			/// is configured via `LimitsInit.MaxEncoders` (default: 8).
 			///
 			/// When called from the API thread (the thread that called `bgfx.Init`)
 			/// with `forceNewEncoder` set to `false`, the default internal encoder
@@ -10562,7 +10562,7 @@ namespace Bgfx
 			///   with it. All encoders must be ended before `bgfx.Frame` is called.
 			///   If `bgfx.Frame` is called while encoders are still active, it will
 			///   wait for them to finish. Returns `NULL` if no encoder slots are
-			///   available (all `maxEncoders` slots are in use).
+			///   available (all `LimitsInit.MaxEncoders` slots are in use).
 			///   See also: `bgfx.End`, `bgfx.Frame`.
 			///
 			/// </summary>

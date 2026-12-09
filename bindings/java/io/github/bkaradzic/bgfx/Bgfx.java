@@ -2474,7 +2474,7 @@ public final class Bgfx {
 	 * can each obtain their own encoder and submit draw calls in parallel.
 	 * Each encoder writes into its own uniform buffer, so there is no
 	 * contention between threads. The maximum number of simultaneous encoders
-	 * is configured via {@code Limits.maxEncoders} in {@code Init} (default: 8).
+	 * is configured via {@code Init.Limits.maxEncoders} (default: 8).
 	 * <p>
 	 * When called from the API thread (the thread that called {@code init})
 	 * with {@code _forceNewEncoder} set to {@code false}, the default internal encoder

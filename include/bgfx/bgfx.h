@@ -4635,7 +4635,7 @@ namespace bgfx
 	/// can each obtain their own encoder and submit draw calls in parallel.
 	/// Each encoder writes into its own uniform buffer, so there is no
 	/// contention between threads. The maximum number of simultaneous encoders
-	/// is configured via `Limits.maxEncoders` in `bgfx::Init` (default: 8).
+	/// is configured via `Init::Limits::maxEncoders` (default: 8).
 	///
 	/// When called from the API thread (the thread that called `bgfx::init`)
 	/// with `_forceNewEncoder` set to `false`, the default internal encoder
