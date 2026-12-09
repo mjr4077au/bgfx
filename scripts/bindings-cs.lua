@@ -1339,6 +1339,18 @@ local function element_getter(member)
 	return "Get" .. (field:match "[^s]s$" and field:sub(1, -2) or field)
 end
 
+-- The member of a struct counting how many of an array member are filled in, numGPUs for gpu, if
+-- there is one.
+local function array_count(typ, member)
+	local count
+	for _, other in ipairs(typ.struct) do
+		if other.name:lower() == "num" .. member.name:lower() .. "s" then
+			count = field_name(other.name)
+		end
+	end
+	return count
+end
+
 -- Get<Member>(index): caps->GetGpu(0), caps->GetColorSpace(ColorSpace.Hdr10),
 -- caps->GetFormat(TextureFormat.RGBA8). An array the IDL sizes by an enum's Count is indexed by
 -- the enum, and a plural name is made singular, formats' getter being GetFormat. A struct comes
@@ -1357,14 +1369,7 @@ local function yield_element_getter(typ, member)
 	end
 	local enum_index = member.array:match "^%[([%w_]+)::Count%]$"
 	local at = enum_index and "(int)index" or "index"
-
-	-- the member counting how many are filled in, numGPUs for gpu, if there is one
-	local count
-	for _, other in ipairs(typ.struct) do
-		if other.name:lower() == "num" .. member.name:lower() .. "s" then
-			count = field_name(other.name)
-		end
-	end
+	local count = array_count(typ, member)
 
 	yield("\t/// <summary>")
 	for _, line in ipairs(member.comment or {}) do
@@ -1411,6 +1416,83 @@ local function convert_struct_member(member)
 	else
 		return (nested_struct_name(member.ctype) or convert_struct_type(member)) .. " " .. field_name(member.name)
 	end
+end
+
+-- For .NET 10 an array member is a public field of an inline array type (C# 12): a fixed size
+-- array of anything, structs, bools and flags included, indexed with a bounds check, and a span
+-- without unsafe code. An array sized by an enum's Count is of a type for that enum, which it's
+-- indexed by too: TextureFormatArray<T>, caps->Formats[TextureFormat.RGBA8]. Any other is of
+-- Array<N><T>, Array4<GpuCaps> for Caps' gpu. The types are generic in what they hold, so arrays
+-- of one length share one. A bool array is of bools, and a struct holding one can't be passed
+-- by reference through a LibraryImport (SYSLIB1051): only Caps holds one, and bgfx only hands
+-- out a pointer to it.
+local function inline_array_enum(member)
+	return member.array:match "^%[([%w_]+)::Count%]$"
+end
+
+local function inline_array_length(member)
+	return member.array:match "^%[(%d+)%]$"
+end
+
+local function is_inline_array(member)
+	return not netfx and member.array ~= nil
+		and (inline_array_enum(member) ~= nil or inline_array_length(member) ~= nil)
+end
+
+local function inline_array(member)
+	local enum = inline_array_enum(member)
+	return (enum and (enum .. "Array") or ("Array" .. inline_array_length(member)))
+		.. "<" .. (array_element(member) or convert_struct_type(member)) .. ">"
+end
+
+-- The enums and lengths the IDL sizes arrays with, and the lengths whose type is declared so
+-- far in this run, which is before the first struct with an array of that length.
+local inline_array_sizes
+local declared_lengths = {}
+
+local function inline_array_enums()
+	if inline_array_sizes == nil then
+		inline_array_sizes = {}
+		for _, typ in ipairs(idl.types) do
+			for _, member in ipairs(typ.struct or {}) do
+				if member.array ~= nil and inline_array_enum(member) then
+					inline_array_sizes[inline_array_enum(member)] = true
+				end
+			end
+		end
+	end
+	return inline_array_sizes
+end
+
+local function yield_inline_array_type(name, length, enum)
+	yield("/// <summary>")
+	if enum then
+		yield("/// One <typeparamref name=\"T\"/> for each <see cref=\"" .. enum .. "\"/>, inline: a fixed size array,")
+		yield("/// indexed by the enum or by its value.")
+	else
+		yield("/// " .. length .. " of <typeparamref name=\"T\"/>, inline: a fixed size array.")
+	end
+	yield("/// </summary>")
+	yield("/// <typeparam name=\"T\">What it holds.</typeparam>")
+	yield("[InlineArray(" .. (enum and ("(int)" .. enum .. ".Count") or length) .. ")]")
+	yield("public struct " .. name .. "<T>")
+	yield("{")
+	yield("\tprivate T element;")
+	if enum then
+		yield("")
+		yield("\t/// <summary>")
+		yield("\t/// The one for <paramref name=\"index\"/>.")
+		yield("\t/// </summary>")
+		yield("\t/// <param name=\"index\">Which one.</param>")
+		yield("\t/// <exception cref=\"IndexOutOfRangeException\"><paramref name=\"index\"/> isn't less than <see cref=\""
+			.. enum .. ".Count\"/>.</exception>")
+		yield("\tpublic T this[" .. enum .. " index]")
+		yield("\t{")
+		yield("\t\treadonly get => this[(int)index];")
+		yield("\t\tset => this[(int)index] = value;")
+		yield("\t}")
+	end
+	yield("}")
 end
 
 
@@ -1464,6 +1546,12 @@ function converter.types(typ)
 		yield("}")
 
 		enum["[" .. typ.typename .. "::Count]"] = #typ.enum
+
+		-- the inline array type for arrays sized by it, next to it
+		if not netfx and inline_array_enums()[typ.typename] then
+			yield("")
+			yield_inline_array_type(typ.typename .. "Array", nil, typ.typename)
+		end
 
 	elseif typ.bits ~= nil then
 		local prefix, name = typ.name:match "(%u%l+%u%l+)(.*)"
@@ -1540,6 +1628,16 @@ function converter.types(typ)
 		yield("\tpublic bool IsValid => Ptr != " .. nullptr() .. ";")
 		yield("}")
 	elseif typ.struct ~= nil then
+		-- the inline array types of a length no struct before it has an array of
+		for _, member in ipairs(typ.struct) do
+			local length = is_inline_array(member) and not inline_array_enum(member) and inline_array_length(member)
+			if length and not declared_lengths[length] then
+				declared_lengths[length] = true
+				yield_inline_array_type("Array" .. length, length)
+				yield("")
+			end
+		end
+
 		yield_summary(typ.comments)
 		yield("public unsafe partial struct " .. struct_name(typ))
 		yield("{")
@@ -1547,7 +1645,18 @@ function converter.types(typ)
 			if ii > 1 and member.comment ~= nil then
 				yield("")
 			end
-			yield_summary(member.comment, "\t")
+			local count = is_inline_array(member) and array_count(typ, member)
+			if count then
+				-- written here, not IDL prose, so not escaped
+				yield("\t/// <summary>")
+				for _, line in ipairs(member.comment or {}) do
+					yield("\t/// " .. doc_text(line, member.comment))
+				end
+				yield("\t/// The first <see cref=\"" .. count .. "\"/> are filled in.")
+				yield("\t/// </summary>")
+			else
+				yield_summary(member.comment, "\t")
+			end
 			if member.ctype == "bool" and member.array == nil then
 				-- A C bool is a byte. Kept as one, the struct stays blittable and is pinned rather
 				-- than copied when it's passed; a bool field would make the marshaller copy it,
@@ -1576,14 +1685,16 @@ function converter.types(typ)
 				yield("\t}")
 				yield("")
 				yield("\tprivate " .. intptr() .. " " .. storage .. ";")
+			elseif is_inline_array(member) then
+				yield("\tpublic " .. inline_array(member) .. " " .. field_name(member.name) .. ";")
 			else
-				-- an array of structs, bools or flags is stored as primitives, private for the same
-				-- reason, and read through a method that checks the index
+				-- for netfx, an array of structs, bools or flags is stored as primitives, private for
+				-- the same reason, and read through a method that checks the index
 				yield("\t" .. (array_element(member) and "private " or "public ") .. convert_struct_member(member) .. ";")
 			end
 		end
 		for _, member in ipairs(typ.struct) do
-			if array_element(member) then
+			if array_element(member) and not is_inline_array(member) then
 				yield("")
 				yield_element_getter(typ, member)
 			end
@@ -2127,7 +2238,7 @@ local function doc_lookups()
 		if typ.struct ~= nil then
 			local t = { name = struct_name(typ), members = {}, getters = {}, struct = true }
 			for _, member in ipairs(typ.struct) do
-				if array_element(member) then
+				if array_element(member) and not is_inline_array(member) then
 					t.members[member.name] = element_getter(member)
 					t.getters[member.name] = true
 				else
@@ -3396,6 +3507,7 @@ reset = function()
 	end
 	lastCombinedFlag = nil
 	doc_types, doc_funcs = nil, nil
+	declared_lengths = {}
 	doc_scopes = setmetatable({}, { __mode = "k" })
 end
 

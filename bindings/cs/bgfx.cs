@@ -2222,6 +2222,28 @@ public enum Attrib
 }
 
 /// <summary>
+/// One <typeparamref name="T"/> for each <see cref="Attrib"/>, inline: a fixed size array,
+/// indexed by the enum or by its value.
+/// </summary>
+/// <typeparam name="T">What it holds.</typeparam>
+[InlineArray((int)Attrib.Count)]
+public struct AttribArray<T>
+{
+	private T element;
+
+	/// <summary>
+	/// The one for <paramref name="index"/>.
+	/// </summary>
+	/// <param name="index">Which one.</param>
+	/// <exception cref="IndexOutOfRangeException"><paramref name="index"/> isn't less than <see cref="Attrib.Count"/>.</exception>
+	public T this[Attrib index]
+	{
+		readonly get => this[(int)index];
+		set => this[(int)index] = value;
+	}
+}
+
+/// <summary>
 /// Vertex attribute type enum.
 /// </summary>
 public enum AttribType
@@ -2828,6 +2850,28 @@ public enum TextureFormat
 }
 
 /// <summary>
+/// One <typeparamref name="T"/> for each <see cref="TextureFormat"/>, inline: a fixed size array,
+/// indexed by the enum or by its value.
+/// </summary>
+/// <typeparam name="T">What it holds.</typeparam>
+[InlineArray((int)TextureFormat.Count)]
+public struct TextureFormatArray<T>
+{
+	private T element;
+
+	/// <summary>
+	/// The one for <paramref name="index"/>.
+	/// </summary>
+	/// <param name="index">Which one.</param>
+	/// <exception cref="IndexOutOfRangeException"><paramref name="index"/> isn't less than <see cref="TextureFormat.Count"/>.</exception>
+	public T this[TextureFormat index]
+	{
+		readonly get => this[(int)index];
+		set => this[(int)index] = value;
+	}
+}
+
+/// <summary>
 /// Uniform type enum.
 /// </summary>
 public enum UniformType
@@ -2892,7 +2936,7 @@ public enum UniformFreq
 /// <summary>
 /// Swap chain color space: the primaries and the transfer function the color
 /// buffer's values are presented as. The compositor takes them from there to the
-/// display. See: `SwapChain.ColorSpace`, `Caps.GetColorSpace`.
+/// display. See: `SwapChain.ColorSpace`, `Caps.ColorSpace`.
 /// </summary>
 public enum ColorSpace
 {
@@ -2929,6 +2973,28 @@ public enum ColorSpace
 	/// The number of values, and not one itself.
 	/// </summary>
 	Count
+}
+
+/// <summary>
+/// One <typeparamref name="T"/> for each <see cref="ColorSpace"/>, inline: a fixed size array,
+/// indexed by the enum or by its value.
+/// </summary>
+/// <typeparam name="T">What it holds.</typeparam>
+[InlineArray((int)ColorSpace.Count)]
+public struct ColorSpaceArray<T>
+{
+	private T element;
+
+	/// <summary>
+	/// The one for <paramref name="index"/>.
+	/// </summary>
+	/// <param name="index">Which one.</param>
+	/// <exception cref="IndexOutOfRangeException"><paramref name="index"/> isn't less than <see cref="ColorSpace.Count"/>.</exception>
+	public T this[ColorSpace index]
+	{
+		readonly get => this[(int)index];
+		set => this[(int)index] = value;
+	}
 }
 
 /// <summary>
@@ -3031,6 +3097,28 @@ public enum VideoCodec
 }
 
 /// <summary>
+/// One <typeparamref name="T"/> for each <see cref="VideoCodec"/>, inline: a fixed size array,
+/// indexed by the enum or by its value.
+/// </summary>
+/// <typeparam name="T">What it holds.</typeparam>
+[InlineArray((int)VideoCodec.Count)]
+public struct VideoCodecArray<T>
+{
+	private T element;
+
+	/// <summary>
+	/// The one for <paramref name="index"/>.
+	/// </summary>
+	/// <param name="index">Which one.</param>
+	/// <exception cref="IndexOutOfRangeException"><paramref name="index"/> isn't less than <see cref="VideoCodec.Count"/>.</exception>
+	public T this[VideoCodec index]
+	{
+		readonly get => this[(int)index];
+		set => this[(int)index] = value;
+	}
+}
+
+/// <summary>
 /// Primitive topology.
 /// </summary>
 public enum Topology
@@ -3064,6 +3152,28 @@ public enum Topology
 	/// The number of values, and not one itself.
 	/// </summary>
 	Count
+}
+
+/// <summary>
+/// One <typeparamref name="T"/> for each <see cref="Topology"/>, inline: a fixed size array,
+/// indexed by the enum or by its value.
+/// </summary>
+/// <typeparam name="T">What it holds.</typeparam>
+[InlineArray((int)Topology.Count)]
+public struct TopologyArray<T>
+{
+	private T element;
+
+	/// <summary>
+	/// The one for <paramref name="index"/>.
+	/// </summary>
+	/// <param name="index">Which one.</param>
+	/// <exception cref="IndexOutOfRangeException"><paramref name="index"/> isn't less than <see cref="Topology.Count"/>.</exception>
+	public T this[Topology index]
+	{
+		readonly get => this[(int)index];
+		set => this[(int)index] = value;
+	}
 }
 
 /// <summary>
@@ -3274,6 +3384,28 @@ public enum MemoryType
 	/// The number of values, and not one itself.
 	/// </summary>
 	Count
+}
+
+/// <summary>
+/// One <typeparamref name="T"/> for each <see cref="MemoryType"/>, inline: a fixed size array,
+/// indexed by the enum or by its value.
+/// </summary>
+/// <typeparam name="T">What it holds.</typeparam>
+[InlineArray((int)MemoryType.Count)]
+public struct MemoryTypeArray<T>
+{
+	private T element;
+
+	/// <summary>
+	/// The one for <paramref name="index"/>.
+	/// </summary>
+	/// <param name="index">Which one.</param>
+	/// <exception cref="IndexOutOfRangeException"><paramref name="index"/> isn't less than <see cref="MemoryType.Count"/>.</exception>
+	public T this[MemoryType index]
+	{
+		readonly get => this[(int)index];
+		set => this[(int)index] = value;
+	}
 }
 
 /// <summary>
@@ -3549,6 +3681,16 @@ public unsafe partial struct LimitsCaps
 }
 
 /// <summary>
+/// 4 of <typeparamref name="T"/>, inline: a fixed size array.
+/// </summary>
+/// <typeparam name="T">What it holds.</typeparam>
+[InlineArray(4)]
+public struct Array4<T>
+{
+	private T element;
+}
+
+/// <summary>
 /// Renderer capabilities.
 /// </summary>
 public unsafe partial struct Caps
@@ -3603,8 +3745,9 @@ public unsafe partial struct Caps
 
 	/// <summary>
 	/// Enumerated GPUs.
+	/// The first <see cref="NumGPUs"/> are filled in.
 	/// </summary>
-	private fixed uint Gpu[4];
+	public Array4<GpuCaps> Gpu;
 
 	/// <summary>
 	/// Renderer runtime limits.
@@ -3616,7 +3759,7 @@ public unsafe partial struct Caps
 	/// presented in: true for each `ColorSpace` it can. `ColorSpace.Srgb`
 	/// always is. See: `SwapChain.ColorSpace`.
 	/// </summary>
-	private fixed byte ColorSpace[5];
+	public ColorSpaceArray<bool> ColorSpace;
 
 	/// <summary>
 	/// Supported texture format capabilities flags:
@@ -3648,7 +3791,7 @@ public unsafe partial struct Caps
 	///   - `CapsFormatFlags.TextureVideoDecodeDst` - Texture format can be used as video
 	///     decode destination.
 	/// </summary>
-	private fixed uint Formats[105];
+	public TextureFormatArray<CapsFormatFlags> Formats;
 
 	/// <summary>
 	/// Supported video codec capabilities flags. A non-zero entry means the codec is
@@ -3662,113 +3805,7 @@ public unsafe partial struct Caps
 	///   - `CapsVideoCodecFlags.Chroma422` - 4:2:2 chroma subsampling is supported.
 	///   - `CapsVideoCodecFlags.Chroma444` - 4:4:4 chroma subsampling is supported.
 	/// </summary>
-	private fixed uint Codecs[3];
-
-	/// <summary>
-	/// Enumerated GPUs.
-	/// The one at <paramref name="index"/>. There's room for 4, and <see cref="NumGPUs"/> are filled in.
-	/// </summary>
-	/// <param name="index">Which one, from 0.</param>
-	/// <returns>A copy of it.</returns>
-	/// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> isn't less than 4.</exception>
-	public GpuCaps GetGpu(int index)
-	{
-		if ((uint)index >= 4)
-		{
-			throw new ArgumentOutOfRangeException(nameof(index));
-		}
-
-		fixed (uint* items = Gpu)
-		{
-			return ((GpuCaps*)items)[index];
-		}
-	}
-
-	/// <summary>
-	/// Swap chain color spaces the window bgfx was initialized with can be
-	/// presented in: true for each `ColorSpace` it can. `ColorSpace.Srgb`
-	/// always is. See: `SwapChain.ColorSpace`.
-	/// </summary>
-	/// <param name="index">Which one.</param>
-	/// <returns>Whether it holds for <paramref name="index"/>.</returns>
-	/// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> isn't less than <see cref="Bgfx.ColorSpace.Count"/>.</exception>
-	public bool GetColorSpace(ColorSpace index)
-	{
-		if ((uint)index >= 5)
-		{
-			throw new ArgumentOutOfRangeException(nameof(index));
-		}
-
-		return ColorSpace[(int)index] != 0;
-	}
-
-	/// <summary>
-	/// Supported texture format capabilities flags:
-	///   - `CapsFormatFlags.TextureNone` - Texture format is not supported.
-	///   - `CapsFormatFlags.Texture2d` - Texture format is supported.
-	///   - `CapsFormatFlags.Texture2dSrgb` - Texture as sRGB format is supported.
-	///   - `CapsFormatFlags.Texture2dEmulated` - Texture format is emulated.
-	///   - `CapsFormatFlags.Texture3d` - Texture format is supported.
-	///   - `CapsFormatFlags.Texture3dSrgb` - Texture as sRGB format is supported.
-	///   - `CapsFormatFlags.Texture3dEmulated` - Texture format is emulated.
-	///   - `CapsFormatFlags.TextureCube` - Texture format is supported.
-	///   - `CapsFormatFlags.TextureCubeSrgb` - Texture as sRGB format is supported.
-	///   - `CapsFormatFlags.TextureCubeEmulated` - Texture format is emulated.
-	///   - `CapsFormatFlags.TextureVertex` - Texture format can be used from vertex shader.
-	///   - `CapsFormatFlags.TextureImageRead` - Texture format can be used as image
-	///     and read from.
-	///   - `CapsFormatFlags.TextureImageWrite` - Texture format can be used as image
-	///     and written to.
-	///   - `CapsFormatFlags.TextureFramebuffer` - Texture format can be used as frame
-	///     buffer.
-	///   - `CapsFormatFlags.TextureFramebufferMsaaX2`, `_X4`, `_X8`, `_X16` - Texture
-	///     format can be used as MSAA frame buffer with that many samples. A
-	///     `BGFX_TEXTURE_RT_MSAA_X*` request is clamped to the highest one set.
-	///     `CapsFormatFlags.TextureFramebufferMsaa` is the mask of all of them.
-	///   - `CapsFormatFlags.TextureMsaa` - Texture can be sampled as MSAA.
-	///   - `CapsFormatFlags.TextureMipAutogen` - Texture format supports auto-generated
-	///     mips.
-	///   - `CapsFormatFlags.TextureBackbuffer` - Texture format can be used as back buffer format.
-	///   - `CapsFormatFlags.TextureVideoDecodeDst` - Texture format can be used as video
-	///     decode destination.
-	/// </summary>
-	/// <param name="index">Which one.</param>
-	/// <returns>Its flags.</returns>
-	/// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> isn't less than <see cref="Bgfx.TextureFormat.Count"/>.</exception>
-	public CapsFormatFlags GetFormat(TextureFormat index)
-	{
-		if ((uint)index >= 105)
-		{
-			throw new ArgumentOutOfRangeException(nameof(index));
-		}
-
-		return (CapsFormatFlags)Formats[(int)index];
-	}
-
-	/// <summary>
-	/// Supported video codec capabilities flags. A non-zero entry means the codec is
-	/// supported for hardware decode; bits describe sample depths and chroma
-	/// subsamplings:
-	///   - `CapsVideoCodecFlags.None` - Video codec is not supported.
-	///   - `CapsVideoCodecFlags.Bit8` - 8-bit sample depth is supported.
-	///   - `CapsVideoCodecFlags.Bit10` - 10-bit sample depth is supported.
-	///   - `CapsVideoCodecFlags.Bit12` - 12-bit sample depth is supported.
-	///   - `CapsVideoCodecFlags.Chroma420` - 4:2:0 chroma subsampling is supported.
-	///   - `CapsVideoCodecFlags.Chroma422` - 4:2:2 chroma subsampling is supported.
-	///   - `CapsVideoCodecFlags.Chroma444` - 4:4:4 chroma subsampling is supported.
-	/// </summary>
-	/// <param name="index">Which one.</param>
-	/// <returns>Its flags.</returns>
-	/// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> isn't less than <see cref="Bgfx.VideoCodec.Count"/>.</exception>
-	public CapsVideoCodecFlags GetCodec(VideoCodec index)
-	{
-		if ((uint)index >= 3)
-		{
-			throw new ArgumentOutOfRangeException(nameof(index));
-		}
-
-		return (CapsVideoCodecFlags)Codecs[(int)index];
-	}
+	public VideoCodecArray<CapsVideoCodecFlags> Codecs;
 }
 
 /// <summary>
@@ -3857,7 +3894,7 @@ public unsafe partial struct SwapChain
 	/// `TextureFormat.RGBA16F` is `ColorSpace.ScRgb` and `TextureFormat.RGB10A2`
 	/// is `ColorSpace.Bt2100Pq`, otherwise it is the platform's default (sRGB; on
 	/// macOS and iOS the display's own, not color managed). A color space
-	/// `Caps.GetColorSpace` doesn't have, or the window's surface has no `formatColor`
+	/// `Caps.ColorSpace` doesn't have, or the window's surface has no `formatColor`
 	/// for, is ignored.
 	/// </summary>
 	public ColorSpace ColorSpace;
@@ -4508,6 +4545,16 @@ public unsafe partial struct VideoDecoderFrame
 }
 
 /// <summary>
+/// 256 of <typeparamref name="T"/>, inline: a fixed size array.
+/// </summary>
+/// <typeparam name="T">What it holds.</typeparam>
+[InlineArray(256)]
+public struct Array256<T>
+{
+	private T element;
+}
+
+/// <summary>
 /// Uniform info.
 /// </summary>
 public unsafe partial struct UniformInfo
@@ -4515,7 +4562,7 @@ public unsafe partial struct UniformInfo
 	/// <summary>
 	/// Uniform name.
 	/// </summary>
-	public fixed byte Name[256];
+	public Array256<byte> Name;
 
 	/// <summary>
 	/// Uniform type.
@@ -4588,7 +4635,7 @@ public unsafe partial struct ViewStats
 	/// <summary>
 	/// View name.
 	/// </summary>
-	public fixed byte Name[256];
+	public Array256<byte> Name;
 
 	/// <summary>
 	/// View id.
@@ -4847,7 +4894,7 @@ public unsafe partial struct Stats
 	/// <summary>
 	/// Number of primitives rendered.
 	/// </summary>
-	public fixed uint NumPrims[5];
+	public TopologyArray<uint> NumPrims;
 
 	/// <summary>
 	/// Maximum available GPU memory for application.
@@ -4921,7 +4968,7 @@ public unsafe partial struct Stats
 	/// renderer allocated where it reports it, else an estimate
 	/// (textures and render targets) or -INT64_MAX (not reported).
 	/// </summary>
-	public fixed long MemoryUsed[7];
+	public MemoryTypeArray<long> MemoryUsed;
 }
 
 /// <summary>
@@ -4942,12 +4989,12 @@ public unsafe partial struct VertexLayout
 	/// <summary>
 	/// Attribute offsets.
 	/// </summary>
-	public fixed ushort Offset[26];
+	public AttribArray<ushort> Offset;
 
 	/// <summary>
 	/// Used attributes.
 	/// </summary>
-	public fixed ushort Attributes[26];
+	public AttribArray<ushort> Attributes;
 }
 
 /// <summary>
@@ -6227,7 +6274,7 @@ public static partial class bgfx
 	/// Validate video codec parameters. Use to check whether the requested
 	/// combination of codec / bit depth / chroma / dimensions / DPB layout can
 	/// be hardware decoded on the current device. Coarse capability discovery
-	/// is `Caps.Supported &amp; CapsFlags.VideoDecode` and `Caps.GetCodec`.
+	/// is `Caps.Supported &amp; CapsFlags.VideoDecode` and `Caps.Codecs[]`.
 	/// </summary>
 	///
 	/// <param name="codec">Video codec. See: `VideoCodec`.</param>
@@ -9537,7 +9584,7 @@ internal static unsafe partial class Native
 	/// Validate video codec parameters. Use to check whether the requested
 	/// combination of codec / bit depth / chroma / dimensions / DPB layout can
 	/// be hardware decoded on the current device. Coarse capability discovery
-	/// is `Caps.Supported &amp; CapsFlags.VideoDecode` and `Caps.GetCodec`.
+	/// is `Caps.Supported &amp; CapsFlags.VideoDecode` and `Caps.Codecs[]`.
 	/// </summary>
 	///
 	/// <param name="codec">Video codec. See: `VideoCodec`.</param>
