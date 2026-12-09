@@ -242,6 +242,7 @@ $header
 #nullable enable
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -462,6 +463,12 @@ end
 
 local function nullptr()
 	return netfx and "IntPtr.Zero" or "0"
+end
+
+-- For .NET 10, a struct member that doesn't change the struct says so (C# 8), so calling it on
+-- a read-only one, an `in` parameter or a readonly field, doesn't copy the struct first.
+local function readonly()
+	return netfx and "" or "readonly "
 end
 
 -- Says what the generator left out of the bindings, where the IDL is something its rules don't
@@ -1521,7 +1528,7 @@ function converter.types(typ)
 		yield("\t/// <summary>")
 		yield("\t/// Whether the handle refers to something, that is, isn't <see cref=\"Invalid\"/>.")
 		yield("\t/// </summary>")
-		yield("\tpublic bool IsValid => Idx != UInt16.MaxValue;")
+		yield("\tpublic " .. readonly() .. "bool IsValid => Idx != UInt16.MaxValue;")
 		yield("}")
 	elseif hasSuffix(typ.name, "::Enum") then
 		lastCombinedFlagBlock()
@@ -1625,7 +1632,7 @@ function converter.types(typ)
 		yield("\t/// <summary>")
 		yield("\t/// Whether bgfx handed one out. Not when its pool is spent.")
 		yield("\t/// </summary>")
-		yield("\tpublic bool IsValid => Ptr != " .. nullptr() .. ";")
+		yield("\tpublic " .. readonly() .. "bool IsValid => Ptr != " .. nullptr() .. ";")
 		yield("}")
 	elseif typ.struct ~= nil then
 		-- the inline array types of a length no struct before it has an array of
@@ -1667,7 +1674,7 @@ function converter.types(typ)
 				local storage = (csKeywords[member.name] and "@" or "") .. member.name
 				yield("\tpublic bool " .. field_name(member.name))
 				yield("\t{")
-				yield("\t\tget => " .. storage .. " != 0;")
+				yield("\t\t" .. readonly() .. "get => " .. storage .. " != 0;")
 				yield("\t\tset => " .. storage .. " = value ? (byte)1 : (byte)0;")
 				yield("\t}")
 				yield("")
@@ -1680,7 +1687,7 @@ function converter.types(typ)
 				local class = interface_class(interface_of(member.fulltype))
 				yield("\tpublic " .. class .. (netfx and "" or "?") .. " " .. field_name(member.name))
 				yield("\t{")
-				yield("\t\tget => " .. class .. ".FromInterface(" .. storage .. ");")
+				yield("\t\t" .. readonly() .. "get => " .. class .. ".FromInterface(" .. storage .. ");")
 				yield("\t\tset => " .. storage .. " = " .. class .. ".InterfaceOf(value);")
 				yield("\t}")
 				yield("")
@@ -2101,6 +2108,9 @@ end
 --   self      what's passed in place of the first argument, which the method is called on
 --   this_fwd  what's passed as `_this`, for a C++ member function
 --   extension a `this ref` extension method returning its receiver: { type, name }
+--   chain     for .NET 10, the struct type an instance method returns `ref this` of, which
+--             [UnscopedRef] (C# 11) lets it, in place of an extension method
+--   readonly  for .NET 10, a struct's instance method that doesn't change it (C# 8)
 --   scope     the scope type the result is handed to, for a function a scope begins with
 -- `memory` copies a span for the `const Memory*` argument.
 local function yield_api(func, form, name, opts, memory)
@@ -2153,6 +2163,8 @@ local function yield_api(func, form, name, opts, memory)
 		body = "=> new " .. opts.scope .. "(" .. table.concat(names, ", ") .. ");"
 	elseif opts.extension then
 		ret = "ref " .. opts.extension.type
+	elseif opts.chain then
+		ret = "ref " .. opts.chain
 	else
 		body = "=> " .. target .. ";"
 	end
@@ -2161,7 +2173,8 @@ local function yield_api(func, form, name, opts, memory)
 	-- calling a declaration that returns a pointer is unsafe even when the pointer is dropped,
 	-- and so is passing one on from CopyOf
 	local unsafe = memory or signature:find("%*") or convert_ret_type(func.ret):find("%*")
-	local modifiers = "public " .. (opts.static and "static " or "") .. (unsafe and "unsafe " or "")
+	local modifiers = "public " .. (opts.static and "static " or "") .. (opts.readonly and "readonly " or "")
+		.. (unsafe and "unsafe " or "")
 
 	yield_doc(func, omit, aliases)
 	if opts.extension and func.comments ~= nil then
@@ -2193,6 +2206,9 @@ local function yield_api(func, form, name, opts, memory)
 		signature = signature .. " where T : unmanaged"
 	end
 
+	if opts.chain then
+		yield("[UnscopedRef]")
+	end
 	if body then
 		yield(modifiers .. signature)
 		yield("\t" .. body)
@@ -2200,7 +2216,7 @@ local function yield_api(func, form, name, opts, memory)
 		yield(modifiers .. signature)
 		yield("{")
 		yield("\t" .. target .. ";")
-		yield("\treturn ref " .. opts.extension.name .. ";")
+		yield("\treturn ref " .. (opts.chain and "this" or opts.extension.name) .. ";")
 		yield("}")
 	end
 end
@@ -2736,6 +2752,8 @@ local function yield_scope(pair, methods)
 			for k, v in pairs(method.opts) do
 				opts[k] = v == "this" and field or v
 			end
+			-- what a readonly struct's members are already
+			opts.readonly = nil
 			for _, variant in ipairs(api_forms(method.func)) do
 				yield("")
 				yield_indented(yield_api, method.func, variant.form, method.name, opts, variant.memory)
@@ -2758,8 +2776,9 @@ sections.methods = function()
 		table.insert(methods[typename], method)
 	end
 
-	-- A C++ member function returning its struct by reference is chained, layout.begin().add(),
-	-- and a struct member can't return `ref this`: it's an extension method on `this ref`.
+	-- A C++ member function returning its struct by reference is chained, layout.begin().add(). In
+	-- C# 7.3 a struct member can't return `ref this`, so for netfx it's an extension method on
+	-- `this ref`. For .NET 10 it's a member, which [UnscopedRef] lets return `ref this`.
 	local extensions, extension_order = {}, {}
 	local function add_extension(typename, method)
 		if extensions[typename] == nil then
@@ -2775,20 +2794,31 @@ sections.methods = function()
 
 	for _, func in ipairs(idl.funcs) do
 		if is_exported(func) then
+			-- for .NET 10 an instance method that doesn't change its struct says so, `readonly`:
+			-- one passing it by value, or `in`, for a C++ member function that's const
 			if func.this ~= nil and is_opaque(func.this_type.type) then
-				add(func.this_type.type, { func = func, name = pascal(func.name), opts = { this_fwd = "this" } })
+				add(func.this_type.type, { func = func, name = pascal(func.name), opts = {
+					this_fwd = "this",
+					readonly = not netfx,
+				} })
 			elseif func.this ~= nil then
 				local typename = func.this_type.type
-				if func.ret.fulltype == typename .. "&" then
+				if func.ret.fulltype == typename .. "&" and netfx then
 					local receiver = typename:sub(1, 1):lower() .. typename:sub(2)
 					add_extension(typename, { func = func, name = pascal(func.name), opts = {
 						static = true,
 						extension = { type = typename, name = receiver },
 						this_fwd = "ref " .. receiver,
 					} })
+				elseif func.ret.fulltype == typename .. "&" then
+					add(typename, { func = func, name = pascal(func.name), opts = {
+						this_fwd = "ref this",
+						chain = typename,
+					} })
 				else
 					add(typename, { func = func, name = pascal(func.name), opts = {
 						this_fwd = func.const and "in this" or "ref this",
+						readonly = func.const and not netfx,
 					} })
 				end
 			elseif func.name:match "Ctor$" and #func.args == 1 and func.args[1].single then
@@ -2801,7 +2831,11 @@ sections.methods = function()
 			else
 				local typename, word, self = method_of(func)
 				if typename then
-					add(typename, { func = func, name = pascal(drop_word(func.name, word)), opts = { self = self } })
+					-- a handle or an opaque struct, passed by value; View's members are readonly already
+					add(typename, { func = func, name = pascal(drop_word(func.name, word)), opts = {
+						self = self,
+						readonly = self == "this" and not netfx,
+					} })
 				end
 			end
 		end

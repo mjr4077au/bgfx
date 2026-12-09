@@ -15,6 +15,7 @@
 #nullable enable
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -3721,7 +3722,7 @@ public unsafe partial struct Caps
 	/// </summary>
 	public bool HomogeneousDepth
 	{
-		get => homogeneousDepth != 0;
+		readonly get => homogeneousDepth != 0;
 		set => homogeneousDepth = value ? (byte)1 : (byte)0;
 	}
 
@@ -3732,7 +3733,7 @@ public unsafe partial struct Caps
 	/// </summary>
 	public bool OriginBottomLeft
 	{
-		get => originBottomLeft != 0;
+		readonly get => originBottomLeft != 0;
 		set => originBottomLeft = value ? (byte)1 : (byte)0;
 	}
 
@@ -4054,7 +4055,7 @@ public unsafe partial struct Init
 	/// </summary>
 	public bool Debug
 	{
-		get => debug != 0;
+		readonly get => debug != 0;
 		set => debug = value ? (byte)1 : (byte)0;
 	}
 
@@ -4070,7 +4071,7 @@ public unsafe partial struct Init
 	/// </summary>
 	public bool Profile
 	{
-		get => profile != 0;
+		readonly get => profile != 0;
 		set => profile = value ? (byte)1 : (byte)0;
 	}
 
@@ -4081,7 +4082,7 @@ public unsafe partial struct Init
 	/// </summary>
 	public bool Fallback
 	{
-		get => fallback != 0;
+		readonly get => fallback != 0;
 		set => fallback = value ? (byte)1 : (byte)0;
 	}
 
@@ -4092,7 +4093,7 @@ public unsafe partial struct Init
 	/// </summary>
 	public bool VideoDecode
 	{
-		get => videoDecode != 0;
+		readonly get => videoDecode != 0;
 		set => videoDecode = value ? (byte)1 : (byte)0;
 	}
 
@@ -4127,7 +4128,7 @@ public unsafe partial struct Init
 	/// </summary>
 	public Callback? Callback
 	{
-		get => Callback.FromInterface(callback);
+		readonly get => Callback.FromInterface(callback);
 		set => callback = Callback.InterfaceOf(value);
 	}
 
@@ -4140,7 +4141,7 @@ public unsafe partial struct Init
 	/// </summary>
 	public Allocator? Allocator
 	{
-		get => Allocator.FromInterface(allocator);
+		readonly get => Allocator.FromInterface(allocator);
 		set => allocator = Allocator.InterfaceOf(value);
 	}
 
@@ -4195,7 +4196,7 @@ public unsafe partial struct TransientIndexBuffer
 	/// </summary>
 	public bool IsIndex16
 	{
-		get => isIndex16 != 0;
+		readonly get => isIndex16 != 0;
 		set => isIndex16 = value ? (byte)1 : (byte)0;
 	}
 
@@ -4423,7 +4424,7 @@ public unsafe partial struct TextureInfo
 	/// </summary>
 	public bool CubeMap
 	{
-		get => cubeMap != 0;
+		readonly get => cubeMap != 0;
 		set => cubeMap = value ? (byte)1 : (byte)0;
 	}
 
@@ -5011,7 +5012,7 @@ public partial struct Encoder
 	/// <summary>
 	/// Whether bgfx handed one out. Not when its pool is spent.
 	/// </summary>
-	public bool IsValid => Ptr != 0;
+	public readonly bool IsValid => Ptr != 0;
 }
 
 /// <summary>
@@ -5032,7 +5033,7 @@ public partial struct DynamicIndexBufferHandle
 	/// <summary>
 	/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 	/// </summary>
-	public bool IsValid => Idx != UInt16.MaxValue;
+	public readonly bool IsValid => Idx != UInt16.MaxValue;
 }
 
 /// <summary>
@@ -5053,7 +5054,7 @@ public partial struct DynamicVertexBufferHandle
 	/// <summary>
 	/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 	/// </summary>
-	public bool IsValid => Idx != UInt16.MaxValue;
+	public readonly bool IsValid => Idx != UInt16.MaxValue;
 }
 
 /// <summary>
@@ -5074,7 +5075,7 @@ public partial struct FrameBufferHandle
 	/// <summary>
 	/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 	/// </summary>
-	public bool IsValid => Idx != UInt16.MaxValue;
+	public readonly bool IsValid => Idx != UInt16.MaxValue;
 }
 
 /// <summary>
@@ -5095,7 +5096,7 @@ public partial struct IndexBufferHandle
 	/// <summary>
 	/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 	/// </summary>
-	public bool IsValid => Idx != UInt16.MaxValue;
+	public readonly bool IsValid => Idx != UInt16.MaxValue;
 }
 
 /// <summary>
@@ -5116,7 +5117,7 @@ public partial struct IndirectBufferHandle
 	/// <summary>
 	/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 	/// </summary>
-	public bool IsValid => Idx != UInt16.MaxValue;
+	public readonly bool IsValid => Idx != UInt16.MaxValue;
 }
 
 /// <summary>
@@ -5137,7 +5138,7 @@ public partial struct OcclusionQueryHandle
 	/// <summary>
 	/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 	/// </summary>
-	public bool IsValid => Idx != UInt16.MaxValue;
+	public readonly bool IsValid => Idx != UInt16.MaxValue;
 }
 
 /// <summary>
@@ -5158,7 +5159,7 @@ public partial struct ProgramHandle
 	/// <summary>
 	/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 	/// </summary>
-	public bool IsValid => Idx != UInt16.MaxValue;
+	public readonly bool IsValid => Idx != UInt16.MaxValue;
 }
 
 /// <summary>
@@ -5179,7 +5180,7 @@ public partial struct ShaderHandle
 	/// <summary>
 	/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 	/// </summary>
-	public bool IsValid => Idx != UInt16.MaxValue;
+	public readonly bool IsValid => Idx != UInt16.MaxValue;
 }
 
 /// <summary>
@@ -5200,7 +5201,7 @@ public partial struct TextureHandle
 	/// <summary>
 	/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 	/// </summary>
-	public bool IsValid => Idx != UInt16.MaxValue;
+	public readonly bool IsValid => Idx != UInt16.MaxValue;
 }
 
 /// <summary>
@@ -5221,7 +5222,7 @@ public partial struct UniformHandle
 	/// <summary>
 	/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 	/// </summary>
-	public bool IsValid => Idx != UInt16.MaxValue;
+	public readonly bool IsValid => Idx != UInt16.MaxValue;
 }
 
 /// <summary>
@@ -5242,7 +5243,7 @@ public partial struct VertexBufferHandle
 	/// <summary>
 	/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 	/// </summary>
-	public bool IsValid => Idx != UInt16.MaxValue;
+	public readonly bool IsValid => Idx != UInt16.MaxValue;
 }
 
 /// <summary>
@@ -5263,7 +5264,7 @@ public partial struct VertexLayoutHandle
 	/// <summary>
 	/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 	/// </summary>
-	public bool IsValid => Idx != UInt16.MaxValue;
+	public readonly bool IsValid => Idx != UInt16.MaxValue;
 }
 
 /// <summary>
@@ -5289,7 +5290,7 @@ public partial struct BufferHandle
 	/// <summary>
 	/// Whether the handle refers to something, that is, isn't <see cref="Invalid"/>.
 	/// </summary>
-	public bool IsValid => Idx != UInt16.MaxValue;
+	public readonly bool IsValid => Idx != UInt16.MaxValue;
 }
 
 
@@ -12801,6 +12802,43 @@ public partial struct Attachment
 public partial struct VertexLayout
 {
 	/// <summary>
+	/// Start VertexLayout.
+	/// </summary>
+	///
+	/// <param name="rendererType">Renderer backend type. See: `RendererType`</param>
+	///
+	/// <returns>Returns itself.</returns>
+	///
+	[UnscopedRef]
+	public unsafe ref VertexLayout Begin(RendererType rendererType = RendererType.Noop)
+	{
+		Native.vertex_layout_begin(ref this, rendererType);
+		return ref this;
+	}
+
+	/// <summary>
+	/// Add attribute to VertexLayout.
+	///
+	/// @remarks Must be called between begin/end.
+	///
+	/// </summary>
+	///
+	/// <param name="attrib">Attribute semantics. See: `Attrib`</param>
+	/// <param name="num">Number of elements 1, 2, 3 or 4.</param>
+	/// <param name="type">Element type.</param>
+	/// <param name="normalized">When using fixed point AttribType (f.e. Uint8) value will be normalized for vertex shader usage. When normalized is set to true, AttribType.Uint8 value in range 0-255 will be in range 0.0-1.0 in vertex shader.</param>
+	/// <param name="asInt">Packaging rule for vertexPack, vertexUnpack, and vertexConvert for AttribType.Uint8 and AttribType.Int16. Unpacking code must be implemented inside vertex shader.</param>
+	///
+	/// <returns>Returns itself.</returns>
+	///
+	[UnscopedRef]
+	public unsafe ref VertexLayout Add(Attrib attrib, byte num, AttribType type, bool normalized = false, bool asInt = false)
+	{
+		Native.vertex_layout_add(ref this, attrib, num, type, normalized, asInt);
+		return ref this;
+	}
+
+	/// <summary>
 	/// Decode attribute.
 	/// </summary>
 	///
@@ -12810,8 +12848,23 @@ public partial struct VertexLayout
 	/// <param name="normalized">Attribute is normalized.</param>
 	/// <param name="asInt">Attribute is packed as int.</param>
 	///
-	public void Decode(Attrib attrib, out byte num, out AttribType type, out bool normalized, out bool asInt)
+	public readonly void Decode(Attrib attrib, out byte num, out AttribType type, out bool normalized, out bool asInt)
 		=> Native.vertex_layout_decode(in this, attrib, out num, out type, out normalized, out asInt);
+
+	/// <summary>
+	/// Skip `num` bytes in vertex stream.
+	/// </summary>
+	///
+	/// <param name="num">Number of bytes to skip.</param>
+	///
+	/// <returns>Returns itself.</returns>
+	///
+	[UnscopedRef]
+	public unsafe ref VertexLayout Skip(byte num)
+	{
+		Native.vertex_layout_skip(ref this, num);
+		return ref this;
+	}
 
 	/// <summary>
 	/// End VertexLayout.
@@ -12845,14 +12898,14 @@ public partial struct IndexBufferHandle
 	///
 	/// <param name="name">Static index buffer name.</param>
 	///
-	public void SetName(string name)
+	public readonly void SetName(string name)
 		=> Native.set_index_buffer_name(this, name, int.MaxValue);
 
 	/// <summary>
 	/// Destroy static index buffer.
 	/// </summary>
 	///
-	public void Destroy()
+	public readonly void Destroy()
 		=> Native.destroy_index_buffer(this);
 }
 
@@ -12862,7 +12915,7 @@ public partial struct VertexLayoutHandle
 	/// Destroy vertex layout.
 	/// </summary>
 	///
-	public void Destroy()
+	public readonly void Destroy()
 		=> Native.destroy_vertex_layout(this);
 }
 
@@ -12874,14 +12927,14 @@ public partial struct VertexBufferHandle
 	///
 	/// <param name="name">Static vertex buffer name.</param>
 	///
-	public void SetName(string name)
+	public readonly void SetName(string name)
 		=> Native.set_vertex_buffer_name(this, name, int.MaxValue);
 
 	/// <summary>
 	/// Destroy static vertex buffer.
 	/// </summary>
 	///
-	public void Destroy()
+	public readonly void Destroy()
 		=> Native.destroy_vertex_buffer(this);
 }
 
@@ -12894,7 +12947,7 @@ public partial struct DynamicIndexBufferHandle
 	/// <param name="startIndex">Start index.</param>
 	/// <param name="mem">Index buffer data.</param>
 	///
-	public unsafe void Update(uint startIndex, Memory* mem)
+	public readonly unsafe void Update(uint startIndex, Memory* mem)
 		=> Native.update_dynamic_index_buffer(this, startIndex, mem);
 
 	/// <summary>
@@ -12908,14 +12961,14 @@ public partial struct DynamicIndexBufferHandle
 	///
 	/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 	///
-	public unsafe void Update<T>(uint startIndex, ReadOnlySpan<T> mem) where T : unmanaged
+	public readonly unsafe void Update<T>(uint startIndex, ReadOnlySpan<T> mem) where T : unmanaged
 		=> Native.update_dynamic_index_buffer(this, startIndex, bgfx.CopyOf(mem, nameof(mem)));
 
 	/// <summary>
 	/// Destroy dynamic index buffer.
 	/// </summary>
 	///
-	public void Destroy()
+	public readonly void Destroy()
 		=> Native.destroy_dynamic_index_buffer(this);
 }
 
@@ -12928,7 +12981,7 @@ public partial struct DynamicVertexBufferHandle
 	/// <param name="startVertex">Start vertex.</param>
 	/// <param name="mem">Vertex buffer data.</param>
 	///
-	public unsafe void Update(uint startVertex, Memory* mem)
+	public readonly unsafe void Update(uint startVertex, Memory* mem)
 		=> Native.update_dynamic_vertex_buffer(this, startVertex, mem);
 
 	/// <summary>
@@ -12942,14 +12995,14 @@ public partial struct DynamicVertexBufferHandle
 	///
 	/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 	///
-	public unsafe void Update<T>(uint startVertex, ReadOnlySpan<T> mem) where T : unmanaged
+	public readonly unsafe void Update<T>(uint startVertex, ReadOnlySpan<T> mem) where T : unmanaged
 		=> Native.update_dynamic_vertex_buffer(this, startVertex, bgfx.CopyOf(mem, nameof(mem)));
 
 	/// <summary>
 	/// Destroy dynamic vertex buffer.
 	/// </summary>
 	///
-	public void Destroy()
+	public readonly void Destroy()
 		=> Native.destroy_dynamic_vertex_buffer(this);
 }
 
@@ -12959,7 +13012,7 @@ public partial struct IndirectBufferHandle
 	/// Destroy draw indirect buffer.
 	/// </summary>
 	///
-	public void Destroy()
+	public readonly void Destroy()
 		=> Native.destroy_indirect_buffer(this);
 }
 
@@ -12979,7 +13032,7 @@ public partial struct ShaderHandle
 	///
 	/// <remarks>The span's length supplies the count, and always passes a buffer. Use the overload without <c>uniforms</c> to pass NULL.</remarks>
 	///
-	public ushort GetUniforms(Span<UniformHandle> uniforms)
+	public readonly ushort GetUniforms(Span<UniformHandle> uniforms)
 		=> Native.get_shader_uniforms(this, uniforms);
 
 	/// <summary>
@@ -12996,7 +13049,7 @@ public partial struct ShaderHandle
 	///
 	/// <remarks>Passes NULL for <c>uniforms</c>.</remarks>
 	///
-	public ushort GetUniforms(ushort max = 0)
+	public readonly ushort GetUniforms(ushort max = 0)
 		=> Native.get_shader_uniforms(this, max);
 
 	/// <summary>
@@ -13005,7 +13058,7 @@ public partial struct ShaderHandle
 	///
 	/// <param name="name">Shader name.</param>
 	///
-	public void SetName(string name)
+	public readonly void SetName(string name)
 		=> Native.set_shader_name(this, name, int.MaxValue);
 
 	/// <summary>
@@ -13016,7 +13069,7 @@ public partial struct ShaderHandle
 	///
 	/// </summary>
 	///
-	public void Destroy()
+	public readonly void Destroy()
 		=> Native.destroy_shader(this);
 }
 
@@ -13026,7 +13079,7 @@ public partial struct ProgramHandle
 	/// Destroy program.
 	/// </summary>
 	///
-	public void Destroy()
+	public readonly void Destroy()
 		=> Native.destroy_program(this);
 }
 
@@ -13048,7 +13101,7 @@ public partial struct TextureHandle
 	/// <param name="mem">Texture update data.</param>
 	/// <param name="pitch">Pitch of input image (bytes). When pitch is set to UINT16_MAX, it will be calculated internally based on width.</param>
 	///
-	public unsafe void Update2D(ushort layer, byte mip, ushort x, ushort y, ushort width, ushort height, Memory* mem, ushort pitch = ushort.MaxValue)
+	public readonly unsafe void Update2D(ushort layer, byte mip, ushort x, ushort y, ushort width, ushort height, Memory* mem, ushort pitch = ushort.MaxValue)
 		=> Native.update_texture_2d(this, layer, mip, x, y, width, height, mem, pitch);
 
 	/// <summary>
@@ -13071,7 +13124,7 @@ public partial struct TextureHandle
 	///
 	/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 	///
-	public unsafe void Update2D<T>(ushort layer, byte mip, ushort x, ushort y, ushort width, ushort height, ReadOnlySpan<T> mem, ushort pitch = ushort.MaxValue) where T : unmanaged
+	public readonly unsafe void Update2D<T>(ushort layer, byte mip, ushort x, ushort y, ushort width, ushort height, ReadOnlySpan<T> mem, ushort pitch = ushort.MaxValue) where T : unmanaged
 		=> Native.update_texture_2d(this, layer, mip, x, y, width, height, bgfx.CopyOf(mem, nameof(mem)), pitch);
 
 	/// <summary>
@@ -13090,7 +13143,7 @@ public partial struct TextureHandle
 	/// <param name="depth">Depth of texture block.</param>
 	/// <param name="mem">Texture update data.</param>
 	///
-	public unsafe void Update3D(byte mip, ushort x, ushort y, ushort z, ushort width, ushort height, ushort depth, Memory* mem)
+	public readonly unsafe void Update3D(byte mip, ushort x, ushort y, ushort z, ushort width, ushort height, ushort depth, Memory* mem)
 		=> Native.update_texture_3d(this, mip, x, y, z, width, height, depth, mem);
 
 	/// <summary>
@@ -13113,7 +13166,7 @@ public partial struct TextureHandle
 	///
 	/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 	///
-	public unsafe void Update3D<T>(byte mip, ushort x, ushort y, ushort z, ushort width, ushort height, ushort depth, ReadOnlySpan<T> mem) where T : unmanaged
+	public readonly unsafe void Update3D<T>(byte mip, ushort x, ushort y, ushort z, ushort width, ushort height, ushort depth, ReadOnlySpan<T> mem) where T : unmanaged
 		=> Native.update_texture_3d(this, mip, x, y, z, width, height, depth, bgfx.CopyOf(mem, nameof(mem)));
 
 	/// <summary>
@@ -13133,7 +13186,7 @@ public partial struct TextureHandle
 	/// <param name="mem">Texture update data.</param>
 	/// <param name="pitch">Pitch of input image (bytes). When pitch is set to UINT16_MAX, it will be calculated internally based on width.</param>
 	///
-	public unsafe void UpdateCube(ushort layer, CubeMap side, byte mip, ushort x, ushort y, ushort width, ushort height, Memory* mem, ushort pitch = ushort.MaxValue)
+	public readonly unsafe void UpdateCube(ushort layer, CubeMap side, byte mip, ushort x, ushort y, ushort width, ushort height, Memory* mem, ushort pitch = ushort.MaxValue)
 		=> Native.update_texture_cube(this, layer, (byte)side, mip, x, y, width, height, mem, pitch);
 
 	/// <summary>
@@ -13157,7 +13210,7 @@ public partial struct TextureHandle
 	///
 	/// <remarks>Copies <c>mem</c> into memory bgfx owns, so the span only has to live as long as the call.</remarks>
 	///
-	public unsafe void UpdateCube<T>(ushort layer, CubeMap side, byte mip, ushort x, ushort y, ushort width, ushort height, ReadOnlySpan<T> mem, ushort pitch = ushort.MaxValue) where T : unmanaged
+	public readonly unsafe void UpdateCube<T>(ushort layer, CubeMap side, byte mip, ushort x, ushort y, ushort width, ushort height, ReadOnlySpan<T> mem, ushort pitch = ushort.MaxValue) where T : unmanaged
 		=> Native.update_texture_cube(this, layer, (byte)side, mip, x, y, width, height, bgfx.CopyOf(mem, nameof(mem)), pitch);
 
 	/// <summary>
@@ -13170,7 +13223,7 @@ public partial struct TextureHandle
 	/// <param name="layer">First array layer (or 3D depth slice base).</param>
 	/// <param name="numLayers">Number of layers.</param>
 	///
-	public void Clear(byte mip = 0, byte numMips = byte.MaxValue, ushort layer = 0, ushort numLayers = ushort.MaxValue)
+	public readonly void Clear(byte mip = 0, byte numMips = byte.MaxValue, ushort layer = 0, ushort numLayers = ushort.MaxValue)
 		=> Native.clear_texture(this, mip, numMips, layer, numLayers);
 
 	/// <summary>
@@ -13179,7 +13232,7 @@ public partial struct TextureHandle
 	///
 	/// <param name="name">Texture name.</param>
 	///
-	public void SetName(string name)
+	public readonly void SetName(string name)
 		=> Native.set_texture_name(this, name, int.MaxValue);
 
 	/// <summary>
@@ -13192,14 +13245,14 @@ public partial struct TextureHandle
 	///
 	/// <returns>Pointer to texture memory. If returned pointer is `NULL` direct access is not available for this texture. If pointer is `UINTPTR_MAX` sentinel value it means texture is pending creation. Pointer returned can be cached and it will be valid until texture is destroyed.</returns>
 	///
-	public unsafe void* GetDirectAccessPtr()
+	public readonly unsafe void* GetDirectAccessPtr()
 		=> Native.get_direct_access_ptr(this);
 
 	/// <summary>
 	/// Destroy texture.
 	/// </summary>
 	///
-	public void Destroy()
+	public readonly void Destroy()
 		=> Native.destroy_texture(this);
 }
 
@@ -13218,7 +13271,7 @@ public partial struct FrameBufferHandle
 	///
 	/// <param name="desc">Swap chain description. See: `SwapChain`.</param>
 	///
-	public void UpdateSwapChain(in SwapChain desc)
+	public readonly void UpdateSwapChain(in SwapChain desc)
 		=> Native.update_swap_chain(this, in desc);
 
 	/// <summary>
@@ -13227,21 +13280,21 @@ public partial struct FrameBufferHandle
 	///
 	/// <param name="name">Frame buffer name.</param>
 	///
-	public void SetName(string name)
+	public readonly void SetName(string name)
 		=> Native.set_frame_buffer_name(this, name, int.MaxValue);
 
 	/// <summary>
 	/// Obtain texture handle of frame buffer attachment.
 	/// </summary>
 	///
-	public TextureHandle GetTexture(byte attachment = 0)
+	public readonly TextureHandle GetTexture(byte attachment = 0)
 		=> Native.get_texture(this, attachment);
 
 	/// <summary>
 	/// Destroy frame buffer.
 	/// </summary>
 	///
-	public void Destroy()
+	public readonly void Destroy()
 		=> Native.destroy_frame_buffer(this);
 
 	/// <summary>
@@ -13255,7 +13308,7 @@ public partial struct FrameBufferHandle
 	///
 	/// <param name="filePath">Will be passed to `Callback.ScreenShot` callback. If the device is lost before the screenshot is taken, `Callback.Fatal` reports `Fatal.DeviceLost` in that frame and `ScreenShot` is not called for this request.</param>
 	///
-	public void RequestScreenShot(string filePath)
+	public readonly void RequestScreenShot(string filePath)
 		=> Native.request_screen_shot(this, filePath);
 }
 
@@ -13267,14 +13320,14 @@ public partial struct UniformHandle
 	///
 	/// <param name="info">Uniform info.</param>
 	///
-	public void GetInfo(out UniformInfo info)
+	public readonly void GetInfo(out UniformInfo info)
 		=> Native.get_uniform_info(this, out info);
 
 	/// <summary>
 	/// Destroy shader uniform parameter.
 	/// </summary>
 	///
-	public void Destroy()
+	public readonly void Destroy()
 		=> Native.destroy_uniform(this);
 }
 
@@ -13290,7 +13343,7 @@ public partial struct OcclusionQueryHandle
 	///
 	/// <remarks>Never passes NULL for <c>result</c>. Use the overload without <c>result</c> to pass NULL.</remarks>
 	///
-	public OcclusionQueryResult GetResult(out int result)
+	public readonly OcclusionQueryResult GetResult(out int result)
 		=> Native.get_result(this, out result);
 
 	/// <summary>
@@ -13301,14 +13354,14 @@ public partial struct OcclusionQueryHandle
 	///
 	/// <remarks>Passes NULL for <c>result</c>.</remarks>
 	///
-	public OcclusionQueryResult GetResult()
+	public readonly OcclusionQueryResult GetResult()
 		=> Native.get_result(this);
 
 	/// <summary>
 	/// Destroy occlusion query.
 	/// </summary>
 	///
-	public void Destroy()
+	public readonly void Destroy()
 		=> Native.destroy_occlusion_query(this);
 }
 
@@ -13531,7 +13584,7 @@ public partial struct Encoder
 	///
 	/// </summary>
 	///
-	public void End()
+	public readonly void End()
 		=> Native.encoder_end(this);
 
 	/// <summary>
@@ -13541,7 +13594,7 @@ public partial struct Encoder
 	///
 	/// <param name="name">Marker name.</param>
 	///
-	public void SetMarker(string name)
+	public readonly void SetMarker(string name)
 		=> Native.encoder_set_marker(this, name, int.MaxValue);
 
 	/// <summary>
@@ -13563,7 +13616,7 @@ public partial struct Encoder
 	/// <param name="state">State flags. Default state for primitive type is   triangles. See: `StateFlags.Default`.   - `StateFlags.DepthTest*` - Depth test function.   - `StateFlags.Blend*` - See remark 1 about BGFX_STATE_BLEND_FUNC.   - `StateFlags.BlendEquation*` - See remark 2.   - `StateFlags.Cull*` - Backface culling mode.   - `StateFlags.Write*` - Enable R, G, B, A or Z write.   - `StateFlags.Msaa` - Enable hardware multisample antialiasing.   - `BGFX_STATE_PT_[TRISTRIP/LINES/POINTS]` - Primitive type.</param>
 	/// <param name="rgba">Sets blend factor used by `StateFlags.BlendFactor` and   `StateFlags.BlendInvFactor` blend modes.</param>
 	///
-	public void SetState(StateFlags state, uint rgba = 0)
+	public readonly void SetState(StateFlags state, uint rgba = 0)
 		=> Native.encoder_set_state(this, (ulong)state, rgba);
 
 	/// <summary>
@@ -13573,7 +13626,7 @@ public partial struct Encoder
 	/// <param name="handle">Occlusion query handle.</param>
 	/// <param name="visible">Render if occlusion query is visible.</param>
 	///
-	public void SetCondition(OcclusionQueryHandle handle, bool visible)
+	public readonly void SetCondition(OcclusionQueryHandle handle, bool visible)
 		=> Native.encoder_set_condition(this, handle, visible);
 
 	/// <summary>
@@ -13583,7 +13636,7 @@ public partial struct Encoder
 	/// <param name="fstencil">Front stencil state.</param>
 	/// <param name="bstencil">Back stencil state. If back is set to `StencilFlags.None` fstencil is applied to both front and back facing primitives.</param>
 	///
-	public void SetStencil(StencilFlags fstencil, StencilFlags bstencil = StencilFlags.None)
+	public readonly void SetStencil(StencilFlags fstencil, StencilFlags bstencil = StencilFlags.None)
 		=> Native.encoder_set_stencil(this, (uint)fstencil, (uint)bstencil);
 
 	/// <summary>
@@ -13594,7 +13647,7 @@ public partial struct Encoder
 	///
 	/// <param name="mask">Sample coverage mask.</param>
 	///
-	public void SetSampleMask(uint mask = uint.MaxValue)
+	public readonly void SetSampleMask(uint mask = uint.MaxValue)
 		=> Native.encoder_set_sample_mask(this, mask);
 
 	/// <summary>
@@ -13612,7 +13665,7 @@ public partial struct Encoder
 	///
 	/// <returns>Scissor cache index.</returns>
 	///
-	public ushort SetScissor(ushort x, ushort y, ushort width, ushort height)
+	public readonly ushort SetScissor(ushort x, ushort y, ushort width, ushort height)
 		=> Native.encoder_set_scissor(this, x, y, width, height);
 
 	/// <summary>
@@ -13625,7 +13678,7 @@ public partial struct Encoder
 	///
 	/// <param name="cache">Index in scissor cache.</param>
 	///
-	public void SetScissor(ushort cache = ushort.MaxValue)
+	public readonly void SetScissor(ushort cache = ushort.MaxValue)
 		=> Native.encoder_set_scissor_cached(this, cache);
 
 	/// <summary>
@@ -13640,7 +13693,7 @@ public partial struct Encoder
 	///
 	/// <returns>Depth control cache index.</returns>
 	///
-	public ushort SetDepthControl(int constant, float slopeScale, float clamp = 0.0f, bool depthClamp = false)
+	public readonly ushort SetDepthControl(int constant, float slopeScale, float clamp = 0.0f, bool depthClamp = false)
 		=> Native.encoder_set_depth_control(this, constant, slopeScale, clamp, depthClamp);
 
 	/// <summary>
@@ -13649,7 +13702,7 @@ public partial struct Encoder
 	///
 	/// <param name="cache">Index in depth control cache.</param>
 	///
-	public void SetDepthControl(ushort cache = ushort.MaxValue)
+	public readonly void SetDepthControl(ushort cache = ushort.MaxValue)
 		=> Native.encoder_set_depth_control_cached(this, cache);
 
 	/// <summary>
@@ -13662,7 +13715,7 @@ public partial struct Encoder
 	///
 	/// <returns>Index into matrix cache in case the same model matrix has to be used for other draw primitive call.</returns>
 	///
-	public unsafe uint SetTransform(void* mtx, ushort num = 1)
+	public readonly unsafe uint SetTransform(void* mtx, ushort num = 1)
 		=> Native.encoder_set_transform(this, mtx, num);
 
 	/// <summary>
@@ -13672,7 +13725,7 @@ public partial struct Encoder
 	/// <param name="cache">Index in matrix cache.</param>
 	/// <param name="num">Number of matrices from cache.</param>
 	///
-	public void SetTransform(uint cache, ushort num = 1)
+	public readonly void SetTransform(uint cache, ushort num = 1)
 		=> Native.encoder_set_transform_cached(this, cache, num);
 
 	/// <summary>
@@ -13687,7 +13740,7 @@ public partial struct Encoder
 	///
 	/// <returns>Index in matrix cache.</returns>
 	///
-	public uint AllocTransform(out Transform transform, ushort num)
+	public readonly uint AllocTransform(out Transform transform, ushort num)
 		=> Native.encoder_alloc_transform(this, out transform, num);
 
 	/// <summary>
@@ -13698,7 +13751,7 @@ public partial struct Encoder
 	/// <param name="value">Pointer to uniform data.</param>
 	/// <param name="num">Number of elements. Passing `UINT16_MAX` will use the num passed on uniform creation.</param>
 	///
-	public unsafe void SetUniform(UniformHandle handle, void* value, ushort num = 1)
+	public readonly unsafe void SetUniform(UniformHandle handle, void* value, ushort num = 1)
 		=> Native.encoder_set_uniform(this, handle, value, num);
 
 	/// <summary>
@@ -13712,7 +13765,7 @@ public partial struct Encoder
 	/// <param name="value">Pointer to uniform data. Must stay valid until the frame is rendered.</param>
 	/// <param name="num">Number of elements. Passing `UINT16_MAX` will use the num passed on uniform creation.</param>
 	///
-	public unsafe void SetUniformRef(UniformHandle handle, void* value, ushort num = ushort.MaxValue)
+	public readonly unsafe void SetUniformRef(UniformHandle handle, void* value, ushort num = ushort.MaxValue)
 		=> Native.encoder_set_uniform_ref(this, handle, value, num);
 
 	/// <summary>
@@ -13723,7 +13776,7 @@ public partial struct Encoder
 	/// <param name="firstIndex">First index to render.</param>
 	/// <param name="numIndices">Number of indices to render.</param>
 	///
-	public void SetIndexBuffer(IndexBufferHandle handle, uint firstIndex = 0, uint numIndices = uint.MaxValue)
+	public readonly void SetIndexBuffer(IndexBufferHandle handle, uint firstIndex = 0, uint numIndices = uint.MaxValue)
 		=> Native.encoder_set_index_buffer(this, handle, firstIndex, numIndices);
 
 	/// <summary>
@@ -13734,7 +13787,7 @@ public partial struct Encoder
 	/// <param name="firstIndex">First index to render.</param>
 	/// <param name="numIndices">Number of indices to render.</param>
 	///
-	public void SetIndexBuffer(DynamicIndexBufferHandle handle, uint firstIndex = 0, uint numIndices = uint.MaxValue)
+	public readonly void SetIndexBuffer(DynamicIndexBufferHandle handle, uint firstIndex = 0, uint numIndices = uint.MaxValue)
 		=> Native.encoder_set_dynamic_index_buffer(this, handle, firstIndex, numIndices);
 
 	/// <summary>
@@ -13745,7 +13798,7 @@ public partial struct Encoder
 	/// <param name="firstIndex">First index to render.</param>
 	/// <param name="numIndices">Number of indices to render.</param>
 	///
-	public void SetIndexBuffer(in TransientIndexBuffer tib, uint firstIndex = 0, uint numIndices = uint.MaxValue)
+	public readonly void SetIndexBuffer(in TransientIndexBuffer tib, uint firstIndex = 0, uint numIndices = uint.MaxValue)
 		=> Native.encoder_set_transient_index_buffer(this, in tib, firstIndex, numIndices);
 
 	/// <summary>
@@ -13757,7 +13810,7 @@ public partial struct Encoder
 	/// <param name="startVertex">First vertex to render.</param>
 	/// <param name="numVertices">Number of vertices to render.</param>
 	///
-	public void SetVertexBuffer(byte stream, VertexBufferHandle handle, uint startVertex = 0, uint numVertices = uint.MaxValue)
+	public readonly void SetVertexBuffer(byte stream, VertexBufferHandle handle, uint startVertex = 0, uint numVertices = uint.MaxValue)
 		=> Native.encoder_set_vertex_buffer(this, stream, handle, startVertex, numVertices);
 
 	/// <summary>
@@ -13770,7 +13823,7 @@ public partial struct Encoder
 	/// <param name="numVertices">Number of vertices to render.</param>
 	/// <param name="layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
 	///
-	public void SetVertexBuffer(byte stream, VertexBufferHandle handle, uint startVertex, uint numVertices, VertexLayoutHandle? layoutHandle = null)
+	public readonly void SetVertexBuffer(byte stream, VertexBufferHandle handle, uint startVertex, uint numVertices, VertexLayoutHandle? layoutHandle = null)
 		=> Native.encoder_set_vertex_buffer_with_layout(this, stream, handle, startVertex, numVertices, layoutHandle ?? VertexLayoutHandle.Invalid);
 
 	/// <summary>
@@ -13782,7 +13835,7 @@ public partial struct Encoder
 	/// <param name="startVertex">First vertex to render.</param>
 	/// <param name="numVertices">Number of vertices to render.</param>
 	///
-	public void SetVertexBuffer(byte stream, DynamicVertexBufferHandle handle, uint startVertex = 0, uint numVertices = uint.MaxValue)
+	public readonly void SetVertexBuffer(byte stream, DynamicVertexBufferHandle handle, uint startVertex = 0, uint numVertices = uint.MaxValue)
 		=> Native.encoder_set_dynamic_vertex_buffer(this, stream, handle, startVertex, numVertices);
 
 	/// <summary>
@@ -13795,7 +13848,7 @@ public partial struct Encoder
 	/// <param name="numVertices">Number of vertices to render.</param>
 	/// <param name="layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
 	///
-	public void SetVertexBuffer(byte stream, DynamicVertexBufferHandle handle, uint startVertex, uint numVertices, VertexLayoutHandle? layoutHandle = null)
+	public readonly void SetVertexBuffer(byte stream, DynamicVertexBufferHandle handle, uint startVertex, uint numVertices, VertexLayoutHandle? layoutHandle = null)
 		=> Native.encoder_set_dynamic_vertex_buffer_with_layout(this, stream, handle, startVertex, numVertices, layoutHandle ?? VertexLayoutHandle.Invalid);
 
 	/// <summary>
@@ -13807,7 +13860,7 @@ public partial struct Encoder
 	/// <param name="startVertex">First vertex to render.</param>
 	/// <param name="numVertices">Number of vertices to render.</param>
 	///
-	public void SetVertexBuffer(byte stream, in TransientVertexBuffer tvb, uint startVertex = 0, uint numVertices = uint.MaxValue)
+	public readonly void SetVertexBuffer(byte stream, in TransientVertexBuffer tvb, uint startVertex = 0, uint numVertices = uint.MaxValue)
 		=> Native.encoder_set_transient_vertex_buffer(this, stream, in tvb, startVertex, numVertices);
 
 	/// <summary>
@@ -13820,7 +13873,7 @@ public partial struct Encoder
 	/// <param name="numVertices">Number of vertices to render.</param>
 	/// <param name="layoutHandle">Vertex layout for aliasing vertex buffer. If invalid handle is used, vertex layout used for creation of vertex buffer will be used.</param>
 	///
-	public void SetVertexBuffer(byte stream, in TransientVertexBuffer tvb, uint startVertex, uint numVertices, VertexLayoutHandle? layoutHandle = null)
+	public readonly void SetVertexBuffer(byte stream, in TransientVertexBuffer tvb, uint startVertex, uint numVertices, VertexLayoutHandle? layoutHandle = null)
 		=> Native.encoder_set_transient_vertex_buffer_with_layout(this, stream, in tvb, startVertex, numVertices, layoutHandle ?? VertexLayoutHandle.Invalid);
 
 	/// <summary>
@@ -13832,7 +13885,7 @@ public partial struct Encoder
 	///
 	/// <param name="numVertices">Number of vertices.</param>
 	///
-	public void SetVertexCount(uint numVertices)
+	public readonly void SetVertexCount(uint numVertices)
 		=> Native.encoder_set_vertex_count(this, numVertices);
 
 	/// <summary>
@@ -13843,7 +13896,7 @@ public partial struct Encoder
 	/// <param name="start">First instance data.</param>
 	/// <param name="num">Number of data instances.</param>
 	///
-	public void SetInstanceDataBuffer(in InstanceDataBuffer idb, uint start = 0, uint num = uint.MaxValue)
+	public readonly void SetInstanceDataBuffer(in InstanceDataBuffer idb, uint start = 0, uint num = uint.MaxValue)
 		=> Native.encoder_set_instance_data_buffer(this, in idb, start, num);
 
 	/// <summary>
@@ -13854,7 +13907,7 @@ public partial struct Encoder
 	/// <param name="startVertex">First instance data.</param>
 	/// <param name="num">Number of data instances.</param>
 	///
-	public void SetInstanceDataBuffer(VertexBufferHandle handle, uint startVertex, uint num)
+	public readonly void SetInstanceDataBuffer(VertexBufferHandle handle, uint startVertex, uint num)
 		=> Native.encoder_set_instance_data_from_vertex_buffer(this, handle, startVertex, num);
 
 	/// <summary>
@@ -13865,7 +13918,7 @@ public partial struct Encoder
 	/// <param name="startVertex">First instance data.</param>
 	/// <param name="num">Number of data instances.</param>
 	///
-	public void SetInstanceDataBuffer(DynamicVertexBufferHandle handle, uint startVertex, uint num)
+	public readonly void SetInstanceDataBuffer(DynamicVertexBufferHandle handle, uint startVertex, uint num)
 		=> Native.encoder_set_instance_data_from_dynamic_vertex_buffer(this, handle, startVertex, num);
 
 	/// <summary>
@@ -13877,7 +13930,7 @@ public partial struct Encoder
 	///
 	/// <param name="numInstances">Number of instances.</param>
 	///
-	public void SetInstanceCount(uint numInstances)
+	public readonly void SetInstanceCount(uint numInstances)
 		=> Native.encoder_set_instance_count(this, numInstances);
 
 	/// <summary>
@@ -13889,7 +13942,7 @@ public partial struct Encoder
 	/// <param name="handle">Texture handle.</param>
 	/// <param name="flags">Texture sampling mode. Default value UINT32_MAX uses   texture sampling settings from the texture.   - `BGFX_SAMPLER_[U/V/W]_[MIRROR/CLAMP]` - Mirror or clamp to edge wrap     mode.   - `BGFX_SAMPLER_[MIN/MAG/MIP]_[POINT/ANISOTROPIC]` - Point or anisotropic     sampling.</param>
 	///
-	public void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, SamplerFlags flags = (SamplerFlags)uint.MaxValue)
+	public readonly void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, SamplerFlags flags = (SamplerFlags)uint.MaxValue)
 		=> Native.encoder_set_texture(this, stage, sampler, handle, (uint)flags);
 
 	/// <summary>
@@ -13908,7 +13961,7 @@ public partial struct Encoder
 	/// <param name="lodMin">Lowest (most detailed) level of detail the sampler may use, in quarter-mip steps, relative to `firstMip`.</param>
 	/// <param name="lodMax">Highest (least detailed) level of detail the sampler may use, in quarter-mip steps, relative to `firstMip`. `UINT8_MAX` leaves it unclamped.</param>
 	///
-	public void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, ushort firstLayer, ushort numLayers, byte firstMip, byte numMips, SamplerFlags flags = (SamplerFlags)uint.MaxValue, byte lodMin = 0, byte lodMax = byte.MaxValue)
+	public readonly void SetTexture(byte stage, UniformHandle sampler, TextureHandle handle, ushort firstLayer, ushort numLayers, byte firstMip, byte numMips, SamplerFlags flags = (SamplerFlags)uint.MaxValue, byte lodMin = 0, byte lodMax = byte.MaxValue)
 		=> Native.encoder_set_texture_view(this, stage, sampler, handle, firstLayer, numLayers, firstMip, numMips, (uint)flags, lodMin, lodMax);
 
 	/// <summary>
@@ -13924,7 +13977,7 @@ public partial struct Encoder
 	///
 	/// <param name="id">View id.</param>
 	///
-	public void Touch(ushort id)
+	public readonly void Touch(ushort id)
 		=> Native.encoder_touch(this, id);
 
 	/// <summary>
@@ -13936,7 +13989,7 @@ public partial struct Encoder
 	/// <param name="depth">Depth for sorting.</param>
 	/// <param name="flags">Discard or preserve states. See `DiscardFlags`.</param>
 	///
-	public void Submit(ushort id, ProgramHandle program, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+	public readonly void Submit(ushort id, ProgramHandle program, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
 		=> Native.encoder_submit(this, id, program, depth, (byte)flags);
 
 	/// <summary>
@@ -13949,7 +14002,7 @@ public partial struct Encoder
 	/// <param name="depth">Depth for sorting.</param>
 	/// <param name="flags">Discard or preserve states. See `DiscardFlags`.</param>
 	///
-	public void Submit(ushort id, ProgramHandle program, OcclusionQueryHandle occlusionQuery, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+	public readonly void Submit(ushort id, ProgramHandle program, OcclusionQueryHandle occlusionQuery, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
 		=> Native.encoder_submit_occlusion_query(this, id, program, occlusionQuery, depth, (byte)flags);
 
 	/// <summary>
@@ -13968,7 +14021,7 @@ public partial struct Encoder
 	/// <param name="depth">Depth for sorting.</param>
 	/// <param name="flags">Discard or preserve states. See `DiscardFlags`.</param>
 	///
-	public void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+	public readonly void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
 		=> Native.encoder_submit_indirect(this, id, program, indirectHandle, start, num, depth, (byte)flags);
 
 	/// <summary>
@@ -13989,7 +14042,7 @@ public partial struct Encoder
 	/// <param name="depth">Depth for sorting.</param>
 	/// <param name="flags">Discard or preserve states. See `DiscardFlags`.</param>
 	///
-	public void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start, IndexBufferHandle numHandle, uint numIndex = 0, uint numMax = uint.MaxValue, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
+	public readonly void Submit(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start, IndexBufferHandle numHandle, uint numIndex = 0, uint numMax = uint.MaxValue, uint depth = 0, DiscardFlags flags = DiscardFlags.All)
 		=> Native.encoder_submit_indirect_count(this, id, program, indirectHandle, start, numHandle, numIndex, numMax, depth, (byte)flags);
 
 	/// <summary>
@@ -14002,7 +14055,7 @@ public partial struct Encoder
 	/// <param name="offset">Byte offset the shader's view of the buffer starts at. Must be a multiple of 256 bytes.</param>
 	/// <param name="size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
 	///
-	public void SetBuffer(byte stage, IndexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
+	public readonly void SetBuffer(byte stage, IndexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
 		=> Native.encoder_set_compute_index_buffer(this, stage, handle, access, offset, size);
 
 	/// <summary>
@@ -14015,7 +14068,7 @@ public partial struct Encoder
 	/// <param name="offset">Byte offset the shader's view of the buffer starts at. Must be a multiple of 256 bytes.</param>
 	/// <param name="size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
 	///
-	public void SetBuffer(byte stage, VertexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
+	public readonly void SetBuffer(byte stage, VertexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
 		=> Native.encoder_set_compute_vertex_buffer(this, stage, handle, access, offset, size);
 
 	/// <summary>
@@ -14028,7 +14081,7 @@ public partial struct Encoder
 	/// <param name="offset">Byte offset the shader's view of the buffer starts at. Must be a multiple of 256 bytes.</param>
 	/// <param name="size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
 	///
-	public void SetBuffer(byte stage, DynamicIndexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
+	public readonly void SetBuffer(byte stage, DynamicIndexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
 		=> Native.encoder_set_compute_dynamic_index_buffer(this, stage, handle, access, offset, size);
 
 	/// <summary>
@@ -14041,7 +14094,7 @@ public partial struct Encoder
 	/// <param name="offset">Byte offset the shader's view of the buffer starts at. Must be a multiple of 256 bytes.</param>
 	/// <param name="size">Bytes bound from the offset, `UINT32_MAX` for the rest of the buffer.</param>
 	///
-	public void SetBuffer(byte stage, DynamicVertexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
+	public readonly void SetBuffer(byte stage, DynamicVertexBufferHandle handle, Access access, uint offset = 0, uint size = uint.MaxValue)
 		=> Native.encoder_set_compute_dynamic_vertex_buffer(this, stage, handle, access, offset, size);
 
 	/// <summary>
@@ -14052,7 +14105,7 @@ public partial struct Encoder
 	/// <param name="handle">Indirect buffer handle.</param>
 	/// <param name="access">Buffer access. See `Access`.</param>
 	///
-	public void SetBuffer(byte stage, IndirectBufferHandle handle, Access access)
+	public readonly void SetBuffer(byte stage, IndirectBufferHandle handle, Access access)
 		=> Native.encoder_set_compute_indirect_buffer(this, stage, handle, access);
 
 	/// <summary>
@@ -14065,7 +14118,7 @@ public partial struct Encoder
 	/// <param name="access">Image access. See `Access`.</param>
 	/// <param name="format">Texture format. See: `TextureFormat`.</param>
 	///
-	public void SetImage(byte stage, TextureHandle handle, byte mip, Access access, TextureFormat format = TextureFormat.Count)
+	public readonly void SetImage(byte stage, TextureHandle handle, byte mip, Access access, TextureFormat format = TextureFormat.Count)
 		=> Native.encoder_set_image(this, stage, handle, mip, access, format);
 
 	/// <summary>
@@ -14081,7 +14134,7 @@ public partial struct Encoder
 	/// <param name="access">Image access. See `Access`.</param>
 	/// <param name="format">Texture format. See: `TextureFormat`.</param>
 	///
-	public void SetImage(byte stage, TextureHandle handle, ushort firstLayer, ushort numLayers, byte mip, Access access, TextureFormat format = TextureFormat.Count)
+	public readonly void SetImage(byte stage, TextureHandle handle, ushort firstLayer, ushort numLayers, byte mip, Access access, TextureFormat format = TextureFormat.Count)
 		=> Native.encoder_set_image_view(this, stage, handle, firstLayer, numLayers, mip, access, format);
 
 	/// <summary>
@@ -14095,7 +14148,7 @@ public partial struct Encoder
 	/// <param name="numZ">Number of groups Z.</param>
 	/// <param name="flags">Discard or preserve states. See `DiscardFlags`.</param>
 	///
-	public void Dispatch(ushort id, ProgramHandle program, uint numX = 1, uint numY = 1, uint numZ = 1, DiscardFlags flags = DiscardFlags.All)
+	public readonly void Dispatch(ushort id, ProgramHandle program, uint numX = 1, uint numY = 1, uint numZ = 1, DiscardFlags flags = DiscardFlags.All)
 		=> Native.encoder_dispatch(this, id, program, numX, numY, numZ, (byte)flags);
 
 	/// <summary>
@@ -14109,7 +14162,7 @@ public partial struct Encoder
 	/// <param name="num">Number of dispatches.</param>
 	/// <param name="flags">Discard or preserve states. See `DiscardFlags`.</param>
 	///
-	public void Dispatch(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, DiscardFlags flags = DiscardFlags.All)
+	public readonly void Dispatch(ushort id, ProgramHandle program, IndirectBufferHandle indirectHandle, uint start = 0, uint num = 1, DiscardFlags flags = DiscardFlags.All)
 		=> Native.encoder_dispatch_indirect(this, id, program, indirectHandle, start, num, (byte)flags);
 
 	/// <summary>
@@ -14118,7 +14171,7 @@ public partial struct Encoder
 	///
 	/// <param name="flags">Discard or preserve states. See `DiscardFlags`.</param>
 	///
-	public void Discard(DiscardFlags flags = DiscardFlags.All)
+	public readonly void Discard(DiscardFlags flags = DiscardFlags.All)
 		=> Native.encoder_discard(this, (byte)flags);
 
 	/// <summary>
@@ -14144,7 +14197,7 @@ public partial struct Encoder
 	/// <param name="dst">Destination texture region.</param>
 	/// <param name="src">Source texture region.</param>
 	///
-	public void Blit(ushort id, in TextureRegion dst, in TextureRegion src)
+	public readonly void Blit(ushort id, in TextureRegion dst, in TextureRegion src)
 		=> Native.encoder_blit(this, id, in dst, in src);
 
 	/// <summary>
@@ -14171,7 +14224,7 @@ public partial struct Encoder
 	/// <param name="dst">Destination buffer region.</param>
 	/// <param name="src">Source buffer region.</param>
 	///
-	public void Blit(ushort id, in BufferRegion dst, in BufferRegion src)
+	public readonly void Blit(ushort id, in BufferRegion dst, in BufferRegion src)
 		=> Native.encoder_blit_buffer(this, id, in dst, in src);
 
 	/// <summary>
@@ -14195,7 +14248,7 @@ public partial struct Encoder
 	/// <param name="dst">Destination buffer region.</param>
 	/// <param name="src">Source texture region.</param>
 	///
-	public void Blit(ushort id, in BufferRegion dst, in TextureRegion src)
+	public readonly void Blit(ushort id, in BufferRegion dst, in TextureRegion src)
 		=> Native.encoder_blit_to_buffer(this, id, in dst, in src);
 
 	/// <summary>
@@ -14220,69 +14273,8 @@ public partial struct Encoder
 	/// <param name="dst">Destination texture region.</param>
 	/// <param name="src">Source buffer region.</param>
 	///
-	public void Blit(ushort id, in TextureRegion dst, in BufferRegion src)
+	public readonly void Blit(ushort id, in TextureRegion dst, in BufferRegion src)
 		=> Native.encoder_blit_from_buffer(this, id, in dst, in src);
-}
-
-/// <summary>
-/// The member functions of <see cref="VertexLayout"/> that return it, to chain as in C++.
-/// </summary>
-public static class VertexLayoutExtensions
-{
-	/// <summary>
-	/// Start VertexLayout.
-	/// </summary>
-	///
-	/// <param name="rendererType">Renderer backend type. See: `RendererType`</param>
-	///
-	/// <param name="vertexLayout">The <see cref="VertexLayout"/> to change, which is returned to chain on.</param>
-	///
-	/// <returns>Returns itself.</returns>
-	///
-	public static unsafe ref VertexLayout Begin(this ref VertexLayout vertexLayout, RendererType rendererType = RendererType.Noop)
-	{
-		Native.vertex_layout_begin(ref vertexLayout, rendererType);
-		return ref vertexLayout;
-	}
-
-	/// <summary>
-	/// Add attribute to VertexLayout.
-	///
-	/// @remarks Must be called between begin/end.
-	///
-	/// </summary>
-	///
-	/// <param name="attrib">Attribute semantics. See: `Attrib`</param>
-	/// <param name="num">Number of elements 1, 2, 3 or 4.</param>
-	/// <param name="type">Element type.</param>
-	/// <param name="normalized">When using fixed point AttribType (f.e. Uint8) value will be normalized for vertex shader usage. When normalized is set to true, AttribType.Uint8 value in range 0-255 will be in range 0.0-1.0 in vertex shader.</param>
-	/// <param name="asInt">Packaging rule for vertexPack, vertexUnpack, and vertexConvert for AttribType.Uint8 and AttribType.Int16. Unpacking code must be implemented inside vertex shader.</param>
-	///
-	/// <param name="vertexLayout">The <see cref="VertexLayout"/> to change, which is returned to chain on.</param>
-	///
-	/// <returns>Returns itself.</returns>
-	///
-	public static unsafe ref VertexLayout Add(this ref VertexLayout vertexLayout, Attrib attrib, byte num, AttribType type, bool normalized = false, bool asInt = false)
-	{
-		Native.vertex_layout_add(ref vertexLayout, attrib, num, type, normalized, asInt);
-		return ref vertexLayout;
-	}
-
-	/// <summary>
-	/// Skip `num` bytes in vertex stream.
-	/// </summary>
-	///
-	/// <param name="num">Number of bytes to skip.</param>
-	///
-	/// <param name="vertexLayout">The <see cref="VertexLayout"/> to change, which is returned to chain on.</param>
-	///
-	/// <returns>Returns itself.</returns>
-	///
-	public static unsafe ref VertexLayout Skip(this ref VertexLayout vertexLayout, byte num)
-	{
-		Native.vertex_layout_skip(ref vertexLayout, num);
-		return ref vertexLayout;
-	}
 }
 
 /// <summary>
